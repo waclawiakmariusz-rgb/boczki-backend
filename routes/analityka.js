@@ -772,7 +772,23 @@ module.exports = (db) => {
                   (cRows || []).forEach(r => { summary.months[r.m].cost += parseFloat(r.total) || 0; summary.totalCosts += parseFloat(r.total) || 0; });
                   for (let m in summary.months) { summary.months[m].profit = summary.months[m].rev - summary.months[m].cost; }
                   summary.totalProfit = summary.totalRevenue - summary.totalCosts;
-                  return res.json({ status: 'success', data: summary });
+                  // Obrót roku wg form płatności (30.11.2026, prośba właściciela: „takie coś jeszcze w zakładce Rok … z całego roku … z oznaczeniem
+                  // procentowym”). Te same reguły, co Podsumowanie miesiąca (inwariant MIX): Sprzedaż bez mix/portfel/ręczne/system, splity
+                  // z Platnosci bez portfela, zadatki WPŁATA bez mix/ręczne/system; klasyfikacja classifyPayment. Na błędzie bazy qA daje [] →
+                  // zestawienie roczne i tak wraca, tylko z zerowymi formami.
+                  (async () => {
+                    const payments = { Gotówka: 0, Karta: 0, Blik: 0, Przelew: 0, MediRaty: 0, TubaPay: 0, Inne: 0 };
+                    const pomin = (s, lista) => lista.some((x) => s.includes(x));
+                    const sPay = await qA(`SELECT platnosc, SUM(kwota) AS total FROM Sprzedaz WHERE tenant_id = ? AND YEAR(data_sprzedazy) = ? AND COALESCE(status, '') NOT IN ('USUNIĘTY', 'SCALONY') GROUP BY platnosc`, [tenant_id, selectedYear]);
+                    for (const r of sPay) { const p = String(r.platnosc || '').toLowerCase(); if (p === 'mix' || pomin(p, ['portfel', 'ręczne', 'reczne', 'system'])) continue; payments[classifyPayment(p)] += parseAmount(r.total); }
+                    const pPay = await qA(`SELECT metoda_platnosci, SUM(kwota) AS total FROM Platnosci WHERE tenant_id = ? AND YEAR(data_platnosci) = ? AND COALESCE(status, '') != 'USUNIĘTY' GROUP BY metoda_platnosci`, [tenant_id, selectedYear]);
+                    for (const r of pPay) { const p = String(r.metoda_platnosci || '').toLowerCase(); if (p.includes('portfel')) continue; payments[classifyPayment(p)] += parseAmount(r.total); }
+                    const zPay = await qA(`SELECT metoda, SUM(kwota) AS total FROM Zadatki WHERE tenant_id = ? AND YEAR(data_wplaty) = ? AND typ = 'WPŁATA' AND COALESCE(status, '') NOT IN ('USUNIĘTY', 'SCALONY') GROUP BY metoda`, [tenant_id, selectedYear]);
+                    for (const r of zPay) { const p = String(r.metoda || '').toLowerCase(); if (p === 'mix' || pomin(p, ['ręczne', 'reczne', 'system'])) continue; payments[classifyPayment(p)] += parseAmount(r.total); }
+                    summary.payments = payments;
+                    summary.paymentsTotal = Object.values(payments).reduce((a, b) => a + b, 0);
+                    return res.json({ status: 'success', data: summary });
+                  })();
                 }
               );
             }
