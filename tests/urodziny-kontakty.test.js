@@ -286,12 +286,24 @@ describe('Panel (index.html) i pomoc', () => {
         throw new Error('brak końca funkcji: ' + naglowek);
     }
 
-    test('tabela Urodziny ma kolumny Zgody, Ten rok, Poprzednio, Stała notatka oraz filtr i Skuteczność', () => {
-        expect(INDEX).toMatch(/<th>Zgody<\/th>\s*<th id="bd-th-rok">Ten rok<\/th>\s*<th>Poprzednio<\/th>\s*<th>Stała notatka<\/th>/);
+    test('tabela Urodziny ma trzy kolumny (Data, Klientka, Ten rok) bez pól formularza, filtr, Skuteczność i kartę osoby', () => {
+        expect(INDEX).toMatch(/<th[^>]*>Data<\/th>\s*<th>Klientka<\/th>\s*<th id="bd-th-rok"[^>]*>Ten rok<\/th>\s*<th[^>]*><\/th>/);
+        expect(INDEX).not.toMatch(/<th>Zgody<\/th>|<th>Poprzednio<\/th>|<th>Stała notatka<\/th>/);
         expect(INDEX).toMatch(/id="bd-filtr-bez" onchange="bdPrzelaczFiltr\(this\)"/);
         expect(INDEX).toMatch(/onclick="bdSkutecznosc\(\)"/);
-        expect(INDEX).toMatch(/id="bd-hist-overlay"/);
+        expect(INDEX).toMatch(/id="bd-karta-overlay"/);
+        expect(INDEX).toMatch(/id="bd-k-statusy"/);
         expect(INDEX).toMatch(/id_klienta: window\.aktualnyProfilKlientId \|\| null,/);
+    });
+
+    test('bdWyjatkiZgod: w liście tylko wyjątki (brak zgody), nic przy zgodach TAK/BRAK', () => {
+        const kod = wytnijFunkcje(INDEX, 'function bdWyjatkiZgod(k)');
+        const f = new Function(kod + '; return bdWyjatkiZgod;')();
+        expect(f({ zgody: { tel: 'TAK', sms: 'TAK' } })).toBe('');
+        expect(f({ zgody: { tel: 'BRAK', sms: 'TAK' } })).toBe('');
+        expect(f({ zgody: { tel: 'NIE', sms: 'TAK' } })).toBe('bez zgody: telefon');
+        expect(f({ zgody: { tel: 'NIE', sms: 'NIE' } })).toBe('bez zgody: telefon, SMS');
+        expect(f({})).toBe('');
     });
 
     test('bdZgoda i bdEsc: plakietki zgód i ucieczka HTML', () => {

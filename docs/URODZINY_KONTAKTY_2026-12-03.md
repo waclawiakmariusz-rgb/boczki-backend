@@ -10,7 +10,7 @@ z tekstem, zapisywać datę i osobę, podział na lata, powiązanie z kartą kli
 (bez ciśnienia), rok urodzenia bez zmian, dublety do uporządkowania bez strat, bez SMS i bez e-maili.
 
 **Stan:** zbudowane LOKALNIE na gałęzi `urodziny-kontakty` (od dev), nic nie wypchnięte, produkcja nietknięta.
-Zrzuty: `proby-wyniki/PRZEGLAD_urodziny-kontakty_2026-12-03.html` (14 zrzutów, 17 sprawdzeń PASS, 0 FAIL).
+Zrzuty: `proby-wyniki/PRZEGLAD_urodziny-kontakty_2026-12-03.html` (wersja 2: 18 zrzutów, 15 sprawdzeń PASS, 0 FAIL, 0 błędów JS, bez poziomego scrolla na telefonie).
 
 ## Co jest w kodzie
 
@@ -18,15 +18,29 @@ Zrzuty: `proby-wyniki/PRZEGLAD_urodziny-kontakty_2026-12-03.html` (14 zrzutów, 
 |---|---|
 | `server.js` (migracje startowe) | `CREATE TABLE IF NOT EXISTS Urodziny_Kontakty` (id, tenant_id, miesiac, wpis_id, id_klienta, rok, status, notatka, pracownik, data_zdarzenia) + `ALTER TABLE <miesiąc> ADD COLUMN IF NOT EXISTS id_klienta` ×12; nowe akcje GET `birthday_contacts`, `birthday_summary`; POST `add_birthday_contact`, `delete_birthday_contact` |
 | `routes/urodziny.js` | router w fabryce (jak logi.js); `birthdays` zwraca dla każdego wpisu: `id_klienta` + `powiazanie` (wpis / nazwisko / niejednoznaczne / brak), `zgody` {tel, sms, zrodlo karta|wpis} z Rejestr_RODO (NAJSTARSZY wpis, jak profil i Retencja), `kontakt` (ostatni z bieżącego roku), `kontaktow_w_roku`, `poprzednio` (ostatni z lat wcześniejszych albo zapisek z archiwum), `podsumowanie` (obsłużonych, wg statusu, wg osoby), słownik `statusy` i `do_wyboru`; `add_birthday_contact` waliduje status ze słownika (przy „inne” wymaga notatki, ≤300 znaków), zapisuje rok i czas zegara salonu (Europe/Warsaw), osobę z panelu, i pisze do Logi pełne zdanie (`URODZINY KONTAKT`); `delete_birthday_contact` z wpisem `URODZINY KONTAKT USUNIĘTY`; `birthday_summary` liczy statusy, osoby i wizyty (Sprzedaz) do 30 dni po urodzinach dla osób z kartą; `upcoming_birthdays` dostaje `obsluzony`/`status`; `add_birthday`/`edit_birthday` zapisują `id_klienta` (COALESCE przy edycji), przeniesienie między miesiącami przepina historię |
-| `public/index.html` | tabela Urodziny: Data · Klientka (link do karty) · Zgody · Ten rok (RRRR) · Poprzednio · Stała notatka; pasek z podsumowaniem, filtr „tylko bez wpisu w tym roku”, przycisk „Skuteczność kampanii”; formularz kontaktu przy osobie (select ze słownika + notatka, blokada „inne” bez tekstu); historia kontaktów w oknie z „Usuń” (confirm); „Najbliższe 5 dni” ze znacznikiem „✓ status”; profil → zapis urodzin wysyła `id_klienta`; kafelek urodzin na Pulpicie dostaje „z wpisem w tym roku: x z y” (uśpione: `DS_UWAGA_ENABLED=false`) |
-| `routes/admin.js` | pomoc opisuje prawdziwe statusy, kolumny „Ten rok” i „Stała notatka” |
+| `public/index.html` | tabela Urodziny: Data · Klientka (link do karty; pod nazwiskiem tylko wyjątki: „bez zgody: telefon, SMS”, „dwie osoby o tym nazwisku”) · Ten rok (RRRR) (plakietka statusu z datą i osobą albo przycisk „Zapisz kontakt”) · strzałka do karty osoby; bez pól formularza w wierszach; pasek nad tabelą: jedno zdanie z podsumowaniem, filtr „tylko bez wpisu w tym roku”, link „Skuteczność kampanii”; karta osoby (`#bd-karta-overlay`): nagłówek z urodzinami, telefonem i zgodami z karty, sekcja „Ten rok”, siedem przycisków statusu — kliknięcie zapisuje od razu (notatka opcjonalna; „inne” najpierw prosi o tekst), historia wszystkich lat z „Usuń” (confirm), stała notatka; telefon (≤ 760 px): wiersz w dwóch liniach bez strzałki; „Najbliższe 5 dni” ze znacznikiem „✓ status”; profil → zapis urodzin wysyła `id_klienta`; kafelek urodzin na Pulpicie dostaje „z wpisem w tym roku: x z y” (uśpione: `DS_UWAGA_ENABLED=false`) |
+| `routes/admin.js` | pomoc opisuje prawdziwe statusy, kolumnę „Ten rok” i kartę osoby ze „Stałą notatką” |
 | `narzedzia/urodziny-porzadki.js` | skrypt porządkowy: podgląd (domyślnie) / `--wykonaj`; powiązanie po jednoznacznym nazwisku, scalanie dubletów (zostaje wiersz z id/numerem/najstarszy; komentarze kopii do archiwum; kontakty przepięte; numer przepisany), usunięcie pustych i „nan nan”, komentarze → `Urodziny_Kontakty` jako status `archiwum` (notatka = tekst, pracownik „porządki”), pole komentarz puste; wpis `URODZINY PORZĄDKI` w Dzienniku; na produkcji zapis tylko z `--env .env.produkcja --wykonaj --produkcja-tak` |
-| `tests/urodziny-kontakty.test.js` | 20 testów (lista, zgody, powiązania, archiwum, zapis/usunięcie kontaktu i Dziennik, walidacje, historia, skuteczność, najbliższe, add/edit z id_klienta, panel i pomoc); pełny zestaw 97 zestawów / 1522 testy zielone |
+| `tests/urodziny-kontakty.test.js` | 21 testów (lista, zgody, powiązania, archiwum, zapis/usunięcie kontaktu i Dziennik, walidacje, historia, skuteczność, najbliższe, add/edit z id_klienta, panel i pomoc); pełny zestaw 97 zestawów / 1523 testy zielone (3.12 wieczór, po wersji 2) |
 | `narzedzia/proby/urodziny-kontakty.json` + `skrypty/urodziny-film-{zasiew,sprzatanie}.js` | próba ekranowa na bazie izolowanej (demo-test), pełne przejścia, sprzątanie przywraca stan |
 
 Słownik statusów (klucz → etykieta): `sms` wysłano SMS · `zadzwoniono` zadzwoniono, życzenia złożone · `nie_odbiera` nie odbiera ·
 `brak_zgody` brak zgody na kontakt · `brak_numeru` brak numeru telefonu · `bon` zaproponowano bon lub rabat · `inne` inne (wymaga tekstu) ·
 `archiwum` zapisek z archiwum (tylko skrypt porządkowy; nigdy nie liczy się jako kontakt bieżącego roku).
+
+## Wersja 2 — spokojniejszy widok (3.12 wieczór)
+
+Po pierwszej wersji właściciel ocenił: „brzydko to wygląda, formularze wychodzą poza ramkę i jest wrażenie zbyt dużej ilości
+informacji rodem z systemów eksperckich, bądź jak Apple”. Widok przebudowany:
+
+- tabela ma trzy kolumny (Data · Klientka · Ten rok) i strzałkę; żadnych pól formularza w wierszach; pod nazwiskiem tylko wyjątki
+  („bez zgody: telefon, SMS”, „dwie osoby o tym nazwisku”); kolumny Zgody / Poprzednio / Stała notatka zniknęły z tabeli;
+- wszystko inne jest w karcie osoby (`#bd-karta-overlay`): nagłówek (urodziny, telefon, zgody z karty), „Ten rok”, siedem przycisków
+  statusu — jedno kliknięcie zapisuje (notatka opcjonalna, „inne” najpierw prosi o tekst), historia wszystkich lat z „Usuń”, stała notatka;
+- pasek nad tabelą to jedno zdanie („wpis w tym roku ma 2 z 7 osób”), filtr i link „Skuteczność kampanii” (wynik jedną linią);
+- telefon (≤ 760 px): wiersz w dwóch liniach bez strzałki, bez poziomego scrolla; tryb ciemny ma własne kolory karty i historii.
+
+Zrzuty wersji 2: `proby-wyniki/urodziny-kontakty-test-2026-12-03-19-27/` (u01–u18).
 
 ## Podgląd porządków u Boczków (produkcja, tylko odczyt, 3.12 20:10)
 
@@ -57,7 +71,7 @@ dopisze się, gdy ktoś zapisze datę urodzin z profilu. Grudzień (86 wierszy, 
 
 ## Uwagi
 
-- Grudniowe komentarze zostają w kolumnie „Stała notatka”; recepcja może je skasować ręcznie po kampanii albo zostawić — w styczniu kolumna „Ten rok” i tak zaczyna się pusta.
+- Grudniowe komentarze zostają w polu „Stała notatka” w karcie osoby; recepcja może je skasować ręcznie po kampanii albo zostawić — w styczniu kolumna „Ten rok” i tak zaczyna się pusta.
 - „Najbliższe 5 dni” i lista biorą zgody z karty (kontakt telefoniczny = `kontakt_tel`, SMS = `newsletter_sms`), więc dawne kolumny SMS/Tel we wpisie urodzin mają znaczenie tylko dla osób bez karty.
 - Przy starcie serwera testowego log pokazuje stare błędy `ER_DUP_FIELDNAME` / `ER_DUP_KEYNAME` z innych migracji (bez `IF NOT EXISTS`) — nie z tej zmiany; moje migracje logują się jako `[migration] Urodziny_Kontakty OK` i milczą przy kolumnach.
 - Test `tests/dokumenty.test.js` raz padł w pełnym zestawie (port/wyścig) i przeszedł osobno — niestabilność znana wcześniej.
