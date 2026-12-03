@@ -315,6 +315,15 @@ describe('Panel (index.html) i pomoc', () => {
         expect(f.bdEsc('<b>"x"</b> & y')).toBe('&lt;b&gt;&quot;x&quot;&lt;/b&gt; &amp; y');
     });
 
+    test('telefon: cały wiersz otwiera kartę, karta jest arkuszem od dołu, pola 16 px (iPhone nie przybliża)', () => {
+        expect(INDEX).toContain('function bdWierszKlik(e, id)');
+        expect(INDEX).toContain('class="bd-wiersz" onclick="bdWierszKlik(event, ');
+        expect(INDEX).toContain('.bd-overlay { align-items: flex-end; }');
+        expect(INDEX).toContain('body.bd-karta-otwarta { overflow: hidden; }');
+        expect(INDEX).toContain('.bd-k-input { font-size: 16px;');
+        expect(INDEX).toContain('text-transform: none; letter-spacing: 0; font-weight: 500; }');
+    });
+
     test('pomoc w aplikacji opisuje prawdziwe statusy i stałą notatkę', () => {
         expect(ADMIN).toMatch(/kolumnie <b>Ten rok<\/b>.*zadzwoniono, życzenia złożone.*kolumna zaczyna się pusta/);
         expect(ADMIN).toMatch(/<b>Stała notatka<\/b>/);

@@ -10,7 +10,7 @@ z tekstem, zapisywać datę i osobę, podział na lata, powiązanie z kartą kli
 (bez ciśnienia), rok urodzenia bez zmian, dublety do uporządkowania bez strat, bez SMS i bez e-maili.
 
 **Stan:** zbudowane LOKALNIE na gałęzi `urodziny-kontakty` (od dev), nic nie wypchnięte, produkcja nietknięta.
-Zrzuty: `proby-wyniki/PRZEGLAD_urodziny-kontakty_2026-12-03.html` (wersja 2: 18 zrzutów, 15 sprawdzeń PASS, 0 FAIL, 0 błędów JS, bez poziomego scrolla na telefonie).
+Zrzuty: `proby-wyniki/PRZEGLAD_urodziny-kontakty_2026-12-03.html` (wersja 2 + dopracowany iPhone: 23 zrzuty, 17 sprawdzeń PASS, 0 FAIL, 0 błędów JS, bez poziomego scrolla na 390 i 375 px).
 
 ## Co jest w kodzie
 
@@ -18,10 +18,10 @@ Zrzuty: `proby-wyniki/PRZEGLAD_urodziny-kontakty_2026-12-03.html` (wersja 2: 18 
 |---|---|
 | `server.js` (migracje startowe) | `CREATE TABLE IF NOT EXISTS Urodziny_Kontakty` (id, tenant_id, miesiac, wpis_id, id_klienta, rok, status, notatka, pracownik, data_zdarzenia) + `ALTER TABLE <miesiąc> ADD COLUMN IF NOT EXISTS id_klienta` ×12; nowe akcje GET `birthday_contacts`, `birthday_summary`; POST `add_birthday_contact`, `delete_birthday_contact` |
 | `routes/urodziny.js` | router w fabryce (jak logi.js); `birthdays` zwraca dla każdego wpisu: `id_klienta` + `powiazanie` (wpis / nazwisko / niejednoznaczne / brak), `zgody` {tel, sms, zrodlo karta|wpis} z Rejestr_RODO (NAJSTARSZY wpis, jak profil i Retencja), `kontakt` (ostatni z bieżącego roku), `kontaktow_w_roku`, `poprzednio` (ostatni z lat wcześniejszych albo zapisek z archiwum), `podsumowanie` (obsłużonych, wg statusu, wg osoby), słownik `statusy` i `do_wyboru`; `add_birthday_contact` waliduje status ze słownika (przy „inne” wymaga notatki, ≤300 znaków), zapisuje rok i czas zegara salonu (Europe/Warsaw), osobę z panelu, i pisze do Logi pełne zdanie (`URODZINY KONTAKT`); `delete_birthday_contact` z wpisem `URODZINY KONTAKT USUNIĘTY`; `birthday_summary` liczy statusy, osoby i wizyty (Sprzedaz) do 30 dni po urodzinach dla osób z kartą; `upcoming_birthdays` dostaje `obsluzony`/`status`; `add_birthday`/`edit_birthday` zapisują `id_klienta` (COALESCE przy edycji), przeniesienie między miesiącami przepina historię |
-| `public/index.html` | tabela Urodziny: Data · Klientka (link do karty; pod nazwiskiem tylko wyjątki: „bez zgody: telefon, SMS”, „dwie osoby o tym nazwisku”) · Ten rok (RRRR) (plakietka statusu z datą i osobą albo przycisk „Zapisz kontakt”) · strzałka do karty osoby; bez pól formularza w wierszach; pasek nad tabelą: jedno zdanie z podsumowaniem, filtr „tylko bez wpisu w tym roku”, link „Skuteczność kampanii”; karta osoby (`#bd-karta-overlay`): nagłówek z urodzinami, telefonem i zgodami z karty, sekcja „Ten rok”, siedem przycisków statusu — kliknięcie zapisuje od razu (notatka opcjonalna; „inne” najpierw prosi o tekst), historia wszystkich lat z „Usuń” (confirm), stała notatka; telefon (≤ 760 px): wiersz w dwóch liniach bez strzałki; „Najbliższe 5 dni” ze znacznikiem „✓ status”; profil → zapis urodzin wysyła `id_klienta`; kafelek urodzin na Pulpicie dostaje „z wpisem w tym roku: x z y” (uśpione: `DS_UWAGA_ENABLED=false`) |
+| `public/index.html` | tabela Urodziny: Data · Klientka (link do karty; pod nazwiskiem tylko wyjątki: „bez zgody: telefon, SMS”, „dwie osoby o tym nazwisku”) · Ten rok (RRRR) (plakietka statusu z datą i osobą albo przycisk „Zapisz kontakt”) · strzałka do karty osoby; bez pól formularza w wierszach; pasek nad tabelą: jedno zdanie z podsumowaniem, filtr „tylko bez wpisu w tym roku”, link „Skuteczność kampanii”; karta osoby (`#bd-karta-overlay`): nagłówek z urodzinami, telefonem i zgodami z karty, sekcja „Ten rok”, siedem przycisków statusu — kliknięcie zapisuje od razu (notatka opcjonalna; „inne” najpierw prosi o tekst), historia wszystkich lat z „Usuń” (confirm), stała notatka; iPhone (≤ 760 px): wiersz = data, nazwisko i strzałka w jednej linii, status pod spodem, dotknięcie całego wiersza otwiera kartę (`bdWierszKlik`), karta jako arkusz od dołu; „Najbliższe 5 dni” ze znacznikiem „✓ status”; profil → zapis urodzin wysyła `id_klienta`; kafelek urodzin na Pulpicie dostaje „z wpisem w tym roku: x z y” (uśpione: `DS_UWAGA_ENABLED=false`) |
 | `routes/admin.js` | pomoc opisuje prawdziwe statusy, kolumnę „Ten rok” i kartę osoby ze „Stałą notatką” |
 | `narzedzia/urodziny-porzadki.js` | skrypt porządkowy: podgląd (domyślnie) / `--wykonaj`; powiązanie po jednoznacznym nazwisku, scalanie dubletów (zostaje wiersz z id/numerem/najstarszy; komentarze kopii do archiwum; kontakty przepięte; numer przepisany), usunięcie pustych i „nan nan”, komentarze → `Urodziny_Kontakty` jako status `archiwum` (notatka = tekst, pracownik „porządki”), pole komentarz puste; wpis `URODZINY PORZĄDKI` w Dzienniku; na produkcji zapis tylko z `--env .env.produkcja --wykonaj --produkcja-tak` |
-| `tests/urodziny-kontakty.test.js` | 21 testów (lista, zgody, powiązania, archiwum, zapis/usunięcie kontaktu i Dziennik, walidacje, historia, skuteczność, najbliższe, add/edit z id_klienta, panel i pomoc); pełny zestaw 97 zestawów / 1523 testy zielone (3.12 wieczór, po wersji 2) |
+| `tests/urodziny-kontakty.test.js` | 22 testów (lista, zgody, powiązania, archiwum, zapis/usunięcie kontaktu i Dziennik, walidacje, historia, skuteczność, najbliższe, add/edit z id_klienta, panel i pomoc); pełny zestaw 97 zestawów / 1524 testy zielone (3.12 wieczór, po wersji iPhone) |
 | `narzedzia/proby/urodziny-kontakty.json` + `skrypty/urodziny-film-{zasiew,sprzatanie}.js` | próba ekranowa na bazie izolowanej (demo-test), pełne przejścia, sprzątanie przywraca stan |
 
 Słownik statusów (klucz → etykieta): `sms` wysłano SMS · `zadzwoniono` zadzwoniono, życzenia złożone · `nie_odbiera` nie odbiera ·
@@ -38,9 +38,14 @@ informacji rodem z systemów eksperckich, bądź jak Apple”. Widok przebudowan
 - wszystko inne jest w karcie osoby (`#bd-karta-overlay`): nagłówek (urodziny, telefon, zgody z karty), „Ten rok”, siedem przycisków
   statusu — jedno kliknięcie zapisuje (notatka opcjonalna, „inne” najpierw prosi o tekst), historia wszystkich lat z „Usuń”, stała notatka;
 - pasek nad tabelą to jedno zdanie („wpis w tym roku ma 2 z 7 osób”), filtr i link „Skuteczność kampanii” (wynik jedną linią);
-- telefon (≤ 760 px): wiersz w dwóch liniach bez strzałki, bez poziomego scrolla; tryb ciemny ma własne kolory karty i historii.
+- iPhone (≤ 760 px; dopracowane po „zdecydowanie lepiej! dopracuj jeszcze wersję na iPhone”): wybór miesiąca na całą szerokość, „Najbliższe
+  5 dni” w komórkach (dzień · nazwisko i data · znacznik), pasek w trzech liniach bez wersalików; wiersz = data, nazwisko i strzałka w jednej
+  linii, status pod nazwiskiem, dotknięcie całego wiersza otwiera kartę (`bdWierszKlik`, pomija link nazwiska, status i przyciski); karta jako
+  arkusz od dołu z uchwytem (`.bd-overlay { align-items: flex-end }`, animacja `bdWjazd`), przyciski 46 px, pola 16 px (iOS Safari nie
+  przybliża), `body.bd-karta-otwarta` blokuje przewijanie tła, zapas 88 px nad dymkiem czatu; `#urodziny .bd-table td { padding: 0 !important }`
+  bije globalne `.main-content td` z 480 px; tryb ciemny ma własne kolory. Sprawdzone na 390 px i 375 px (iPhone SE).
 
-Zrzuty wersji 2: `proby-wyniki/urodziny-kontakty-test-2026-12-03-19-27/` (u01–u18).
+Zrzuty: `proby-wyniki/urodziny-kontakty-test-2026-12-03-20-25/` (u01–u23; u18–u23 = iPhone).
 
 ## Podgląd porządków u Boczków (produkcja, tylko odczyt, 3.12 20:10)
 

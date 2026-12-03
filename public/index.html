@@ -281,6 +281,10 @@ button { cursor: pointer; font-family: 'Poppins', sans-serif; transition: all 0.
 .bd-table th { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8c8fa1; font-weight: 700; text-align: left; padding: 8px 12px 12px; }
 .bd-table td { padding: 15px 12px; border-top: 1px solid #f3eef0; vertical-align: middle; overflow: hidden; }
 .bd-table tr:first-child td { border-top: 0; }
+.bd-wiersz { cursor: pointer; }
+.bd-wiersz:hover td { background: #fcf8fa; }
+body.dark-mode .bd-wiersz:hover td { background: #272d3e; }
+body.dark-mode .bd-karta::before { background: #3b4256; }
 .bd-mala { font-size: 12.5px; color: #8c8fa1; margin-top: 3px; }
 .bd-uwaga { color: #b45309; }
 .bd-klient { color: #202534; font-weight: 700; text-decoration: none; font-size: 15px; }
@@ -297,7 +301,7 @@ button { cursor: pointer; font-family: 'Poppins', sans-serif; transition: all 0.
 .bd-dalej:hover { color: #c54f7f; }
 .bd-pods { font-size: 15px; color: #475569; }
 .bd-pods-m { font-weight: 800; color: #202534; }
-.bd-filtr { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #475569; cursor: pointer; margin: 0; }
+.bd-filtr { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #475569; cursor: pointer; margin: 0; text-transform: none; letter-spacing: 0; font-weight: 500; }
 .bd-filtr input { width: 16px; height: 16px; margin: 0; accent-color: #e8568f; }
 .bd-link { background: none; border: 0; color: #c54f7f; font-weight: 700; font-size: 14px; cursor: pointer; padding: 0; }
 .bd-skut { padding: 14px 18px; font-size: 14px; color: #1e293b; margin-bottom: 14px; line-height: 1.6; }
@@ -339,20 +343,51 @@ body.dark-mode .bd-skut, body.dark-mode .bd-notatka { color: #e2e8f0; }
 body.dark-mode .bd-x { background: #2a3042; color: #cbd5e1; }
 body.dark-mode .bd-hist-wiersz, body.dark-mode .bd-k-tenrok, body.dark-mode .bd-mocny { color: #e2e8f0; }
 body.dark-mode .bd-k-brak { color: #94a3b8; }
-/* Wąski ekran: wiersz urodzin jako dwie linie (data + nazwisko, pod spodem status), bez kolumny ze strzałką */
+/* Telefon (iPhone): lista jako komórki — data, nazwisko i strzałka w jednej linii, status pod nazwiskiem; cały wiersz otwiera kartę;
+   karta jako arkusz od dołu z uchwytem; pola 16 px (iOS Safari nie przybliża); tło nie przewija się pod arkuszem */
 @media (max-width: 760px) {
+  #urodziny .header { flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+  #urodziny .header > div { display: flex; flex-wrap: wrap; width: 100%; gap: 8px; }
+  #urodziny .header > div > select { flex: 1 1 0%; min-width: 0; width: auto !important; font-size: 16px; }
+  #urodziny .header > div > button { flex: 0 0 auto; width: auto !important; max-width: none; margin: 0 !important; }
+  #upcoming-box { margin-bottom: 16px !important; }
+  #upcoming-box .upcoming-card { padding: 14px 16px !important; }
+  #upcoming-list { flex-direction: column; gap: 8px !important; }
+  #upcoming-list .upcoming-item { display: grid; grid-template-columns: auto 1fr auto; column-gap: 10px; row-gap: 2px; align-items: center; }
+  #upcoming-list .upcoming-item .upcoming-day { grid-column: 1; grid-row: 1 / span 2; }
+  #upcoming-list .upcoming-item strong { grid-column: 2; grid-row: 1; }
+  #upcoming-list .upcoming-item small { grid-column: 2; grid-row: 2; }
+  #upcoming-list .upcoming-item .bd-status { grid-column: 3; grid-row: 1 / span 2; margin-left: 0 !important; }
+  #bd-pasek { margin: 0 2px 12px !important; gap: 8px !important; }
+  #bd-pasek > div { width: 100%; flex-direction: column; align-items: flex-start !important; gap: 8px !important; }
+  .bd-filtr, .bd-link { font-size: 13.5px; }
   .bd-table thead { display: none; }
   .bd-table, .bd-table tbody { display: block; width: 100%; }
-  .bd-table tr { display: grid; grid-template-columns: 72px 1fr; column-gap: 12px; row-gap: 6px; padding: 12px 0; border-top: 1px solid #f3eef0; align-items: start; }
+  .bd-table tr { display: grid; grid-template-columns: 64px 1fr 22px; column-gap: 10px; row-gap: 5px; padding: 12px 0; border-top: 1px solid #f3eef0; align-items: center; }
   .bd-table tr:first-child { border-top: 0; }
-  .bd-table td { display: block; padding: 0; border: 0; overflow: visible; }
-  .bd-table td:nth-child(3) { grid-column: 2; }
-  .bd-table td:nth-child(4) { display: none; }
-  .bd-table tr td[colspan] { grid-column: 1 / -1; }
-  #bd-pasek { margin: 0 2px 12px; }
+  #urodziny .bd-table td { display: block; padding: 0 !important; border: 0; overflow: visible; font-size: 15px; }
+  .bd-table td:nth-child(1) { grid-column: 1; grid-row: 1 / span 2; align-self: start; }
+  .bd-table td:nth-child(2) { grid-column: 2; grid-row: 1; }
+  .bd-table td:nth-child(3) { grid-column: 2; grid-row: 2; }
+  .bd-table td:nth-child(4) { grid-column: 3; grid-row: 1 / span 2; }
+  .bd-table tr td[colspan] { grid-column: 1 / -1; grid-row: 1; }
+  .bd-wiersz:hover td { background: transparent; }
+  .bd-dalej { padding: 0; font-size: 22px; }
+  .bd-klient { font-size: 16px; }
+  .bd-status { font-size: 12.5px; padding: 4px 10px; }
+  .bd-zapisz { padding: 6px 12px; }
+  body.bd-karta-otwarta { overflow: hidden; }
+  .bd-overlay { align-items: flex-end; }
+  .bd-karta { width: 100%; max-width: 100%; max-height: 92vh; max-height: 92dvh; border-radius: 22px 22px 0 0; padding: 10px 18px calc(88px + env(safe-area-inset-bottom)); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; animation: bdWjazd .22s ease-out; }
+  .bd-karta::before { content: ''; display: block; width: 38px; height: 5px; border-radius: 999px; background: #d9dbe3; margin: 0 auto 14px; }
   .bd-k-statusy { grid-template-columns: 1fr; }
-  .bd-karta { padding: 20px 18px 16px; }
+  .bd-chip { min-height: 46px; padding: 12px 14px; font-size: 15px; }
+  .bd-k-input { font-size: 16px; padding: 12px 14px; }
+  .bd-btn, .bd-btn-mini { min-height: 40px; }
+  .bd-x { width: 36px; height: 36px; }
+  .bd-hist-wiersz { font-size: 14px; }
 }
+@keyframes bdWjazd { from { transform: translateY(24px); opacity: .5; } to { transform: none; opacity: 1; } }
 .bd-date { font-size: 20px; font-weight: 900; color: var(--primary); background: var(--primary-glow); border-radius: 12px; padding: 8px 16px; display: inline-block; }
 
 /* --- DASHBOARD KLIENTA (PROFIL) --- */
@@ -20121,7 +20156,7 @@ function renderBirthdayPage(p) {
             ? `<span class="bd-status st-${bdEsc(k.kontakt.status)}" onclick="bdKarta('${k.id}')">${bdEsc(k.kontakt.etykieta)}</span><span class="bd-kiedy">${bdEsc(k.kontakt.kiedy)} · ${bdEsc(k.kontakt.pracownik)}</span>`
             : `<button type="button" class="bd-zapisz" onclick="bdKarta('${k.id}')">Zapisz kontakt</button>`;
         t.innerHTML += `
-            <tr id="row-${k.wiersz}">
+            <tr id="row-${k.wiersz}" class="bd-wiersz" onclick="bdWierszKlik(event, '${k.id}')">
                 <td><div class="bd-date" style="font-size:14px; width:auto; padding:4px 12px; display:inline-block;">${k.data_ur || '?'}</div></td>
                 <td>${klient}${dopiski.length ? `<div class="bd-mala">${dopiski.join(' · ')}</div>` : ''}</td>
                 <td>${tenRok}</td>
@@ -20155,9 +20190,13 @@ function bdKarta(id) {
     document.getElementById('bd-k-inne').style.display = 'none';
     bdRenderKarte();
     document.getElementById('bd-karta-overlay').style.display = 'flex';
+    document.body.classList.add('bd-karta-otwarta');
+    const arkusz = document.querySelector('#bd-karta-overlay .bd-karta'); if (arkusz) arkusz.scrollTop = 0;
     bdHistoria(id);
 }
-function bdZamknijKarte() { document.getElementById('bd-karta-overlay').style.display = 'none'; bdKartaId = null; bdKartaStatus = null; }
+function bdZamknijKarte() { document.getElementById('bd-karta-overlay').style.display = 'none'; document.body.classList.remove('bd-karta-otwarta'); bdKartaId = null; bdKartaStatus = null; }
+/** Dotknięcie wiersza (poza nazwiskiem-linkiem, statusem i przyciskami, które mają własne akcje) otwiera kartę osoby — na telefonie cały wiersz jest celem. */
+function bdWierszKlik(e, id) { if (e.target.closest('a, button, .bd-status')) return; bdKarta(id); }
 function bdRenderKarte() {
     const k = bdWpis(bdKartaId);
     if (!k) return;
