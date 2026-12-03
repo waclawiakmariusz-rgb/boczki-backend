@@ -277,6 +277,33 @@ button { cursor: pointer; font-family: 'Poppins', sans-serif; transition: all 0.
 
 .client-link, .clickable-client { color: var(--primary); font-weight: 800; text-decoration: none; cursor: pointer; transition: color 0.2s; }
 .client-link:hover, .clickable-client:hover { color: var(--primary-dark); text-decoration: underline; }
+.bd-mala { font-size: 12px; color: #64748b; margin-top: 3px; }
+.bd-uwaga { color: #b45309; font-weight: 600; }
+.bd-klient { color: var(--primary); font-weight: 700; text-decoration: none; }
+.bd-zgody { white-space: nowrap; font-size: 12px; color: #475569; }
+.bd-zgoda { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; margin: 0 6px 0 2px; }
+.bd-zgoda.tak { background: #dcfce7; color: #166534; }
+.bd-zgoda.nie { background: #fee2e2; color: #b91c1c; }
+.bd-zgoda.brak { background: #f1f5f9; color: #64748b; }
+.bd-status { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; background: #fef3c7; color: #92400e; cursor: pointer; }
+.bd-status.st-sms, .bd-status.st-zadzwoniono, .bd-status.st-bon { background: #dcfce7; color: #166534; }
+.bd-status.st-brak_zgody, .bd-status.st-brak_numeru { background: #f1f5f9; color: #475569; }
+.bd-status.st-inne { background: #e0f2fe; color: #075985; }
+.bd-status.st-archiwum { background: #ede9fe; color: #5b21b6; }
+.bd-btn { background: #e8568f; color: #fff; border: none; border-radius: 10px; padding: 6px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.bd-btn-mini { background: #f1f5f9; color: #475569; border: none; border-radius: 8px; padding: 4px 10px; font-size: 12px; cursor: pointer; margin-top: 4px; }
+.bd-form { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.bd-form select, .bd-form input { padding: 6px 8px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 13px; width: 100%; box-sizing: border-box; }
+.bd-notatka { color: #1e293b; font-style: italic; }
+.bd-kol-rok { min-width: 230px; }
+.bd-table td:last-child { min-width: 190px; }
+.bd-table td:nth-child(5) { min-width: 150px; }
+#bd-skutecznosc { color: #1e293b; }
+#bd-skutecznosc .bd-mocny { font-weight: 800; }
+body.dark-mode #bd-skutecznosc, body.dark-mode #bd-podsumowanie { color: #e2e8f0; }
+.bd-hist-wiersz { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+body.dark-mode .bd-mala, body.dark-mode .bd-zgody { color: #94a3b8; }
+body.dark-mode .bd-notatka { color: #e2e8f0; }
 .bd-date { font-size: 20px; font-weight: 900; color: var(--primary); background: var(--primary-glow); border-radius: 12px; padding: 8px 16px; display: inline-block; }
 
 /* --- DASHBOARD KLIENTA (PROFIL) --- */
@@ -7983,16 +8010,27 @@ document.addEventListener('DOMContentLoaded', () => {
         </form>
     </div>
 
+    <div class="card" id="bd-pasek" style="margin-bottom:16px; padding:14px 18px;">
+        <div style="display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:space-between;">
+            <div id="bd-podsumowanie" style="font-size:14px; color:#475569;">Wczytywanie…</div>
+            <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
+                <label style="display:flex; align-items:center; gap:6px; font-size:14px; cursor:pointer; margin:0;"><input type="checkbox" id="bd-filtr-bez" onchange="bdPrzelaczFiltr(this)" style="width:16px; height:16px; margin:0;"> tylko bez wpisu w tym roku</label>
+                <button class="btn-primary" style="width:auto; margin:0; padding:8px 14px; font-size:13px;" onclick="bdSkutecznosc()">Skuteczność kampanii</button>
+            </div>
+        </div>
+        <div id="bd-skutecznosc" style="display:none; margin-top:10px; font-size:14px;"></div>
+    </div>
+
     <div class="card">
         <table class="bd-table" style="width:100%">
             <thead>
                 <tr>
                     <th>Data</th>
-                    <th>Klient</th>
-                    <th>Nr telefonu</th>
-                    <th>SMS</th>
-                    <th>Tel</th>
-                    <th>Komentarz</th>
+                    <th>Klientka</th>
+                    <th>Zgody</th>
+                    <th id="bd-th-rok">Ten rok</th>
+                    <th>Poprzednio</th>
+                    <th>Stała notatka</th>
                 </tr>
             </thead>
             <tbody id="bd-list"></tbody>
@@ -14155,10 +14193,11 @@ function __ds_renderUwaga(payload) {
                 ? dzis.length + (dzis.length === 1 ? ' osoba ma urodziny dziś' : ' osoby mają urodziny dziś')
                 : 'Najbliższe: ' + (upBday[0].imie || '') + ' za ' + upBday[0].ile_dni + (upBday[0].ile_dni === 1 ? ' dzień' : ' dni');
             const n = upBday.length;
+            const obsl = upBday.filter(b => b.obsluzony).length;
             items.push({
                 icon: '🎂', cls: 'orange',
                 title: n + ' zbliżając' + (n === 1 ? 'e się urodziny' : 'ych się urodzin'),
-                sub: sub,
+                sub: sub + ' · z wpisem w tym roku: ' + obsl + ' z ' + n,
                 onclick: "pokaz('urodziny',null)"
             });
         }
@@ -15586,6 +15625,7 @@ async function zapiszUrodzinyZProfilu(e) {
     const _tel = (_kObj && _kObj.telefon && _kObj.telefon !== 'undefined') ? _kObj.telefon : '';
     const payload = {
         action: editMode ? 'edit_birthday' : 'add_birthday',
+        id_klienta: window.aktualnyProfilKlientId || null,
         imie: document.getElementById('bm_imie').value,
         nazwisko: document.getElementById('bm_nazwisko').value,
         data_ur: document.getElementById('bm_data').value,
@@ -19458,9 +19498,9 @@ function zapiszEdycjeProduktu(e) {
 }
 // optymalizacja INWENTARYZACJI
       
-		function zmienMiesiac(){aktualnyMiesiac=document.getElementById('bd-month-select').value; pobierzUrodziny();}
-        function pobierzUrodziny(){fetch(API_URL+"?action=birthdays&miesiac="+aktualnyMiesiac).then(r=>r.json()).then(d=>{if(d.error||!d.klienci)return; allBirthdays = d.klienci; currentBirthdayPage = 1; renderBirthdayPage(1);});}
-        function pobierzNajblizsze(){document.getElementById('upcoming-box').style.display='block';fetch(API_URL+"?action=upcoming_birthdays").then(r=>r.json()).then(d=>{const l=document.getElementById('upcoming-list');l.innerHTML="";if(!d.lista||d.lista.length===0){l.innerHTML="<span style='color:#888;font-size:13px'>Brak.</span>";return;}d.lista.forEach(p=>{let lbl=p.ile_dni===0?"DZIŚ!":`za ${p.ile_dni} dni`;l.innerHTML+=`<div class="upcoming-item"><span class="upcoming-day">${lbl}</span><strong>${p.imie} ${p.nazwisko}</strong><small style="color:#666">(${p.dzien} ${p.miesiac})</small></div>`})});}
+		function zmienMiesiac(){aktualnyMiesiac=document.getElementById('bd-month-select').value; var sk=document.getElementById('bd-skutecznosc'); if (sk) { sk.style.display='none'; sk.innerHTML=''; } pobierzUrodziny();}
+        function pobierzUrodziny(){fetch(API_URL+"?action=birthdays&miesiac="+aktualnyMiesiac).then(r=>r.json()).then(d=>{if(d.error||!d.klienci)return; allBirthdays = d.klienci; bdDane = d; currentBirthdayPage = 1; renderBirthdayPage(1);});}
+        function pobierzNajblizsze(){document.getElementById('upcoming-box').style.display='block';fetch(API_URL+"?action=upcoming_birthdays").then(r=>r.json()).then(d=>{const l=document.getElementById('upcoming-list');l.innerHTML="";if(!d.lista||d.lista.length===0){l.innerHTML="<span style='color:#888;font-size:13px'>Brak.</span>";return;}d.lista.forEach(p=>{let lbl=p.ile_dni===0?"DZIŚ!":`za ${p.ile_dni} dni`;l.innerHTML+=`<div class="upcoming-item"><span class="upcoming-day">${lbl}</span><strong>${p.imie} ${p.nazwisko}</strong><small style="color:#666">(${p.dzien} ${p.miesiac})</small>${p.obsluzony ? `<span class="bd-status st-${p.status}" style="margin-left:8px; font-size:12px; padding:2px 8px; cursor:default;">✓ ${p.etykieta}</span>` : ''}</div>`})});}
 
 // ========================================================
 // NOWY MODUŁ INWENTARYZACJI - GRUPOWANIE (CZARNA SKRZYNKA)
@@ -19990,66 +20030,100 @@ function animateValue(id, value) {
 }
 
    
+let bdDane = null;            // odpowiedź birthdays: statusy, rok, podsumowanie
+let bdTylkoBezWpisu = false;  // filtr „tylko bez wpisu w tym roku”
+let bdHistoriaWpis = null;    // id wpisu, którego historia jest otwarta
+
+function bdEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function bdZgoda(v) { const k = v === 'TAK' ? 'tak' : v === 'NIE' ? 'nie' : 'brak'; return `<span class="bd-zgoda ${k}">${k}</span>`; }
+function bdListaDoWyswietlenia() { return bdTylkoBezWpisu ? allBirthdays.filter(k => !k.kontakt) : allBirthdays; }
+function bdPrzelaczFiltr(ch) { bdTylkoBezWpisu = !!(ch && ch.checked); currentBirthdayPage = 1; renderBirthdayPage(1); }
+
+// Pasek nad tabelą: ile osób ma już wpis w tym roku, jakie statusy, kto dzwonił.
+function bdPodsumowanie() {
+    const box = document.getElementById('bd-podsumowanie');
+    if (!box) return;
+    const p = bdDane && bdDane.podsumowanie;
+    const rokEl = document.getElementById('bd-th-rok');
+    if (rokEl && bdDane && bdDane.rok) rokEl.textContent = 'Ten rok (' + bdDane.rok + ')';
+    if (!p) { box.textContent = ''; return; }
+    const statusy = (bdDane && bdDane.statusy) || {};
+    const st = Object.entries(p.wg_statusu || {}).map(([k, n]) => `${bdEsc(statusy[k] || k)} ${n}`).join(' · ');
+    const os = Object.entries(p.wg_osoby || {}).map(([k, n]) => `${bdEsc(k)} ${n}`).join(' · ');
+    box.innerHTML = `<b>${bdEsc(aktualnyMiesiac)} ${p.rok}:</b> wpis w tym roku ma <b>${p.obsluzonych}</b> z ${p.osob} osób${st ? ' · ' + st : ''}${os ? ' · zapisali: ' + os : ''}`;
+}
+
 function renderBirthdayPage(p) {
     const t = document.getElementById('bd-list');
     t.innerHTML = "";
-    
-    if (allBirthdays.length === 0) {
-        t.innerHTML = `<tr><td colspan="6" style="text-align:center">Brak jubilatów w tym miesiącu</td></tr>`;
+    bdPodsumowanie();
+    const lista = bdListaDoWyswietlenia();
+
+    if (lista.length === 0) {
+        t.innerHTML = `<tr><td colspan="6" style="text-align:center">${bdTylkoBezWpisu ? 'Każda osoba w tym miesiącu ma już wpis w tym roku' : 'Brak jubilatów w tym miesiącu'}</td></tr>`;
+        document.getElementById('bd-pagination').innerHTML = '';
         return;
     }
 
     const s = (p - 1) * 20;
-    const pageData = allBirthdays.slice(s, s + 20);
+    const pageData = lista.slice(s, s + 20);
+    const statusy = (bdDane && bdDane.statusy) || {};
+    const doWyboru = (bdDane && bdDane.do_wyboru) || [];
+    const inputStyle = "width:100%; border:1px solid transparent; background:transparent; padding:5px; border-radius:4px;";
+    const inputFocus = "this.style.background='#fff'; this.style.border='1px solid #ccc';";
+    const inputBlur = "this.style.background='transparent'; this.style.border='1px solid transparent';";
 
     pageData.forEach(k => {
-        // Koloryzacja wiersza w zależności od zgód (opcjonalne, dla czytelności)
-        // Styl dla inputów, aby wyglądały jak tekst, ale były edytowalne
-        const inputStyle = "width:100%; border:1px solid transparent; background:transparent; padding:5px; border-radius:4px;";
-        const inputFocus = "this.style.background='#fff'; this.style.border='1px solid #ccc';";
-        const inputBlur = "this.style.background='transparent'; this.style.border='1px solid transparent';";
+        const imieNazw = `${bdEsc(k.nazwisko)} ${bdEsc(k.imie)}`;
+        const klient = k.id_klienta
+            ? `<a href="javascript:void(0)" class="bd-klient" title="Otwórz kartę klientki" onclick="pokaz('klient-profil'); setTimeout(() => otworzProfil('${bdEsc(k.id_klienta)}'), 50);">${imieNazw}</a>`
+            : `<strong>${imieNazw}</strong>`;
+        const pow = k.powiazanie === 'niejednoznaczne'
+            ? `<div class="bd-mala bd-uwaga" title="W kartotece są dwie osoby o tym nazwisku — otwórz właściwy profil i zapisz datę urodzin stamtąd">⚠ dwie osoby o tym nazwisku</div>`
+            : (!k.id_klienta ? `<div class="bd-mala" title="W kartotece nie ma osoby o tym nazwisku">bez karty klientki</div>` : '');
+        const tel = k.telefon ? `<div class="bd-mala">${bdEsc(k.telefon)}</div>` : '';
+        const zg = k.zgody || { tel: 'BRAK', sms: 'BRAK', zrodlo: 'wpis' };
+        const zgody = `<div class="bd-zgody">Tel ${bdZgoda(zg.tel)} SMS ${bdZgoda(zg.sms)}</div><div class="bd-mala">${zg.zrodlo === 'karta' ? 'z karty klientki' : 'z wpisu urodzin'}</div>`;
+
+        let tenRok;
+        if (k.kontakt) {
+            tenRok = `<span class="bd-status st-${bdEsc(k.kontakt.status)}" onclick="bdHistoria('${k.id}')" title="Pokaż historię kontaktów">${bdEsc(k.kontakt.etykieta)}</span>
+                <div class="bd-mala">${bdEsc(k.kontakt.kiedy)} · ${bdEsc(k.kontakt.pracownik)}${k.kontaktow_w_roku > 1 ? ' · wpisów w tym roku: ' + k.kontaktow_w_roku : ''}</div>
+                ${k.kontakt.notatka ? `<div class="bd-mala bd-notatka">${bdEsc(k.kontakt.notatka)}</div>` : ''}
+                <button class="bd-btn-mini" onclick="bdPokazFormularz('${k.id}')">+ kolejny kontakt</button>`;
+        } else {
+            tenRok = `<button class="bd-btn" onclick="bdPokazFormularz('${k.id}')">+ Zapisz kontakt</button>`;
+        }
+        tenRok += `<div id="bd-form-${k.id}" class="bd-form" style="display:none;">
+                <select id="bd-st-${k.id}" onchange="bdZmianaStatusu('${k.id}')">${doWyboru.map(st => `<option value="${st}">${bdEsc(statusy[st] || st)}</option>`).join('')}</select>
+                <input id="bd-not-${k.id}" placeholder="notatka (opcjonalnie)" maxlength="300">
+                <div><button class="bd-btn" onclick="bdZapiszKontakt('${k.id}')">Zapisz</button> <button class="bd-btn-mini" onclick="bdPokazFormularz('${k.id}', false)">Anuluj</button></div>
+            </div>`;
+        const poprz = k.poprzednio
+            ? `<div class="bd-mala"><b>${k.poprzednio.status === 'archiwum' ? 'dawniej' : k.poprzednio.rok}</b>: ${bdEsc(k.poprzednio.etykieta)}${k.poprzednio.notatka ? ' — ' + bdEsc(k.poprzednio.notatka) : ''}</div>`
+            : `<div class="bd-mala">—</div>`;
 
         t.innerHTML += `
             <tr id="row-${k.wiersz}">
                 <td><div class="bd-date" style="font-size:14px; width:auto; padding:0 10px;">${k.data_ur || '?'}</div></td>
-                <td><strong>${k.nazwisko} ${k.imie}</strong></td>
-                
-                <td>
-                    <input value="${k.telefon || ''}" style="${inputStyle}"
-                           onfocus="${inputFocus}" onblur="${inputBlur}"
-                           onchange="zmienDaneUrodzin('${k.id}', 5, this.value)">
-                </td>
-
-                <td>
-                    <select style="${inputStyle} width:auto;" onchange="zmienDaneUrodzin('${k.id}', 6, this.value)">
-                        <option value="tak" ${k.sms === 'tak' ? 'selected' : ''}>tak</option>
-                        <option value="nie" ${k.sms === 'nie' ? 'selected' : ''}>nie</option>
-                        <option value="brak" ${!k.sms || k.sms === 'brak' ? 'selected' : ''}>brak</option>
-                    </select>
-                </td>
-
-                <td>
-                    <select style="${inputStyle} width:auto;" onchange="zmienDaneUrodzin('${k.id}', 7, this.value)">
-                        <option value="tak" ${k.zgoda_tel === 'tak' ? 'selected' : ''}>tak</option>
-                        <option value="brak" ${!k.zgoda_tel || k.zgoda_tel === 'brak' ? 'selected' : ''}>brak</option>
-                        <option value="nie" ${k.zgoda_tel === 'nie' ? 'selected' : ''}>nie</option>
-                    </select>
-                </td>
-
+                <td>${klient}${tel}${pow}</td>
+                <td>${zgody}</td>
+                <td class="bd-kol-rok">${tenRok}</td>
+                <td>${poprz}</td>
                 <td>
                     <div style="display:flex; align-items:center; gap:4px;">
-                        <input id="kom-${k.id}" value="${k.komentarz || ''}" style="${inputStyle} border:1px solid #e2e8f0; background:#f9fafb;"
+                        <input id="kom-${k.id}" value="${bdEsc(k.komentarz || '')}" placeholder="np. prosi tylko o SMS" style="${inputStyle} border:1px solid #e2e8f0; background:#f9fafb;"
                                onfocus="${inputFocus}" onblur="${inputBlur} this.style.background='#f9fafb';">
                         <button onclick="zapiszKomentarzBtn('${k.id}')" id="btn-kom-${k.id}"
                                 style="border:none; background:none; cursor:pointer; font-size:1rem; padding:2px 4px; border-radius:4px; flex-shrink:0;"
-                                title="Zapisz komentarz">💾</button>
+                                title="Zapisz stałą notatkę">💾</button>
                     </div>
                 </td>
             </tr>`;
     });
 
-    // Paginacja (bez zmian logiki)
-    const tp = Math.ceil(allBirthdays.length / 20);
+    // Paginacja
+    const tp = Math.ceil(lista.length / 20);
     let h = "";
     if (tp > 1) {
         h += `<button class="pagination-btn" onclick="changePage(${p - 1})" ${p === 1 ? 'disabled' : ''}>Poprzednia</button>`;
@@ -20057,6 +20131,73 @@ function renderBirthdayPage(p) {
         h += `<button class="pagination-btn" onclick="changePage(${p + 1})" ${p === tp ? 'disabled' : ''}>Następna</button>`;
     }
     document.getElementById('bd-pagination').innerHTML = h;
+}
+
+function bdPokazFormularz(id, pokaz = true) {
+    const f = document.getElementById('bd-form-' + id);
+    if (!f) return;
+    f.style.display = pokaz ? 'flex' : 'none';
+    if (pokaz) bdZmianaStatusu(id);
+}
+function bdZmianaStatusu(id) {
+    const sel = document.getElementById('bd-st-' + id), inp = document.getElementById('bd-not-' + id);
+    if (!sel || !inp) return;
+    inp.placeholder = sel.value === 'inne' ? 'co zrobiono (przy „inne” wymagane)' : 'notatka (opcjonalnie)';
+    if (sel.value === 'inne') inp.focus();
+}
+async function bdZapiszKontakt(id) {
+    const sel = document.getElementById('bd-st-' + id), inp = document.getElementById('bd-not-' + id);
+    if (!sel || !inp) return;
+    const status = sel.value, notatka = inp.value.trim();
+    if (status === 'inne' && !notatka) { alert('Przy statusie „inne” wpisz, co zrobiono.'); inp.focus(); return; }
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'add_birthday_contact', miesiac: aktualnyMiesiac, id: id, status: status, notatka: notatka, pracownik: currentUser }) })
+        .then(x => x.json()).catch(e => ({ status: 'error', message: e.message }));
+    if (!r || r.status !== 'success') { alert((r && r.message) || 'Nie udało się zapisać kontaktu.'); return; }
+    const strona = currentBirthdayPage;
+    fetch(API_URL + "?action=birthdays&miesiac=" + aktualnyMiesiac).then(x => x.json()).then(d => {
+        if (d.error || !d.klienci) return;
+        allBirthdays = d.klienci; bdDane = d; currentBirthdayPage = strona; renderBirthdayPage(strona);
+    });
+}
+async function bdHistoria(id) {
+    const k = allBirthdays.find(x => x.id === id);
+    bdHistoriaWpis = id;
+    document.getElementById('bd-hist-tytul').textContent = 'Historia kontaktów: ' + (k ? `${k.nazwisko || ''} ${k.imie || ''}`.trim() : '');
+    document.getElementById('bd-hist-podtytul').textContent = k ? `urodziny ${k.data_ur || '?'} · ${aktualnyMiesiac}` : '';
+    const lista = document.getElementById('bd-hist-lista');
+    lista.innerHTML = '<div class="bd-mala">Wczytywanie…</div>';
+    document.getElementById('bd-hist-overlay').style.display = 'flex';
+    const d = await fetch(API_URL + '?action=birthday_contacts&miesiac=' + encodeURIComponent(aktualnyMiesiac) + '&id=' + encodeURIComponent(id)).then(x => x.json()).catch(() => null);
+    if (!d || d.status !== 'success') { lista.innerHTML = '<div class="bd-mala">Nie udało się wczytać historii.</div>'; return; }
+    if (!d.kontakty.length) { lista.innerHTML = '<div class="bd-mala">Brak zapisanych kontaktów.</div>'; return; }
+    lista.innerHTML = d.kontakty.map(c => `<div class="bd-hist-wiersz">
+            <div><b>${c.rok}</b> · <span class="bd-status st-${bdEsc(c.status)}" style="cursor:default;">${bdEsc(c.etykieta)}</span>${c.notatka ? `<div class="bd-mala bd-notatka">${bdEsc(c.notatka)}</div>` : ''}<div class="bd-mala">${bdEsc(c.kiedy)} · ${bdEsc(c.pracownik)}</div></div>
+            <div><button class="bd-btn-mini" onclick="bdUsunKontakt('${c.id}')" title="Usuń pomyłkowy wpis">Usuń</button></div>
+        </div>`).join('');
+}
+async function bdUsunKontakt(idKontaktu) {
+    if (!confirm('Usunąć ten wpis kontaktu? Usunięcie zostanie zapisane w Dzienniku Zdarzeń.')) return;
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'delete_birthday_contact', id: idKontaktu, pracownik: currentUser }) }).then(x => x.json()).catch(e => ({ status: 'error', message: e.message }));
+    if (!r || r.status !== 'success') { alert((r && r.message) || 'Nie udało się usunąć.'); return; }
+    const strona = currentBirthdayPage;
+    fetch(API_URL + "?action=birthdays&miesiac=" + aktualnyMiesiac).then(x => x.json()).then(d => {
+        if (d.error || !d.klienci) return;
+        allBirthdays = d.klienci; bdDane = d; currentBirthdayPage = strona; renderBirthdayPage(strona);
+        if (bdHistoriaWpis) bdHistoria(bdHistoriaWpis);
+    });
+}
+async function bdSkutecznosc() {
+    const box = document.getElementById('bd-skutecznosc');
+    box.style.display = 'block';
+    box.innerHTML = '<span class="bd-mala">Liczę…</span>';
+    const d = await fetch(API_URL + '?action=birthday_summary&miesiac=' + encodeURIComponent(aktualnyMiesiac)).then(x => x.json()).catch(() => null);
+    if (!d || d.status !== 'success') { box.innerHTML = '<span class="bd-mala">Nie udało się policzyć.</span>'; return; }
+    const st = Object.entries(d.wg_statusu || {}).map(([k, n]) => `${bdEsc(d.statusy[k] || k)}: ${n}`).join(' · ') || 'brak wpisów';
+    const os = Object.entries(d.wg_osoby || {}).map(([k, n]) => `${bdEsc(k)}: ${n}`).join(' · ') || '—';
+    const w = d.wizyty_po_urodzinach || { sprawdzono: 0, wrocilo: 0 };
+    box.innerHTML = `<span class="bd-mocny">Skuteczność ${bdEsc(d.miesiac)} ${d.rok}:</span> obsłużono ${d.obsluzonych} z ${d.osob} osób.<br>
+        Statusy: ${st}.<br>Zapisali: ${os}.<br>
+        Wizyta w 30 dni po urodzinach: <span class="bd-mocny">${w.wrocilo}</span> z ${w.sprawdzono} obsłużonych osób z kartą klientki${w.sprawdzono < d.obsluzonych ? ' (liczone tylko dla osób z kartą, których urodziny już minęły)' : ''}.`;
 }
 
 // Funkcja wysyłająca każdą zmianę do backendu
@@ -33035,6 +33176,16 @@ body.dark-mode #zwrot-info-box { background:#0f172a !important; border-color:#33
 </div>
 
 <!-- ✎ Modal: Ustaw dokładną datę ważności karnetu (także wcześniejszą — korekta pomyłki) -->
+<div id="bd-hist-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,.5); z-index:10050; align-items:center; justify-content:center;" onclick="if (event.target === this) this.style.display='none'">
+  <div style="background:#fff; border-radius:16px; padding:22px 26px; width:min(680px, 94vw); max-height:80vh; overflow:auto; box-shadow:0 20px 60px rgba(0,0,0,.25);">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:6px;">
+      <h3 id="bd-hist-tytul" style="margin:0; font-size:18px;">Historia kontaktów</h3>
+      <button onclick="document.getElementById('bd-hist-overlay').style.display='none'" style="border:0; background:#f1f5f9; border-radius:8px; padding:6px 12px; cursor:pointer;">Zamknij</button>
+    </div>
+    <div id="bd-hist-podtytul" style="font-size:13px; color:#64748b; margin-bottom:10px;"></div>
+    <div id="bd-hist-lista"></div>
+  </div>
+</div>
 <div id="sd-ustawdate-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,.5); z-index:10050; justify-content:center; align-items:center;">
   <div style="background:#fff; width:95%; max-width:440px; padding:24px; border-radius:14px; box-shadow:0 15px 40px rgba(0,0,0,.2);">
     <h3 style="margin-top:0; color:#b45309;">✎ Ustaw datę ważności</h3>
