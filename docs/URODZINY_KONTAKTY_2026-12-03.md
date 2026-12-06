@@ -9,7 +9,7 @@ których w panelu nie było.
 z tekstem, zapisywać datę i osobę, podział na lata, powiązanie z kartą klientki i zgody z karty, Dziennik, filtr, skuteczność
 (bez ciśnienia), rok urodzenia bez zmian, dublety do uporządkowania bez strat, bez SMS i bez e-maili.
 
-**Stan:** zbudowane LOKALNIE na gałęzi `urodziny-kontakty` (od dev), nic nie wypchnięte, produkcja nietknięta.
+**Stan:** NA PRODUKCJI od 6.12.2026 ~17:50 (main = dev = produkcja = dfc0726, fast-forward 3 commitów; tag powrotu `ostatnia-dobra-2026-12-06` = d73f552; sprawdzone: strona /zaloguj serwuje hash dfc0726 i nowy widok, w bazie tabela `Urodziny_Kontakty` i kolumna `id_klienta` w 12 tabelach miesięcy). Porządki u Boczków jeszcze NIE wykonane — czekają na „tak”.
 Zrzuty: `proby-wyniki/PRZEGLAD_urodziny-kontakty_2026-12-03.html` (wersja 2 + dopracowany iPhone: 23 zrzuty, 17 sprawdzeń PASS, 0 FAIL, 0 błędów JS, bez poziomego scrolla na 390 i 375 px).
 
 ## Co jest w kodzie
