@@ -216,7 +216,7 @@ describe('odróżnienie w Klientach', () => {
         expect(KLIENCI_SRV).toContain("rezerwacja_online: r.zgody_rodo_reg === 'Regulamin (online przy płatności)' ? 'link' : /szybka rezerwacja/i.test(String(r.zgody_rodo_reg || '')) ? 'hold' : null,");
         expect(INDEX).toContain('🔗 z linku online</span>');
         expect(INDEX).toContain('📞 szybka rezerwacja · regulamin do podpisania</span>');
-        expect(INDEX).toContain('let ikony = rodoIcon + oswIcon + dodIcon + pubBadge + onlineBadge;');
+        expect(INDEX).toContain('let ikony = rodoIcon + oswIcon + dodIcon + pubBadge + onlineBadge + upBadge;'); // + upBadge od 6.12.2026 (Upominki)
     });
 });
 

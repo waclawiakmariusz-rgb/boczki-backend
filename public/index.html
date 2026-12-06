@@ -388,6 +388,80 @@ body.dark-mode .bd-k-brak { color: #94a3b8; }
   .bd-hist-wiersz { font-size: 14px; }
 }
 @keyframes bdWjazd { from { transform: translateY(24px); opacity: .5; } to { transform: none; opacity: 1; } }
+/* Upominki (6.12.2026): akcja upominkowa — lista uprawnionych (aktywne pakiety), plakietki wręczenia, formularz nowej akcji, telefon */
+.up-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: #fdf0f5; color: #c54f7f; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.up-pill-mala { padding: 2px 8px; font-size: 11px; margin-left: 8px; }
+.up-wrecz { background: #fff; border: 1px solid #ecd3dd; color: #c54f7f; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.up-wrecz:hover { background: #fdf0f5; }
+.up-wrecz-hero { background: #e8568f; color: #fff; border-color: #e8568f; padding: 8px 16px; }
+.up-wrecz-hero:hover { background: #d44a80; }
+.up-brak { text-align: center; padding: 44px 24px; }
+.up-brak-ikona { font-size: 44px; }
+.up-brak-tytul { font-size: 20px; font-weight: 800; color: #202534; margin-top: 8px; }
+.up-brak-opis { color: #6b7280; max-width: 560px; margin: 8px auto 18px; line-height: 1.5; }
+.up-form { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
+.up-input { padding: 11px 14px; border: 1px solid #e5e7eb; border-radius: 12px; font-size: 15px; min-width: 300px; }
+.up-chip { background: #fff; border: 1px solid #e5e7eb; border-radius: 999px; width: 42px; height: 42px; font-size: 20px; cursor: pointer; }
+.up-chip.wybrany { border-color: #e8568f; background: #fdf0f5; }
+.up-btn { background: #e8568f; color: #fff; border: 0; border-radius: 12px; padding: 11px 20px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.up-glowa { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 18px 22px; margin-bottom: 14px; }
+.up-glowa-l { display: flex; align-items: center; gap: 14px; }
+.up-ikona { font-size: 34px; line-height: 1; }
+.up-nazwa { font-size: 20px; font-weight: 800; color: #202534; }
+.up-od { font-size: 13px; color: #8c8fa1; margin-top: 2px; }
+.up-licznik { font-size: 14px; color: #475569; }
+.up-licznik b { color: #202534; font-weight: 800; }
+.up-pasek-postepu { height: 6px; background: #f3eef0; border-radius: 999px; margin-top: 8px; width: 280px; max-width: 100%; overflow: hidden; }
+.up-pasek-postepu > span { display: block; height: 100%; background: #e8568f; border-radius: 999px; }
+.up-filtry { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 6px 12px; }
+.up-szukaj { padding: 9px 14px; border: 1px solid #e5e7eb; border-radius: 999px; font-size: 14px; min-width: 240px; }
+.up-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.up-table th { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8c8fa1; font-weight: 700; text-align: left; padding: 8px 12px 12px; }
+.up-table td { padding: 14px 12px; border-top: 1px solid #f3eef0; vertical-align: middle; overflow: hidden; white-space: normal; }
+.up-table tr:first-child td { border-top: 0; }
+.up-klient { color: #202534; font-weight: 700; text-decoration: none; font-size: 15px; }
+.up-klient:hover { color: #c54f7f; }
+.up-mala { font-size: 12.5px; color: #8c8fa1; margin-top: 3px; }
+.up-pakiety { font-size: 13.5px; color: #475569; line-height: 1.45; }
+.up-kwota { font-weight: 800; color: #202534; white-space: nowrap; }
+.up-kiedy { display: block; font-size: 12.5px; color: #8c8fa1; margin-top: 4px; }
+.up-poza { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #f1f5f9; color: #64748b; font-size: 11px; font-weight: 700; }
+.up-h3 { font-size: 15px; font-weight: 800; color: #202534; margin: 22px 6px 10px; }
+.up-archiwum { margin: 18px 6px 0; color: #6b7280; font-size: 14px; }
+.up-archiwum summary { cursor: pointer; font-weight: 700; color: #475569; }
+.up-arch-wiersz { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid #f3eef0; }
+.up-cofnij { background: none; border: 0; color: #8c8fa1; font-size: 12.5px; cursor: pointer; padding: 0; }
+.up-cofnij:hover { color: #b91c1c; }
+body.dark-mode .up-pill { background: #3a2a33; color: #f3a5c5; }
+body.dark-mode .up-wrecz { background: #2a3042; border-color: #4a3140; }
+body.dark-mode .up-wrecz-hero { background: #e8568f; border-color: #e8568f; }
+body.dark-mode .up-brak-tytul, body.dark-mode .up-nazwa, body.dark-mode .up-klient, body.dark-mode .up-kwota, body.dark-mode .up-h3, body.dark-mode .up-licznik b { color: #e2e8f0; }
+body.dark-mode .up-brak-opis, body.dark-mode .up-od, body.dark-mode .up-mala, body.dark-mode .up-kiedy, body.dark-mode .up-licznik, body.dark-mode .up-pakiety, body.dark-mode .up-archiwum summary, body.dark-mode .up-archiwum { color: #94a3b8; }
+body.dark-mode .up-input, body.dark-mode .up-szukaj, body.dark-mode .up-chip { background: #2a3042; border-color: #3b4256; color: #e2e8f0; }
+body.dark-mode .up-table td, body.dark-mode .up-arch-wiersz { border-color: #2f3547; }
+body.dark-mode .up-pasek-postepu { background: #2f3547; }
+body.dark-mode .up-poza { background: #2a3042; color: #94a3b8; }
+@media (max-width: 760px) {
+  #upominki .header { margin-bottom: 14px; }
+  .up-glowa { padding: 16px; }
+  .up-filtry > * { width: 100%; }
+  .up-szukaj, .up-input { min-width: 0; width: 100%; box-sizing: border-box; font-size: 16px; }
+  .up-form { justify-content: stretch; }
+  .up-btn { width: 100%; min-height: 44px; }
+  .up-table thead { display: none; }
+  .up-table, .up-table tbody { display: block; width: 100%; }
+  .up-table tr { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; row-gap: 3px; padding: 12px 0; border-top: 1px solid #f3eef0; align-items: center; }
+  .up-table tr:first-child { border-top: 0; }
+  #upominki .up-table td { display: block; padding: 0 !important; border: 0; overflow: visible; font-size: 14px; white-space: normal !important; overflow-wrap: anywhere; }
+  .up-table td:nth-child(1) { grid-column: 1; grid-row: 1; }
+  .up-table td:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .up-table td:nth-child(3) { grid-column: 1; grid-row: 3; }
+  .up-table td:nth-child(4) { grid-column: 2; grid-row: 1 / span 3; text-align: right; }
+  .up-table tr td[colspan] { grid-column: 1 / -1; grid-row: 1; }
+  .up-wrecz { min-height: 40px; }
+  .up-wrecz-hero { width: 100%; min-height: 44px; }
+}
+
 .bd-date { font-size: 20px; font-weight: 900; color: var(--primary); background: var(--primary-glow); border-radius: 12px; padding: 8px 16px; display: inline-block; }
 
 /* --- DASHBOARD KLIENTA (PROFIL) --- */
@@ -5703,6 +5777,7 @@ body.dark-mode #tgt-modal .btn-icon:hover { color: #f490b3 !important; }
                 <li id="group-clients">
                     <button onclick="toggleMenu('sub-clients', this)" class="nav-parent"><span class="nav-label"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Klienci</span> <span style="font-size:11px;">▼</span></button>
                     <ul id="sub-clients" class="nav-submenu">
+                        <li><button onclick="pokaz('upominki', this)"><span class="nav-label"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>Upominki</span></button></li>
                         <li><button onclick="pokaz('urodziny', this)"><span class="nav-label"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M7 8v3"/><path d="M12 8v3"/><path d="M17 8v3"/></svg>Urodziny</span></button></li>
 						<li><button onclick="pokaz('klient-profil', this)"><span class="nav-label"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Klienci</span></button></li>
 						<li><button onclick="pokaz('ranking-klientow', this)"><span class="nav-label"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>Ranking</span></button></li>
@@ -8042,6 +8117,58 @@ document.addEventListener('DOMContentLoaded', () => {
     </div>
 </div>
 
+		   <div id="upominki" class="section">
+    <div class="header">
+        <h1 style="display:flex; align-items:center; gap:4px;">Upominki<span class="pk-slot" data-pomoc="klienci.upominki" data-pomoc-nazwa="Upominki"></span></h1>
+    </div>
+    <div id="up-brak" class="card up-brak" style="display:none;">
+        <div class="up-brak-ikona">🎁</div>
+        <div class="up-brak-tytul">Brak trwającej akcji</div>
+        <div class="up-brak-opis">Załóż akcję, np. „Świąteczne ciasteczko 2026”. Każda klientka dostanie upominek tylko raz, a lista pokaże, komu jeszcze się należy — na górze osoby z aktywnymi pakietami, które wydały najwięcej.</div>
+        <div class="up-form">
+            <input id="up-nowa-nazwa" class="up-input" placeholder="Nazwa akcji, np. Świąteczne ciasteczko 2026" maxlength="80">
+            <span id="up-ikony">
+                <button type="button" class="up-chip wybrany" onclick="upWybierzIkone(this)">🍪</button>
+                <button type="button" class="up-chip" onclick="upWybierzIkone(this)">🎁</button>
+                <button type="button" class="up-chip" onclick="upWybierzIkone(this)">💐</button>
+                <button type="button" class="up-chip" onclick="upWybierzIkone(this)">🍫</button>
+                <button type="button" class="up-chip" onclick="upWybierzIkone(this)">🌹</button>
+            </span>
+            <button type="button" class="up-btn" id="up-btn-nowa" onclick="upNowaAkcja()">Rozpocznij akcję</button>
+        </div>
+        <div id="up-brak-rola" class="up-mala" style="display:none; margin-top:12px;">Akcję zakłada manager lub administrator.</div>
+        <details class="up-archiwum" style="display:none; text-align:left;"><summary>Poprzednie akcje</summary><div id="up-archiwum-brak"></div></details>
+    </div>
+    <div id="up-glowa" style="display:none;">
+        <div class="card up-glowa">
+            <div class="up-glowa-l">
+                <span id="up-ikona" class="up-ikona"></span>
+                <div><div id="up-nazwa" class="up-nazwa"></div><div id="up-od" class="up-od"></div></div>
+            </div>
+            <div class="up-licznik"><span id="up-licznik-tekst"></span><div class="up-pasek-postepu"><span id="up-postep" style="width:0%"></span></div></div>
+            <div id="up-akcje-mgr"><button type="button" class="bd-link" onclick="upZakonczAkcje()">Zakończ akcję</button></div>
+        </div>
+        <div class="up-filtry">
+            <label class="bd-filtr"><input type="checkbox" id="up-filtr-wszyscy" onchange="upRenderuj()"> pokaż także osoby z upominkiem</label>
+            <input id="up-szukaj" class="up-szukaj" placeholder="Szukaj klientki" oninput="upRenderuj()">
+        </div>
+        <div class="card">
+            <table class="up-table">
+                <thead><tr><th>Klientka</th><th>Aktywne pakiety</th><th style="width:150px;">Wydatki 12 mies.</th><th style="width:220px;">Upominek</th></tr></thead>
+                <tbody id="up-lista"></tbody>
+            </table>
+        </div>
+        <h3 class="up-h3">Wręczone <span id="up-wreczeni-licznik"></span></h3>
+        <div class="card">
+            <table class="up-table">
+                <thead><tr><th>Klientka</th><th style="width:170px;">Kiedy</th><th style="width:200px;">Kto</th><th style="width:90px;"></th></tr></thead>
+                <tbody id="up-wreczeni"></tbody>
+            </table>
+        </div>
+        <details class="up-archiwum" style="display:none;"><summary>Poprzednie akcje</summary><div id="up-archiwum"></div></details>
+    </div>
+</div>
+
 		   <div id="urodziny" class="section">
     <div class="header">
         <h1 id="bd-title" style="display:flex; align-items:center; gap:4px;">Urodziny<span class="pk-slot" data-pomoc="klienci.urodziny" data-pomoc-nazwa="Urodziny"></span></h1>
@@ -8351,6 +8478,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         <option value="brak">❌ Brak zgody — do przekonania</option>
                         <option value="brak_rodo">📄 Bez podpisanego RODO</option>
                     </select>
+                    <select id="filtr-upominek" onchange="filtrujListeKlientow()" title="Upominek w bieżącej akcji" style="display:none; flex:0 1 auto; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px;">
+                        <option value="">🎁 Upominek: wszyscy</option>
+                        <option value="bez">Bez upominku</option>
+                        <option value="z">Z upominkiem</option>
+                    </select>
                     <span id="klienci-licznik" style="font-size:12.5px; color:#64748b; white-space:nowrap;"></span>
                 </div>
                 <div id="lista-klientow-widok" style="max-height: 60vh; overflow-y: auto;">
@@ -8423,6 +8555,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <button onclick="otworzEdycjeZgod(window.aktualnyProfilKlientId, window.aktualnyProfilKlientNazwa)" style="display:inline-flex; align-items:center; gap:6px; border:0; background:#6e49df; color:#fff; border-radius:999px; padding:7px 13px; font-size:13px; font-weight:800; cursor:pointer;">🔒 REGULAMIN</button>
                             <button onclick="otworzOkienkoRODO(window.aktualnyProfilKlientId, window.aktualnyProfilKlientNazwa)" style="display:inline-flex; align-items:center; gap:6px; border:0; background:#13a05f; color:#fff; border-radius:999px; padding:7px 13px; font-size:13px; font-weight:800; cursor:pointer;">🔓 ZGODY</button>
                             <span id="dd-hero-pigulki" style="display:inline-flex; gap:6px; flex-wrap:wrap;"></span>
+                            <span id="up-hero" style="display:none; align-items:center; gap:8px;"></span>
                         </div>
                         <!-- Preferencje klientki (19.10.2026): kawa/herbata, ciepło, cisza — widoczne od razu, bez wchodzenia w zakładki -->
                         <div id="pref-hero" style="display:none; margin-top:10px;"></div>
@@ -14889,7 +15022,9 @@ function renderujKafelkiKlientow(data, kontener) {
                 ? `<span title="Profil powstał przez link do zadatku — regulamin zaakceptowany online, osoba jeszcze nie była w salonie" style="${stO} background:#e0f2fe; color:#0369a1;">🔗 z linku online</span>`
                 : `<span title="Profil założony przy wpłacie zadatku z szybkiej rezerwacji — regulamin do podpisania w salonie" style="${stO} background:#fef3c7; color:#b45309;">📞 szybka rezerwacja · regulamin do podpisania</span>`;
         }
-        let ikony = rodoIcon + oswIcon + dodIcon + pubBadge + onlineBadge;
+        // Upominki (6.12.2026): plakietka wręczenia w bieżącej akcji — widać bez wchodzenia w profil.
+        let upBadge = (typeof upPlakietka === 'function') ? upPlakietka(id, true) : '';
+        let ikony = rodoIcon + oswIcon + dodIcon + pubBadge + onlineBadge + upBadge;
 
         let tel = (typeof klient === 'object' && klient.telefon && klient.telefon !== "undefined") ? escHtml(klient.telefon) : "";
         let telefon = tel
@@ -15469,13 +15604,15 @@ function filtrujListeKlientow() {
     const filter = input.value.toLowerCase().trim();
     const selZg = document.getElementById('filtr-zgoda-publikacja');
     const zgoda = selZg ? selZg.value : '';
+    const selUp = document.getElementById('filtr-upominek');
+    const upFiltr = (selUp && selUp.style.display !== 'none') ? selUp.value : '';
     const licznik = document.getElementById('klienci-licznik');
 
     const kontener = document.getElementById('lista-klientow-widok');
     if (!kontener || !window.wszyscyKlienciDane) return;
 
     // 2. Nic nie wybrano → domyślny widok (pierwsze 50 osób)
-    if (filter === "" && !zgoda) {
+    if (filter === "" && !zgoda && !upFiltr) {
         if (licznik) licznik.textContent = '';
         renderujKafelkiKlientow(window.wszyscyKlienciDane, kontener);
         return;
@@ -15488,6 +15625,10 @@ function filtrujListeKlientow() {
             const ok = zgoda === 'zgoda' ? (zp === 'pelna' || zp === 'warunkowa') : zp === zgoda;
             if (!ok) return false;
         }
+        if (upFiltr) {
+            const ma = (typeof upWreczonoInfo === 'function') && !!upWreczonoInfo(k.id);
+            if (upFiltr === 'z' ? !ma : ma) return false;
+        }
         if (filter === "") return true;
         const nazwa = (k.nazwa || "").toLowerCase();
         const telefon = (k.telefon || "").toLowerCase();
@@ -15499,7 +15640,7 @@ function filtrujListeKlientow() {
 
     // Licznik: ile osób spełnia filtr (recepcja widzi, ile zostało "do przekonania")
     if (licznik) {
-        licznik.textContent = zgoda
+        licznik.textContent = (zgoda || upFiltr)
             ? `${przefiltrowaniKlienci.length} z ${window.wszyscyKlienciDane.length} klientów`
             : '';
     }
@@ -15814,6 +15955,8 @@ function otworzProfil(idKlienta) {
     if (typeof pref_wczytaj === 'function') {
         pref_wczytaj(idKlienta);
     }
+    // Upominki (6.12.2026): przycisk „Wręcz” albo plakietka wręczenia w hero — w tle
+    if (typeof upOdswiezHero === 'function') upOdswiezHero(idKlienta);
 
     // 1. Przełącz widok
     document.getElementById('widok-listy-klientow').style.display = 'none';
@@ -16980,7 +17123,7 @@ function renderWygasajaceKarnety() {
                     ? `<div style="color:#6d28d9; font-size:11.5px; margin-top:2px;">🕓 Zawieszano ${zawieszen}× (łącznie ${Number(w.zawieszenia_dni_lacznie) || 0} dni)</div>`
                     : '';
                 return `<div style="display:flex; align-items:center; gap:14px; padding:12px 14px; border-bottom:1px solid #f1f5f9; flex-wrap:wrap;">
-                    <div style="min-width:160px;">${klientHtml}</div>
+                    <div style="min-width:160px;">${klientHtml}${typeof upPrzyciskWiersza === 'function' ? upPrzyciskWiersza(w.id_klienta, 'renderWygasajaceKarnety') : ''}</div>
                     <div style="flex:1; min-width:140px; color:#334155;">${w.zabieg || '—'}${zawieszInfo}</div>
                     <div style="min-width:150px; color:${kolor}; font-weight:700; font-size:13px;">${badge} (${dataFmt})</div>
                     <div style="display:flex; gap:8px;">
@@ -17573,6 +17716,8 @@ function pokaz(id, b) {
         console.log("🎂 [URODZINY] Rozpoczynam pobieranie listy jubilatów...");
         pobierzUrodziny(); pobierzNajblizsze();
     }
+    if (id === 'upominki') upOtworz();
+    if (id === 'klient-profil') upWczytajStan();
     if (id === 'slownik' || id === 'nowy') {
         console.log("⚙️ [SŁOWNIK] Pobieram słownik produktów...");
         pobierzSlownik();
@@ -17723,6 +17868,8 @@ function pokaz(id, b) {
 
     // --- 5. WYZWALACZE DANYCH ---
     if (id === 'urodziny') { pobierzUrodziny(); pobierzNajblizsze(); }
+    if (id === 'upominki') upOtworz();
+    if (id === 'klient-profil') upWczytajStan();
     if (id === 'slownik' || id === 'nowy') pobierzSlownik();
     if (id === 'magazyn') {
         if(typeof daneCache !== 'undefined' && daneCache.length > 0) setTimeout(() => renderMagazyn(daneCache), 0);
@@ -17990,6 +18137,8 @@ function pokaz(id, b) {
 
     // --- 5. WYZWALACZE DANYCH ---
     if (id === 'urodziny') { pobierzUrodziny(); pobierzNajblizsze(); }
+    if (id === 'upominki') upOtworz();
+    if (id === 'klient-profil') upWczytajStan();
     if (id === 'slownik' || id === 'nowy') pobierzSlownik();
     if (id === 'magazyn') {
         if(typeof daneCache !== 'undefined' && daneCache.length > 0) setTimeout(() => renderMagazyn(daneCache), 0);
@@ -20181,6 +20330,159 @@ function bdOdswiezListe() {
         allBirthdays = d.klienci; bdDane = d; currentBirthdayPage = strona; renderBirthdayPage(strona);
         if (bdKartaId) bdRenderKarte();
     });
+}
+
+// ══ Upominki (6.12.2026): akcja upominkowa — jedna klientka, jeden upominek; lista „kto powinien dostać” = aktywne pakiety ══
+// Dane: upStan (up_stan) służy plakietkom w profilu i Kartotece; upDane (up_lista) rysuje widok Upominki.
+let upStan = null;
+let upDane = null;
+let upIkonaWybrana = '🍪';
+function upEsc(s) { return escHtml(String(s == null ? '' : s)); }
+function upManager() { const r = (localStorage.getItem('boczki_pracownik_rola') || '').toLowerCase().trim(); return r === 'admin' || r === 'megaadmin' || r === 'manager'; }
+function upWczytajStan(cb) {
+    fetch(API_URL + '?action=up_stan').then(r => r.json()).then(d => {
+        if (d && d.status === 'success') { upStan = d; window.upStan = d; }
+        upOdswiezFiltrKartoteki();
+        if (cb) cb();
+    }).catch(() => { if (cb) cb(); });
+}
+function upWreczonoInfo(id) { return (upStan && upStan.akcja && upStan.wreczone) ? (upStan.wreczone[String(id)] || null) : null; }
+function upPlakietka(id, mala) {
+    const w = upWreczonoInfo(id);
+    if (!w) return '';
+    const tytul = 'Wręczono ' + w.kiedy + ' · ' + w.kto;
+    return '<span class="up-pill' + (mala ? ' up-pill-mala' : '') + '" title="' + upEsc(tytul) + '">' + upEsc(upStan.akcja.ikona) + ' ' + (mala ? 'wręczono' : upEsc(tytul)) + '</span>';
+}
+/** Wiersz innej listy (np. Wygasające karnety): plakietka, gdy wręczono; mały przycisk „Wręcz”, gdy jeszcze nie. */
+function upPrzyciskWiersza(id, poFn) {
+    if (!upStan || !upStan.akcja || !id) return '';
+    if (upWreczonoInfo(id)) return upPlakietka(id, true);
+    return ' <button type="button" class="up-wrecz" style="margin-left:8px; padding:4px 10px; font-size:12px;" onclick="upWrecz(\'' + upEsc(id) + '\', \'' + (poFn || '') + '\')">' + upEsc(upStan.akcja.ikona) + ' Wręcz</button>';
+}
+function upOdswiezFiltrKartoteki() {
+    const sel = document.getElementById('filtr-upominek');
+    if (!sel) return;
+    if (upStan && upStan.akcja) { sel.style.display = ''; sel.options[0].textContent = upStan.akcja.ikona + ' ' + upStan.akcja.nazwa + ': wszyscy'; }
+    else { sel.style.display = 'none'; sel.value = ''; }
+    // Kafelki są rysowane przez innerHTML w #lista-klientow-widok (ul z HTML znika po pierwszym renderze) — odświeżamy, gdy Kartoteka jest otwarta.
+    const widokKartoteki = document.getElementById('lista-klientow-widok');
+    if (widokKartoteki && widokKartoteki.offsetParent !== null && window.wszyscyKlienciDane && typeof filtrujListeKlientow === 'function') filtrujListeKlientow();
+}
+function upPoZmianie(poFn) {
+    if (poFn && typeof window[poFn] === 'function') window[poFn]();
+    const sekcja = document.getElementById('upominki');
+    if (sekcja && sekcja.classList.contains('active')) upOtworz();
+    if (window.aktualnyProfilKlientId) upOdswiezHero(window.aktualnyProfilKlientId);
+}
+async function upWrecz(id, poFn) {
+    if (!upStan || !upStan.akcja) { alert('Brak trwającej akcji upominkowej. Załóż ją w Klienci → Upominki.'); return; }
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'up_wrecz', id_klienta: String(id), pracownik: currentUser }) })
+        .then(x => x.json()).catch(e => ({ status: 'error', message: e.message }));
+    if (!r || r.status !== 'success') alert((r && r.message) || 'Nie udało się zapisać wręczenia.');
+    upWczytajStan(() => upPoZmianie(poFn));
+}
+async function upCofnij(id, poFn) {
+    const powod = prompt('Powód cofnięcia wręczenia (trafi do Dziennika Zdarzeń):', '');
+    if (powod === null) return;
+    if (!String(powod).trim()) { alert('Podaj powód.'); return; }
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'up_cofnij', id_klienta: String(id), powod: String(powod).trim(), pracownik: currentUser }) })
+        .then(x => x.json()).catch(e => ({ status: 'error', message: e.message }));
+    if (!r || r.status !== 'success') { alert((r && r.message) || 'Nie udało się cofnąć.'); return; }
+    upWczytajStan(() => upPoZmianie(poFn));
+}
+/** Hero profilu: przycisk „Wręcz” albo plakietka „Wręczono … · kto” (+ „Cofnij” dla managera). Bez akcji — nic. */
+function upOdswiezHero(id) {
+    const el = document.getElementById('up-hero');
+    if (!el) return;
+    const rysuj = () => {
+        if (!upStan || !upStan.akcja) { el.style.display = 'none'; el.innerHTML = ''; return; }
+        el.style.display = 'inline-flex';
+        const w = upWreczonoInfo(id);
+        el.innerHTML = w
+            ? upPlakietka(id, false) + (upManager() ? ' <button type="button" class="up-cofnij" onclick="upCofnij(\'' + upEsc(id) + '\', \'\')">Cofnij</button>' : '')
+            : '<button type="button" class="up-wrecz up-wrecz-hero" onclick="upWrecz(\'' + upEsc(id) + '\', \'\')">' + upEsc(upStan.akcja.ikona) + ' Wręcz: ' + upEsc(upStan.akcja.nazwa) + '</button>';
+    };
+    if (upStan) rysuj(); else upWczytajStan(rysuj);
+}
+function upWybierzIkone(btn) { upIkonaWybrana = btn.textContent.trim(); document.querySelectorAll('#up-ikony .up-chip').forEach(b => b.classList.toggle('wybrany', b === btn)); }
+async function upNowaAkcja() {
+    const inp = document.getElementById('up-nowa-nazwa');
+    const nazwa = ((inp && inp.value) || '').trim();
+    if (nazwa.length < 2) { alert('Podaj nazwę akcji, np. „Świąteczne ciasteczko 2026”.'); if (inp) inp.focus(); return; }
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'up_akcja_nowa', nazwa: nazwa, ikona: upIkonaWybrana, pracownik: currentUser }) })
+        .then(x => x.json()).catch(e => ({ status: 'error', message: e.message }));
+    if (!r || r.status !== 'success') { alert((r && r.message) || 'Nie udało się założyć akcji.'); return; }
+    if (inp) inp.value = '';
+    upWczytajStan(() => upOtworz());
+}
+async function upZakonczAkcje() {
+    if (!upStan || !upStan.akcja) return;
+    if (!confirm('Zakończyć akcję „' + upStan.akcja.nazwa + '”?\n\nLista wręczeń zostanie w archiwum, a następna akcja zacznie od zera.')) return;
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'up_akcja_zakoncz', pracownik: currentUser }) })
+        .then(x => x.json()).catch(e => ({ status: 'error', message: e.message }));
+    if (!r || r.status !== 'success') { alert((r && r.message) || 'Nie udało się zakończyć akcji.'); return; }
+    upWczytajStan(() => upOtworz());
+}
+function upOtworz() {
+    fetch(API_URL + '?action=up_lista').then(r => r.json()).then(d => {
+        if (!d || d.status !== 'success') { alert((d && d.message) || 'Nie udało się pobrać upominków.'); return; }
+        upDane = d;
+        const rozjazd = !upStan || (!!upStan.akcja !== !!d.akcja);
+        if (rozjazd) upWczytajStan(upRenderuj); else upRenderuj();
+    }).catch(() => {});
+}
+function upKwota(v) { return Number(v || 0).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' zł'; }
+function upLinkKlientki(id, nazwa) {
+    return '<a href="javascript:void(0)" class="up-klient" onclick="pokaz(\'klient-profil\'); setTimeout(() => otworzProfil(\'' + upEsc(id) + '\'), 50);">' + upEsc(nazwa) + '</a>';
+}
+function upRenderuj() {
+    const d = upDane; if (!d) return;
+    const brak = document.getElementById('up-brak'), glowa = document.getElementById('up-glowa');
+    const mgr = upManager();
+    const btnNowa = document.getElementById('up-btn-nowa'); if (btnNowa) btnNowa.style.display = mgr ? '' : 'none';
+    const infoRola = document.getElementById('up-brak-rola'); if (infoRola) infoRola.style.display = mgr ? 'none' : '';
+    if (!d.akcja) {
+        brak.style.display = 'block'; glowa.style.display = 'none';
+        upRenderujArchiwum(d.archiwum, document.getElementById('up-archiwum-brak'));
+        return;
+    }
+    brak.style.display = 'none'; glowa.style.display = 'block';
+    document.getElementById('up-ikona').textContent = d.akcja.ikona;
+    document.getElementById('up-nazwa').textContent = d.akcja.nazwa;
+    document.getElementById('up-od').textContent = 'od ' + d.akcja.od + (d.akcja.utworzyl ? ' · założył(a) ' + d.akcja.utworzyl : '');
+    const l = d.licznik;
+    const pozaLista = l.wreczono - l.uprawnionych_z_upominkiem;
+    document.getElementById('up-licznik-tekst').innerHTML = 'wręczono <b>' + l.uprawnionych_z_upominkiem + '</b> z <b>' + l.uprawnionych + '</b> klientek z aktywnymi pakietami' + (pozaLista > 0 ? ' · poza listą: <b>' + pozaLista + '</b>' : '');
+    document.getElementById('up-postep').style.width = (l.uprawnionych ? Math.round(100 * l.uprawnionych_z_upominkiem / l.uprawnionych) : 0) + '%';
+    document.getElementById('up-akcje-mgr').style.display = mgr ? '' : 'none';
+    const wszyscy = document.getElementById('up-filtr-wszyscy').checked;
+    const szukaj = (document.getElementById('up-szukaj').value || '').trim().toLowerCase();
+    const lista = d.uprawnieni.filter(u => (wszyscy || !u.wreczono) && (!szukaj || u.nazwa.toLowerCase().includes(szukaj) || String(u.telefon || '').includes(szukaj)));
+    const t = document.getElementById('up-lista');
+    t.innerHTML = lista.length ? lista.map(u => '<tr data-id="' + upEsc(u.id_klienta) + '">'
+        + '<td>' + upLinkKlientki(u.id_klienta, u.nazwa) + (u.telefon ? '<div class="up-mala">' + upEsc(u.telefon) + '</div>' : '') + '</td>'
+        + '<td class="up-pakiety">' + u.pakiety.map(p => upEsc(p.zabieg) + (p.szczegoly ? ' · ' + upEsc(p.szczegoly) : '') + ' <span class="up-mala" style="display:inline;">do ' + upEsc(p.do_kiedy) + '</span>').join('<br>') + '</td>'
+        + '<td class="up-kwota">' + upKwota(u.wydatki) + '</td>'
+        + '<td>' + (u.wreczono
+            ? '<span class="up-pill">' + upEsc(d.akcja.ikona) + ' wręczono</span><span class="up-kiedy">' + upEsc(u.wreczono.kiedy) + ' · ' + upEsc(u.wreczono.kto) + '</span>'
+            : '<button type="button" class="up-wrecz" onclick="upWrecz(\'' + upEsc(u.id_klienta) + '\', \'\')">' + upEsc(d.akcja.ikona) + ' Wręcz</button>') + '</td>'
+        + '</tr>').join('')
+        : '<tr><td colspan="4" style="text-align:center; color:#8c8fa1;">' + (d.uprawnieni.length ? 'Każda klientka z aktywnym pakietem ma już upominek' : 'Brak klientek z aktywnymi pakietami') + '</td></tr>';
+    document.getElementById('up-wreczeni-licznik').textContent = d.wreczeni.length ? '(' + d.wreczeni.length + ')' : '';
+    const w = document.getElementById('up-wreczeni');
+    w.innerHTML = d.wreczeni.length ? d.wreczeni.map(x => '<tr>'
+        + '<td>' + upLinkKlientki(x.id_klienta, x.nazwa) + (x.poza_lista ? '<span class="up-poza" title="Osoba bez aktywnego pakietu w dniu wręczenia">poza listą</span>' : '') + '</td>'
+        + '<td>' + upEsc(x.kiedy) + '</td>'
+        + '<td>' + upEsc(x.kto) + (x.notatka ? '<div class="up-mala">' + upEsc(x.notatka) + '</div>' : '') + '</td>'
+        + '<td style="text-align:right;">' + (mgr ? '<button type="button" class="up-cofnij" onclick="upCofnij(\'' + upEsc(x.id_klienta) + '\', \'\')">Cofnij</button>' : '') + '</td>'
+        + '</tr>').join('')
+        : '<tr><td colspan="4" style="text-align:center; color:#8c8fa1;">Jeszcze nikomu nie wręczono</td></tr>';
+    upRenderujArchiwum(d.archiwum, document.getElementById('up-archiwum'));
+}
+function upRenderujArchiwum(archiwum, el) {
+    if (!el) return;
+    const box = el.closest('details'); if (box) box.style.display = (archiwum && archiwum.length) ? '' : 'none';
+    el.innerHTML = (archiwum || []).map(a => '<div class="up-arch-wiersz"><span>' + upEsc(a.ikona) + ' ' + upEsc(a.nazwa) + ' <span class="up-mala" style="display:inline;">' + upEsc(a.od) + ' – ' + upEsc(a.do_kiedy || '') + (a.zakonczyl ? ' · zakończył(a) ' + upEsc(a.zakonczyl) : '') + '</span></span><b>' + a.wreczono + '</b></div>').join('');
 }
 
 // ── Karta osoby: zgody, ten rok, zapis statusu jednym kliknięciem, historia, stała notatka ──

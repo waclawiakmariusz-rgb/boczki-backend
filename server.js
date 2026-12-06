@@ -306,6 +306,7 @@ const sprzedazRoutes   = require('./routes/sprzedaz')(db);
 const klienciRoutes    = require('./routes/klienci')(db);
 const rodoRoutes       = require('./routes/rodo')(db);
 const urodzinyRoutes   = require('./routes/urodziny')(db);
+const upominkiRoutes   = require('./routes/upominki')(db);
 const retencjaRoutes   = require('./routes/retencja')(db);
 const analitykaRoutes  = require('./routes/analityka')(db);
 const konsultacjeRoutes = require('./routes/konsultacje')(db);
@@ -423,6 +424,7 @@ app.use('/api', sprzedazRoutes);
 app.use('/api', klienciRoutes);
 app.use('/api', rodoRoutes);
 app.use('/api', urodzinyRoutes);
+app.use('/api', upominkiRoutes);
 app.use('/api', retencjaRoutes);
 app.use('/api', analitykaRoutes);
 app.use('/api', konsultacjeRoutes);
@@ -508,6 +510,8 @@ app.get('/api', (req, res) => {
         'get_client_birthday': '/api/urodziny?action=get_client_birthday&tenant_id=' + tenant_id + '&klient=' + encodeURIComponent(req.query.klient || ''),
         'birthday_contacts': '/api/urodziny?action=birthday_contacts&tenant_id=' + tenant_id + '&miesiac=' + encodeURIComponent(req.query.miesiac || '') + '&id=' + encodeURIComponent(req.query.id || ''),
         'birthday_summary': '/api/urodziny?action=birthday_summary&tenant_id=' + tenant_id + '&miesiac=' + encodeURIComponent(req.query.miesiac || '') + (req.query.rok ? '&rok=' + encodeURIComponent(req.query.rok) : ''),
+        'up_stan': '/api/upominki?action=up_stan&tenant_id=' + tenant_id,
+        'up_lista': '/api/upominki?action=up_lista&tenant_id=' + tenant_id,
         'sales_history': '/api/sprzedaz?action=sales_history&tenant_id=' + tenant_id,
         'full_sales_history': '/api/sprzedaz?action=full_sales_history&tenant_id=' + tenant_id,
         'sales_dictionary': '/api/sprzedaz?action=sales_dictionary&tenant_id=' + tenant_id,
@@ -651,6 +655,7 @@ app.post('/api', async (req, res) => {
     const klienciActions = ['add_client', 'add_client_fast_sales', 'edit_client_data', 'save_client_memo', 'manage_deposit', 'merge_deposits', 'add_suggestion_rule', 'delete_suggestion_rule', 'soft_delete_client', 'anonymize_client', 'mark_deceased', 'set_warning', 'clear_warning', 'restore_client', 'mark_retail_proposed', 'unmark_retail_proposed', 'ds_pomin', 'ds_przywroc', 'ds_przypisz_zadatek', 'set_odwolanie_ulga', 'clear_odwolanie_ulga', 'klienci_migruj_maile'];
     const rodoActions = ['save_rodo', 'update_consents'];
     const urodzinyActions = ['add_birthday', 'edit_birthday', 'update_birthday_status', 'update_birthday_comment', 'update_birthday_field', 'add_birthday_contact', 'delete_birthday_contact'];
+    const upominkiActions = ['up_wrecz', 'up_cofnij', 'up_akcja_nowa', 'up_akcja_zakoncz'];
     const retencjaActions = ['save_retention'];
     const analitykaActions = ['get_months', 'an_get_months', 'get_daily_summary', 'an_get_daily_summary', 'get_monthly_details', 'an_get_monthly_details', 'save_monthly_cost', 'an_save_monthly_cost', 'get_costs_list', 'an_get_costs_list', 'get_stats', 'an_get_stats', 'get_yearly_summary', 'an_get_yearly_summary', 'get_treatment_analysis', 'an_get_treatment_analysis', 'get_bi_data', 'an_get_bi_data', 'get_full_audit', 'an_get_full_audit'];
     const konsultacjeActions = ['kon_save_result', 'kon_update_result', 'kon_set_status', 'kon_add_consultant', 'kon_delete_consultant', 'kon_save_settings', 'kon_save_campaign', 'kon_toggle_campaign', 'akon_get_months', 'akon_get_stats', 'akon_get_daily_summary', 'akon_get_monthly_details', 'akon_get_monthly_list', 'akon_get_ad_report', 'odp_getReportData'];
@@ -691,6 +696,9 @@ app.post('/api', async (req, res) => {
     } else if (urodzinyActions.includes(action)) {
         req.url = '/urodziny';
         return urodzinyRoutes(req, res, () => {});
+    } else if (upominkiActions.includes(action)) {
+        req.url = '/upominki';
+        return upominkiRoutes(req, res, () => {});
     } else if (retencjaActions.includes(action)) {
         req.url = '/retencja';
         return retencjaRoutes(req, res, () => {});
@@ -854,6 +862,37 @@ db.query(`
         if (err) console.error('[migration] ' + m + '.id_klienta:', err.message);
     });
 });
+
+// Upominki (6.12.2026): akcja upominkowa (nazwa, ikona, status) + wręczenia. UNIQUE (tenant, akcja, klientka) = jedna osoba
+// dostaje upominek w akcji tylko raz, niezależnie od panelu. Reset = zakończenie akcji (archiwum zostaje) i nowa akcja.
+db.query(`
+    CREATE TABLE IF NOT EXISTS Akcje_Upominki (
+        id         INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        tenant_id  VARCHAR(64)  NOT NULL,
+        nazwa      VARCHAR(80)  NOT NULL,
+        ikona      VARCHAR(8)   NOT NULL DEFAULT '',
+        status     VARCHAR(20)  NOT NULL DEFAULT 'aktywna',
+        utworzono  DATETIME     NOT NULL,
+        utworzyl   VARCHAR(100) NULL,
+        zakonczono DATETIME     NULL,
+        zakonczyl  VARCHAR(100) NULL,
+        INDEX idx_akup_tenant (tenant_id, status)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+`, (err) => { if (err) console.error('[migration] Akcje_Upominki:', err.message); else console.log('[migration] Akcje_Upominki OK'); });
+db.query(`
+    CREATE TABLE IF NOT EXISTS Upominki_Wreczone (
+        id         VARCHAR(36)  NOT NULL PRIMARY KEY,
+        tenant_id  VARCHAR(64)  NOT NULL,
+        akcja_id   INT          NOT NULL,
+        id_klienta VARCHAR(50)  NOT NULL,
+        kiedy      DATETIME     NOT NULL,
+        kto        VARCHAR(100) NULL,
+        notatka    VARCHAR(200) NULL,
+        poza_lista TINYINT(1)   NOT NULL DEFAULT 0,
+        UNIQUE KEY uq_upw_akcja_klient (tenant_id, akcja_id, id_klienta),
+        INDEX idx_upw_akcja (tenant_id, akcja_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+`, (err) => { if (err) console.error('[migration] Upominki_Wreczone:', err.message); else console.log('[migration] Upominki_Wreczone OK'); });
 
 // ==========================================
 // URUCHOMIENIE SERWERA

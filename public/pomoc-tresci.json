@@ -316,6 +316,7 @@
    "verifiedAgainst": "16d049c",
    "contentVersion": 2
   },
+  "klienci.upominki": {"parentContextId":null,"eyebrow":"UPOMINKI","title":"Akcja upominkowa: komu jeszcze wręczyć","body":"Lista klientek z aktywnymi pakietami, od tych, które wydały najwięcej. Przycisk „Wręcz” zapisuje osobę i godzinę; jedna klientka dostaje upominek tylko raz. Po akcji „Zakończ” — lista idzie do archiwum, nowa akcja zaczyna od zera.","items":[],"tip":"Upominek można też wręczyć z profilu klientki — przycisk obok zgód.","article":{"label":"Upominki","href":"/pomoc/","anchor":"upominki"},"availability":null,"sources":["public/index.html: sekcja #upominki (upOtworz, upRenderuj)","routes/upominki.js"],"reviewStatus":"verified","verifiedAgainst":"dfc0726","contentVersion":1},
   "klienci.urodziny": {
    "parentContextId": null,
    "eyebrow": "URODZINY",
