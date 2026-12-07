@@ -232,6 +232,39 @@ const SERIA = [
     cta: 'Zobacz rozdział o analizie',
     kotwica: 'analiza',
   },
+
+  // ─────────────────────────────────────────────────────────────────────────────────────────────
+  // 8. Upominki (7.12.2026). Bez zrzutu ekranu — przycisk prowadzi do wpisu na blogu, nie do /pomoc/.
+  {
+    etap: 'upominki',
+    okno: [30, 37],
+    temat: 'Upominki dla klientek — jedna osoba, jeden upominek',
+    preheader: 'Lista, komu jeszcze się należy, zapis kto i kiedy wręczył, i blokada drugiego ciasteczka dla tej samej osoby.',
+    podtytul: 'Nowość w Estelio',
+    naglowek: 'Koszyk ciasteczek na recepcji i pytanie: „a pani Mazur już dostała?”',
+    wstep: 'Święta, walentynki, urodziny salonu — co jakiś czas rozdajecie klientkom drobny upominek. Po trzech dniach nikt nie pamięta, kto już dostał, a ktoś właśnie wychodzi z drugim. W menu Klienci jest nowa pozycja: <strong>Upominki</strong>. Zajmuje się dokładnie tym i niczym więcej.',
+    sekcje: [
+      ['Jedna akcja, jedna lista',
+       'Manager zakłada akcję, na przykład „Świąteczne ciasteczko 2026”, wybiera ikonę i klika „Rozpocznij akcję”. System pokazuje listę klientek, które są w trakcie pakietu, ułożoną od tych, które wydały najwięcej. Nie po to, żeby liczyć pieniądze, tylko żeby nikt nie zapomniał o Julii, która kupiła dziesięć endermologii i akurat nie wpada na pogaduszki. Licznik „wręczono 0 z 8” to pasek postępu akcji.'],
+      ['Klik przy ladzie',
+       'Klientka przychodzi, klikasz <strong>Wręcz</strong> przy jej nazwisku, w jej profilu albo w Karnetach — gdzie akurat jesteś. Znika z listy „do wręczenia”, a przy niej zostaje plakietka: kto wręczył i o której. Koniec pytań na grupie.'],
+      ['Drugiego system nie przyjmie',
+       'Następnego dnia ta sama klientka wpada po krem i ktoś klika „Wręcz” drugi raz. System odpowiada: „dostała już … Jedna osoba, jeden upominek” i nic nie zapisuje. Blokada siedzi w bazie, więc działa też wtedy, gdy dwie osoby klikną w tej samej chwili na dwóch komputerach. Klientka bez pakietu też może dostać — wręczasz z jej profilu, zapis dostaje dopisek „poza listą”.'],
+      ['Pomyłka? Cofnij, ale z powodem',
+       'Kliknięte przy niewłaściwej osobie: manager klika „Cofnij” i wpisuje powód. Recepcja tego linku nie ma. Każdy ruch, łącznie z odrzuconą drugą próbą, zostaje w Dzienniku zdarzeń jako zwykłe zdanie.'],
+      ['Po akcji: zakończ i jedź dalej',
+       '„Zakończ akcję” przenosi listę wręczeń do archiwum, a plakietki znikają z Kartoteki — w marcu nikogo nie obchodzi ciasteczko ze świąt. Następna akcja zaczyna od zera.'],
+    ],
+    zrzut: null,
+    uwaga: {
+      tytul: 'Na co uważać',
+      tekst: 'Lista pokazuje klientki z ważnym pakietem — osoba bez pakietu nie jest pominięta, tylko wręczasz jej z profilu. Jeśli nie chcesz, żeby recepcja widziała kwoty wydatków, manager ukrywa je jednym kliknięciem w nagłówku akcji; kolejność listy zostaje.',
+    },
+    dzis: 'Wejdź w Klienci → Upominki i załóż pierwszą akcję — na święta, walentynki albo urodziny salonu. Pół minuty.',
+    cta: 'Przeczytaj wpis na blogu',
+    kotwica: 'upominki',
+    link_wlasny: '/blog/upominki-dla-klientow-salonu',
+  },
 ];
 
 module.exports = { SERIA };

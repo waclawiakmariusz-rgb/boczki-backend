@@ -187,3 +187,29 @@ Macie za sobą kilka tygodni wpisów, więc Analiza zaczyna mówić coś sensown
 
 ---
 
+
+## 8. Upominki dla klientek — jedna osoba, jeden upominek
+
+**Kiedy:** dzień 30–36 od założenia salonu · **etap:** `upominki` · **przycisk prowadzi do:** /blog/upominki-dla-klientow-salonu (wpis na blogu, nie przewodnik)
+
+**Podgląd w skrzynce:** Lista, komu jeszcze się należy, zapis kto i kiedy wręczył, i blokada drugiego ciasteczka dla tej samej osoby.
+
+**Nagłówek:** Koszyk ciasteczek na recepcji i pytanie: „a pani Mazur już dostała?”
+
+Święta, walentynki, urodziny salonu — co jakiś czas rozdajecie klientkom drobny upominek. Po trzech dniach nikt nie pamięta, kto już dostał, a ktoś właśnie wychodzi z drugim. W menu Klienci jest nowa pozycja: Upominki. Zajmuje się dokładnie tym i niczym więcej.
+
+**Zrzut ekranu:** brak (celowo — mail odsyła do wpisu na blogu)
+
+1. **Jedna akcja, jedna lista** — Manager zakłada akcję, na przykład „Świąteczne ciasteczko 2026”, wybiera ikonę i klika „Rozpocznij akcję”. System pokazuje listę klientek, które są w trakcie pakietu, ułożoną od tych, które wydały najwięcej. Nie po to, żeby liczyć pieniądze, tylko żeby nikt nie zapomniał o Julii, która kupiła dziesięć endermologii i akurat nie wpada na pogaduszki. Licznik „wręczono 0 z 8” to pasek postępu akcji.
+2. **Klik przy ladzie** — Klientka przychodzi, klikasz Wręcz przy jej nazwisku, w jej profilu albo w Karnetach — gdzie akurat jesteś. Znika z listy „do wręczenia”, a przy niej zostaje plakietka: kto wręczył i o której. Koniec pytań na grupie.
+3. **Drugiego system nie przyjmie** — Następnego dnia ta sama klientka wpada po krem i ktoś klika „Wręcz” drugi raz. System odpowiada: „dostała już … Jedna osoba, jeden upominek” i nic nie zapisuje. Blokada siedzi w bazie, więc działa też wtedy, gdy dwie osoby klikną w tej samej chwili na dwóch komputerach. Klientka bez pakietu też może dostać — wręczasz z jej profilu, zapis dostaje dopisek „poza listą”.
+4. **Pomyłka? Cofnij, ale z powodem** — Kliknięte przy niewłaściwej osobie: manager klika „Cofnij” i wpisuje powód. Recepcja tego linku nie ma. Każdy ruch, łącznie z odrzuconą drugą próbą, zostaje w Dzienniku zdarzeń jako zwykłe zdanie.
+5. **Po akcji: zakończ i jedź dalej** — „Zakończ akcję” przenosi listę wręczeń do archiwum, a plakietki znikają z Kartoteki — w marcu nikogo nie obchodzi ciasteczko ze świąt. Następna akcja zaczyna od zera.
+
+**Na co uważać:** Lista pokazuje klientki z ważnym pakietem — osoba bez pakietu nie jest pominięta, tylko wręczasz jej z profilu. Jeśli nie chcesz, żeby recepcja widziała kwoty wydatków, manager ukrywa je jednym kliknięciem w nagłówku akcji; kolejność listy zostaje.
+
+**Jedna rzecz na dziś:** Wejdź w Klienci → Upominki i załóż pierwszą akcję — na święta, walentynki albo urodziny salonu. Pół minuty.
+
+**Przycisk:** Przeczytaj wpis na blogu
+
+---

@@ -24,6 +24,7 @@ To jest stan wyjściowy z kodu. **Liczba wiadomości nie jest ustalona na stałe
 | 5 | `magazyn` | 14–18 | Magazyn — żeby krem nie skończył się w środę | raport „co zamówić" | `/pomoc/#magazyn` |
 | 6 | `terminarz` | 18–23 | Terminarz — kalendarz, który zna Wasz cennik i sprzęt | widok dnia | `/pomoc-terminarz/` |
 | 7 | `liczby` | 23–29 | Liczby salonu — zysk, a nie tylko obrót | analiza miesiąca | `/pomoc/#analiza` |
+| 8 | `upominki` | 30–36 | Upominki dla klientek — jedna osoba, jeden upominek | — (bez zrzutu) | `/blog/upominki-dla-klientow-salonu` |
 
 Tematy są bez emoji — w skrzynce firmowej wyglądają poważniej i rzadziej trafiają do zakładki „Oferty".
 

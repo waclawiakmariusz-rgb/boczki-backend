@@ -711,7 +711,9 @@ function zbudujMailWprowadzajacy({ nazwa_salonu, mail }) {
       </table>
       ${emailBtn(link, mail.cta || 'Otwórz przewodnik')}
       <p style="font-size:12px; color:#a89e96; line-height:1.7; text-align:center; margin:0;">
-        Rozdział w przewodniku ma zrzuty ekranu z działającego systemu — pokazuje dokładnie to, co widzisz u siebie.
+        ${String(mail.link_wlasny || '').startsWith('/blog/')
+          ? 'Wpis na blogu prowadzi przez to na przykładzie jednego salonu, krok po kroku.'
+          : 'Rozdział w przewodniku ma zrzuty ekranu z działającego systemu — pokazuje dokładnie to, co widzisz u siebie.'}
       </p>
       ${blokKontakt()}
       <p style="font-size:11px; color:#c4bcb6; line-height:1.6; margin-top:18px; border-top:1px solid #f4efe6; padding-top:14px;">
