@@ -93,7 +93,8 @@ describe('GET birthdays — lista miesiąca z kontaktami, zgodami z karty i powi
         expect(body.podsumowanie).toEqual({ rok: 2026, osob: 4, obsluzonych: 1, wg_statusu: { sms: 1 }, wg_osoby: { Ola: 1 } });
         expect(body.statusy.inne).toBe('inne');
         expect(body.statusy.archiwum).toBe('zapisek z archiwum');
-        expect(body.do_wyboru).toEqual(['sms', 'zadzwoniono', 'nie_odbiera', 'brak_zgody', 'brak_numeru', 'bon', 'inne']);
+        expect(body.do_wyboru).toEqual(['sms', 'zadzwoniono', 'nie_odbiera', 'follow_up', 'brak_zgody', 'brak_numeru', 'bon', 'inne']);
+        expect(body.statusy.follow_up).toBe('follow up — wrócić do niej');   // ticket #37
         expect(body.klienci.map((k) => k.data_ur)).toEqual(['02.12', '05.12', '09.12', '12.12']);
     });
 
@@ -292,6 +293,15 @@ describe('Panel (index.html) i pomoc', () => {
         expect(INDEX).toMatch(/id="bd-filtr-bez" onchange="bdPrzelaczFiltr\(this\)"/);
         expect(INDEX).toMatch(/onclick="bdSkutecznosc\(\)"/);
         expect(INDEX).toMatch(/id="bd-karta-overlay"/);
+        // ticket #37 (7.12.2026): numer telefonu dużą czcionką pod nazwiskiem jako link tel:, czytelny w trybie ciemnym; status „follow up”
+        expect(INDEX).toContain('<div id="bd-k-tel" class="bd-k-tel"></div>');
+        expect(INDEX).toMatch(/\.bd-k-tel \{ font-size: 2\dpx; font-weight: 800;/);
+        expect(INDEX).toContain('body.dark-mode .bd-k-tel { color: #ffb3d1; }');
+        expect(INDEX).toContain(".bd-status.st-follow_up {");
+        const renderKarte = INDEX.slice(INDEX.indexOf('function bdRenderKarte()'), INDEX.indexOf('function bdWybierzStatus('));
+        expect(renderKarte).toContain("'tel:' + (telCyfry.length === 9 ? '+48' + telCyfry");
+        expect(renderKarte).toContain("elTel.innerHTML = telTekst ? `<a href=\"${telHref}\">${bdEsc(telTekst)}</a>` : 'brak numeru telefonu'");
+        expect(renderKarte).not.toContain("k.telefon ? ' · ' + bdEsc(k.telefon)");
         expect(INDEX).toMatch(/id="bd-k-statusy"/);
         expect(INDEX).toMatch(/id_klienta: window\.aktualnyProfilKlientId \|\| null,/);
     });

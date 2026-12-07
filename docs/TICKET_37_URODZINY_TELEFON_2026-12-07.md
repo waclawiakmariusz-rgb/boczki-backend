@@ -1,0 +1,25 @@
+# Ticket #37 — Urodziny: widoczny numer telefonu i status „follow up” (7.12.2026)
+
+**Zgłoszenie (Gosia, Boczki, recepcja, 7.12.2026 11:57, kategoria prośba):** w Klienci → Urodziny numer telefonu widać dopiero po
+kliknięciu akcji, małą czcionką, a przy dzwonieniu i SMS-ie z życzeniami to najważniejsza informacja. Komentarze: „numer może być
+dopiero po kliknięciu na konkretną osobę, ale proszę, aby był dużo bardziej widoczny, szczególnie przy dark mode”; „dodatkowo proszę
+o dodanie opcji wyboru zaznaczenia »follow up«”. Bez załączników.
+
+**Przyczyna:** w karcie osoby (wersja 2 z ticketu #35) numer był doklejony do szarej linijki 13 px pod nazwiskiem
+(`urodziny 02.12 · 601 200 301 · Tel tak SMS tak`), w trybie ciemnym kolor #94a3b8 na #232838.
+
+## Co zmieniono
+
+| warstwa | zmiana |
+|---|---|
+| `public/index.html` | w nagłówku karty osoby nowy element `#bd-k-tel`: numer **22 px, pogrubiony, różowy (#c54f7f)**, jako link `tel:+48…` (na telefonie dotknięcie wybiera numer; 9 cyfr → `+48`, inne → cyfry jak są); bez numeru — „brak numeru telefonu” szarym 14 px. Szara linijka pod spodem już bez numeru (zostają urodziny, zgody, źródło). Tryb ciemny: `#ffb3d1`. Plakietka statusu `.st-follow_up` bursztynowa (#fef3c7 / #92400e) |
+| `routes/urodziny.js` | słownik statusów: `follow_up: 'follow up — wrócić do niej'`; lista do wyboru: sms, zadzwoniono, nie_odbiera, **follow_up**, brak_zgody, brak_numeru, bon, inne (8 chipów, 4 wiersze po 2). Zapis, Dziennik, historia i skuteczność działają jak dla pozostałych statusów (follow up liczy się jako kontakt obsłużony — ktoś już dzwonił) |
+| `routes/admin.js` | odpowiedź pomocy „Urodziny”: numer dużą czcionką pod nazwiskiem + status follow up |
+| `tests/urodziny-kontakty.test.js` | lista statusów z `follow_up`, etykieta; panel: `#bd-k-tel`, 22 px, kolor w trybie ciemnym, link `tel:`, numer zniknął z szarej linijki (44 testy zielone) |
+| `narzedzia/proby/urodziny-kontakty.json` | sprawdzenia: numer Marty `tel:+48601200301` ≥ 20 px i chip „follow up” (u03); w trybie ciemnym numer Beaty w kolorze #ffb3d1, kliknięcie „follow up” → plakietka w „Ten rok” (u17b); 8 chipów zamiast 7; sprawdzenie skuteczności uodpornione na datę próby („1 z [1-3]”, bo liczba jubilatek po urodzinach rośnie w grudniu) |
+
+Zrzuty: `proby-wyniki/urodziny-kontakty-test-2026-12-07-*/` — u03 (karta Marty, numer 601 200 301), u17 i u17b (tryb ciemny,
+Beata 601 200 313, follow up zapisany), u19 (arkusz na telefonie 390 px).
+
+**Nie zmieniono:** lista Urodzin (3 kolumny) — Gosia zaakceptowała, że numer jest dopiero w karcie osoby. Żadnych migracji w bazie
+(status to tekst w `Urodziny_Kontakty.status`). Odpowiedź w tickecie pisze właściciel.

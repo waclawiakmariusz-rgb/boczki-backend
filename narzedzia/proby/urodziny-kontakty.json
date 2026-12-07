@@ -22,7 +22,8 @@
 
     { "js": "(function(){ bdKarta(__w('Kowalska').id); return 'karta Marty'; })()", "opis": "wiersz Marty → karta osoby" },
     { "czekaj": 1500 },
-    { "sprawdz": "document.getElementById('bd-karta-overlay').style.display === 'flex' && /Kowalska Marta/.test(document.getElementById('bd-k-imie').textContent) && /z karty klientki/.test(document.getElementById('bd-k-pod').innerText) && /Jeszcze bez wpisu/.test(document.getElementById('bd-k-tenrok').innerText) && document.querySelectorAll('#bd-k-statusy .bd-chip').length === 7 && /2025/.test(document.getElementById('bd-k-historia').innerText) && document.getElementById('bd-k-stala').value === 'prosi tylko o SMS'", "opis": "karta: nazwisko, zgody z karty, „Jeszcze bez wpisu”, 7 statusów do kliknięcia, historia z 2025, stała notatka" },
+    { "sprawdz": "document.getElementById('bd-karta-overlay').style.display === 'flex' && /Kowalska Marta/.test(document.getElementById('bd-k-imie').textContent) && /z karty klientki/.test(document.getElementById('bd-k-pod').innerText) && /Jeszcze bez wpisu/.test(document.getElementById('bd-k-tenrok').innerText) && document.querySelectorAll('#bd-k-statusy .bd-chip').length === 8 && /2025/.test(document.getElementById('bd-k-historia').innerText) && document.getElementById('bd-k-stala').value === 'prosi tylko o SMS'", "opis": "karta: nazwisko, zgody z karty, „Jeszcze bez wpisu”, 8 statusów do kliknięcia (od 7.12 także „follow up”), historia z 2025, stała notatka" },
+    { "sprawdz": "(function(){ var a = document.querySelector('#bd-k-tel a'); return !!a && a.getAttribute('href') === 'tel:+48601200301' && a.textContent === '601 200 301' && parseFloat(getComputedStyle(document.getElementById('bd-k-tel')).fontSize) >= 20 && !/601 200 301/.test(document.getElementById('bd-k-pod').textContent) && Array.from(document.querySelectorAll('#bd-k-statusy .bd-chip')).some(function(b){ return /follow up/.test(b.textContent); }); })()", "opis": "ticket #37: numer 601 200 301 dużą czcionką (≥ 20 px) pod nazwiskiem jako link tel:+48…, nie w szarej linijce; wśród chipów jest „follow up”" },
     { "zrzut": "u03-karta-osoby" },
     { "js": "(function(){ document.getElementById('bd-k-notatka').value='pani dziękuje, przyjdzie w styczniu'; window.__proba.alerty.length=0; bdWybierzStatus('zadzwoniono'); return 'klik: zadzwoniono, życzenia złożone (z notatką)'; })()", "opis": "jedno kliknięcie w „zadzwoniono, życzenia złożone”" },
     { "czekaj": 3000 },
@@ -66,7 +67,7 @@
 
     { "js": "(function(){ window.scrollTo(0,0); document.getElementById('bd-pasek').scrollIntoView({block:'start'}); bdSkutecznosc(); return 'Skuteczność kampanii'; })()", "opis": "Skuteczność kampanii" },
     { "czekaj": 2000 },
-    { "sprawdz": "/obsłużono 3 z 7 osób/.test(document.getElementById('bd-skutecznosc').innerText) && /Wizyta w 30 dni po urodzinach: 1 z 1/.test(document.getElementById('bd-skutecznosc').innerText)", "opis": "skuteczność: obsłużono 3 z 7; wizyta w 30 dni po urodzinach 1 z 1 (Marta 2.12 → sprzedaż 2.12)" },
+    { "sprawdz": "/obsłużono 3 z 7 osób/.test(document.getElementById('bd-skutecznosc').innerText) && /Wizyta w 30 dni po urodzinach: 1 z [1-3]/.test(document.getElementById('bd-skutecznosc').innerText)", "opis": "skuteczność: obsłużono 3 z 7; wizyta w 30 dni po urodzinach 1 z N (Marta 2.12 → sprzedaż 2.12; N = ile obsłużonych jubilatek ma już urodziny za sobą w dniu próby: 3.12 → 1, od 6.12 → 3)" },
     { "zrzut": "u10-skutecznosc" },
 
     { "pokaz": "logi", "czekajPo": 3000 },
@@ -111,6 +112,11 @@
     { "js": "(function(){ bdKarta(__w('Pawlak').id); return 'karta w trybie ciemnym'; })()", "opis": "karta w trybie ciemnym" },
     { "czekaj": 1200 },
     { "zrzut": "u17-karta-ciemna" },
+    { "sprawdz": "(function(){ var a = document.querySelector('#bd-k-tel a'); return !!a && a.textContent === '601 200 313' && getComputedStyle(document.getElementById('bd-k-tel')).color === 'rgb(255, 179, 209)'; })()", "opis": "ticket #37: w trybie ciemnym numer Beaty jasnoróżowy (#ffb3d1), duży" },
+    { "js": "(function(){ window.__proba.alerty.length = 0; bdWybierzStatus('follow_up'); return 'klik: follow up'; })()", "opis": "ticket #37: jedno kliknięcie „follow up — wrócić do niej”" },
+    { "czekaj": 3000 },
+    { "sprawdz": "__w('Pawlak').kontakt && __w('Pawlak').kontakt.status === 'follow_up' && /follow up/.test(document.getElementById('bd-k-tenrok').innerText) && document.querySelector('#bd-k-tenrok .st-follow_up') !== null", "opis": "follow up zapisany: status w „Ten rok” z bursztynową plakietką" },
+    { "zrzut": "u17b-karta-ciemna-follow-up" },
     { "js": "(function(){ bdZamknijKarte(); return 'zamknięte'; })()", "opis": "zamknięcie karty" },
     { "ciemny": false },
     { "viewport": [390, 844] },

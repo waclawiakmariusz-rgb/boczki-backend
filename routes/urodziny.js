@@ -19,13 +19,14 @@ const STATUSY = {
   sms: 'wysłano SMS',
   zadzwoniono: 'zadzwoniono, życzenia złożone',
   nie_odbiera: 'nie odbiera',
+  follow_up: 'follow up — wrócić do niej',   // ticket #37 (Gosia, 7.12.2026): „opcja zaznaczenia follow up”
   brak_zgody: 'brak zgody na kontakt',
   brak_numeru: 'brak numeru telefonu',
   bon: 'zaproponowano bon lub rabat',
   inne: 'inne',
   archiwum: 'zapisek z archiwum',
 };
-const STATUSY_DO_WYBORU = ['sms', 'zadzwoniono', 'nie_odbiera', 'brak_zgody', 'brak_numeru', 'bon', 'inne'];
+const STATUSY_DO_WYBORU = ['sms', 'zadzwoniono', 'nie_odbiera', 'follow_up', 'brak_zgody', 'brak_numeru', 'bon', 'inne'];
 const MAX_NOTATKA = 300;
 
 // Zwraca dzień (liczba) z daty w dowolnym formacie: "15.04", "15.04.1985", "1985-04-15"
