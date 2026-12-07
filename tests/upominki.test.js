@@ -332,8 +332,8 @@ describe('Wpięcie: server.js, panel, pomoc', () => {
         expect(INDEX).toContain('#upominki .up-table td { display: block; padding: 0 !important;');
     });
 
-    test('pomoc: trzy odpowiedzi „Upominki” w admin.js i kontekst „?” w pomoc-tresci.json', () => {
-        expect(ADMIN.split("category:'Upominki'").length - 1).toBe(3);
+    test('pomoc: cztery odpowiedzi „Upominki” w admin.js (trzy o dodatku + jedna o analizie akcji, 7.12) i kontekst „?” w pomoc-tresci.json', () => {
+        expect(ADMIN.split("category:'Upominki'").length - 1).toBe(4);
         expect(ADMIN).toMatch(/tylko jeden<\/b> upominek — pilnuje tego baza/);
         expect(POMOC.konteksty['klienci.upominki']).toMatchObject({ eyebrow: 'UPOMINKI', reviewStatus: 'verified' });
         expect(POMOC.konteksty['klienci.upominki'].body).toMatch(/jedna klientka dostaje upominek tylko raz/);

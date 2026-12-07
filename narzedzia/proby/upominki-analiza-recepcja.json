@@ -1,0 +1,24 @@
+{
+  "nazwa": "upominki-analiza-recepcja",
+  "modul": "Analiza → Akcje upominkowe — recepcja nie ma dostępu (7.12.2026)",
+  "opis": "Marta (recepcja, demo-test). Próba wejścia w widok Akcje upominkowe: strażnik w panelu odbija alertem „Brak uprawnień”, a serwer odmawia up_analiza po roli z Użytkownicy. Widok Upominki działa jak dotąd. Zasiew --analiza (dane istnieją, ale recepcja ich nie widzi). Zapis NA BAZIE IZOLOWANEJ.",
+  "sekcja": "upominki",
+  "korzen": "body",
+  "czekajPoSekcji": 3000,
+  "pracownik": "Marta",
+  "pin": "3333",
+  "rola": "recepcja",
+  "przygotuj": { "skrypt": "narzedzia/proby/skrypty/upominki-zasiew.js", "args": ["--analiza"] },
+  "posprzataj": "narzedzia/proby/skrypty/upominki-sprzatanie.js",
+  "kroki": [
+    { "viewport": [1440, 900] },
+    { "sprawdz": "document.getElementById('up-glowa').style.display === 'block' && document.getElementById('up-akcje-mgr').style.display === 'none'", "opis": "recepcja: widok Upominki z trwającą akcją, bez przycisków managera" },
+    { "js": "(function(){ window.__proba.alerty.length = 0; pokaz('akcje_upominkowe'); return 'próba wejścia w Akcje upominkowe'; })()", "opis": "recepcja próbuje otworzyć Analiza → Akcje upominkowe" },
+    { "czekaj": 600 },
+    { "sprawdz": "window.__proba.alerty.some(function(a){ return /Brak uprawnień/.test(a); }) && document.getElementById('an_view-akcje-upominkowe').style.display !== 'block' && document.getElementById('upominki').classList.contains('active')", "opis": "panel: alert „Brak uprawnień”, widok analizy nie otwarty, nadal Upominki" },
+    { "js": "(function(){ window.__anUpOdp = null; fetch(API_URL + '?action=up_analiza&user_log=' + encodeURIComponent(currentUser)).then(function(r){ return r.json(); }).then(function(d){ window.__anUpOdp = d; }); return 'pytam serwer jako Marta'; })()", "opis": "serwer: up_analiza jako recepcja" },
+    { "czekaj": 1500 },
+    { "sprawdz": "!!window.__anUpOdp && window.__anUpOdp.status === 'error' && /managera i administratora/.test(window.__anUpOdp.message) && !window.__anUpOdp.akcje", "opis": "serwer odmawia: „Analiza akcji upominkowych jest dostępna dla managera i administratora.”, bez danych" },
+    { "zrzut": "r01-recepcja-upominki-bez-analizy" }
+  ]
+}

@@ -85,6 +85,61 @@ module.exports = (db) => {
         return res.json({ status: 'success', akcja, uprawnieni, wreczeni, archiwum: (archiwum || []).map((a) => ({ ...a, wreczono: Number(a.wreczono) || 0 })), licznik, pokaz_wydatki: pokazWydatki, zarzadza });
       })().catch((err) => res.json({ status: 'error', message: err.message }));
 
+    } else if (action === 'up_analiza') {
+      // Analiza akcji upominkowych (7.12.2026, właściciel: „moduł w Analizie, dostępny dla managera, admina, megaadmina; nic nie dodawaj
+      // w widoku Upominki, który widzi recepcja”). Rola sprawdzana na serwerze. Tylko odczyt. Powrót = sprzedaż zapisana w OKNO_DNI po wręczeniu.
+      (async () => {
+        const kto = tekst(req.query.user_log, 100);
+        const rola = kto ? await rolaOsoby(tenant_id, kto) : '';
+        if (!ROLE_ZARZADZANIA.has(rola)) return res.json({ status: 'error', message: 'Analiza akcji upominkowych jest dostępna dla managera i administratora.' });
+        const OKNO_DNI = 30;
+        const akcje = await q(`SELECT id, nazwa, ikona, status, utworzono, DATE_FORMAT(utworzono, '%d.%m.%Y') AS od, DATE_FORMAT(zakonczono, '%d.%m.%Y') AS do_kiedy, DATEDIFF(COALESCE(zakonczono, NOW()), utworzono) + 1 AS dni FROM Akcje_Upominki WHERE tenant_id = ? ORDER BY utworzono DESC`, [tenant_id]);
+        // COLLATE: tabele Upominki_* powstały z kolacją domyślną bazy (uca1400), Sprzedaz jest utf8mb4_unicode_ci — bez jawnej kolacji
+        // porównanie kończy się „Illegal mix of collations” (ten sam rozjazd, co przy holdach Terminarza, 22.11.2026).
+        const wreczenia = await q(
+          `SELECT w.id, w.akcja_id, w.id_klienta, w.kto, w.poza_lista, DATE_FORMAT(w.kiedy, '%d.%m') AS dzien,
+                  (DATE_ADD(w.kiedy, INTERVAL ? DAY) <= NOW()) AS okno_minelo,
+                  (SELECT COUNT(*) FROM Sprzedaz s WHERE s.tenant_id = w.tenant_id COLLATE utf8mb4_unicode_ci AND s.id_klienta = w.id_klienta COLLATE utf8mb4_unicode_ci AND s.data_sprzedazy > w.kiedy AND s.data_sprzedazy <= DATE_ADD(w.kiedy, INTERVAL ? DAY) AND COALESCE(s.status, '') != 'USUNIĘTY') AS zakupow,
+                  (SELECT COALESCE(SUM(s.kwota), 0) FROM Sprzedaz s WHERE s.tenant_id = w.tenant_id COLLATE utf8mb4_unicode_ci AND s.id_klienta = w.id_klienta COLLATE utf8mb4_unicode_ci AND s.data_sprzedazy > w.kiedy AND s.data_sprzedazy <= DATE_ADD(w.kiedy, INTERVAL ? DAY) AND COALESCE(s.status, '') != 'USUNIĘTY') AS przychod
+             FROM Upominki_Wreczone w WHERE w.tenant_id = ? ORDER BY w.kiedy`,
+          [OKNO_DNI, OKNO_DNI, OKNO_DNI, tenant_id]);
+        const aktywna = (akcje || []).find((a) => a.status === 'aktywna') || null;
+        let uprawnionych = null, porownanie = null;
+        if (aktywna) {
+          // Lista „kto powinien dostać” liczona jak w up_lista (aktywny pakiet + aktywna karta); porównanie: osoby z listy BEZ upominku,
+          // które i tak coś kupiły od startu akcji — żeby było widać, czy prezent coś zmienia.
+          const upr = await q(`SELECT DISTINCT id_klienta FROM Sprzedaz WHERE tenant_id = ? AND ${WARUNEK_AKTYWNEGO} AND id_klienta IN (SELECT id_klienta FROM Klienci WHERE tenant_id = ? AND (status = 'AKTYWNY' OR status IS NULL))`, [tenant_id, tenant_id]);
+          const idUpr = (upr || []).map((r) => String(r.id_klienta));
+          const obdarowane = new Set((wreczenia || []).filter((w) => w.akcja_id === aktywna.id).map((w) => String(w.id_klienta)));
+          const bez = idUpr.filter((id) => !obdarowane.has(id));
+          let zZakupem = 0;
+          if (bez.length) {
+            const r = await q(`SELECT COUNT(DISTINCT id_klienta) AS n FROM Sprzedaz WHERE tenant_id = ? AND id_klienta IN (?) AND data_sprzedazy > ? AND COALESCE(status, '') != 'USUNIĘTY'`, [tenant_id, bez, aktywna.utworzono]);
+            zZakupem = Number(r && r[0] && r[0].n) || 0;
+          }
+          uprawnionych = idUpr.length;
+          porownanie = { bez_upominku: bez.length, z_zakupem_od_startu: zZakupem };
+        }
+        const lista = (akcje || []).map((a) => {
+          const w = (wreczenia || []).filter((x) => x.akcja_id === a.id);
+          const wg_osoby = {}; w.forEach((x) => { const k = x.kto || '—'; wg_osoby[k] = (wg_osoby[k] || 0) + 1; });
+          const dni = {}; w.forEach((x) => { dni[x.dzien] = (dni[x.dzien] || 0) + 1; });
+          const wrocilo = w.filter((x) => Number(x.zakupow) > 0).length;
+          const przychod = w.reduce((s, x) => s + (Number(x.przychod) || 0), 0);
+          const oknoTrwa = w.filter((x) => !Number(x.okno_minelo) && !(Number(x.zakupow) > 0)).length;
+          const pozaLista = w.filter((x) => Number(x.poza_lista)).length;
+          return {
+            id: a.id, nazwa: a.nazwa, ikona: a.ikona || '', status: a.status, od: a.od, do_kiedy: a.do_kiedy || null, dni: Number(a.dni) || 1,
+            wreczono: w.length, z_listy: w.length - pozaLista, poza_lista: pozaLista,
+            uprawnionych: a.status === 'aktywna' ? uprawnionych : null,
+            wg_osoby, dziennie: Object.entries(dni).map(([dzien, ile]) => ({ dzien, ile })),
+            powroty: { obdarowanych: w.length, wrocilo, okno_trwa: oknoTrwa, przychod: Math.round(przychod * 100) / 100 },
+            porownanie: a.status === 'aktywna' ? porownanie : null,
+          };
+        });
+        return res.json({ status: 'success', okno_dni: OKNO_DNI, akcje: lista, aktywna_id: aktywna ? aktywna.id : null });
+      })().catch((err) => res.json({ status: 'error', message: err.message }));
+
     } else {
       return res.json({ status: 'error', message: 'Nieznana akcja: ' + action });
     }

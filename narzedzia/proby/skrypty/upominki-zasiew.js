@@ -55,6 +55,21 @@ const T = 'demo-test';
     akcja = r.insertId;
   }
 
+  // --analiza: dane do widoku Analiza → Akcje upominkowe (7.12.2026): trwająca akcja od 10 dni z trzema wręczeniami (jedna klientka wróciła
+  // na zakup po 5 dniach) oraz zakończona akcja „Dzień Kobiet 2026” z dwoma wręczeniami w marcu (jedna wróciła). Sprzedaż z przedrostkiem UPOM-.
+  if (process.argv.includes('--analiza')) {
+    const wr = async (akcjaId, id_klienta, dniTemu, kto, poza) => q(`INSERT INTO Upominki_Wreczone (id, tenant_id, akcja_id, id_klienta, kiedy, kto, notatka, poza_lista) VALUES (UUID(), ?, ?, ?, DATE_SUB(NOW(), INTERVAL ? DAY), ?, NULL, ?)`, [T, akcjaId, id_klienta, dniTemu, kto, poza ? 1 : 0]);
+    const a1 = (await q(`INSERT INTO Akcje_Upominki (tenant_id, nazwa, ikona, status, utworzono, utworzyl) VALUES (?, 'Świąteczne ciasteczko 2026', '🍪', 'aktywna', DATE_SUB(NOW(), INTERVAL 10 DAY), 'Ola')`, [T])).insertId;
+    await wr(a1, '1009', 8, 'Ola', false);     // Karolina — wróciła: zakup 3 dni temu (poniżej)
+    await wr(a1, '1001', 6, 'Anna', false);    // Marta — okno 30 dni jeszcze trwa
+    await wr(a1, '1016', 5, 'Marta', true);    // Klaudia — poza listą
+    ids.push(await sprzedaz('1009', 'Endermologia', '1x', 250.00, 30, 3, false));
+    const a2 = (await q(`INSERT INTO Akcje_Upominki (tenant_id, nazwa, ikona, status, utworzono, utworzyl, zakonczono, zakonczyl) VALUES (?, 'Dzień Kobiet 2026', '🌹', 'zakonczona', '2026-03-01 09:00:00', 'Ola', '2026-03-12 18:00:00', 'Ola')`, [T])).insertId;
+    await q(`INSERT INTO Upominki_Wreczone (id, tenant_id, akcja_id, id_klienta, kiedy, kto, notatka, poza_lista) VALUES (UUID(), ?, ?, '1005', '2026-03-05 11:00:00', 'Ola', NULL, 0), (UUID(), ?, ?, '1013', '2026-03-08 15:30:00', 'Anna', NULL, 0)`, [T, a2, T, a2]);
+    ids.push(await sprzedaz('1005', 'Peeling kawitacyjny', '1x', 150.00, -200, 270, false));   // Ewa wróciła 9 dni po wręczeniu (pakiet dawno wygasł)
+    akcja = a1;
+  }
+
   fs.writeFileSync(STAN, JSON.stringify({ od, sprzedaz: ids, akcja }, null, 2));
   const lista = ['1009', '1001', '1005', '1013', '1008', '1016'].map((id) => id + ' ' + nazwa(id)).join(' · ');
   console.log(`zasiew: od ${od}; sprzedaży ${ids.length} (aktywne pakiety: 1009 ×2, 1001 ×2, 1005; wygasły 1013; zakończony 1008)${akcja ? '; akcja z ukrytymi kwotami id ' + akcja : ''}; karty: ${lista}; stan w ${STAN}`);

@@ -926,6 +926,34 @@
     "public/index.html: #an_view-yearly (Wynik Roczny (Zysk), Średnia Miesięczna, Szczegóły Miesięczne)"
    ]
   },
+  "analiza.upominki": {
+   "parentContextId": "analiza",
+   "items": [],
+   "tip": "Powrót = sprzedaż zapisana w 30 dni po wręczeniu. Dla osób obdarowanych w ostatnich dniach okno jeszcze trwa, więc liczba będzie rosła.",
+   "tipTyp": "informacja",
+   "availability": {
+    "rola": [
+     "admin",
+     "megaadmin",
+     "manager"
+    ]
+   },
+   "reviewStatus": "verified",
+   "verifiedAgainst": "0740f8b",
+   "contentVersion": 1,
+   "eyebrow": "AKCJE UPOMINKOWE",
+   "title": "Czy upominek coś zmienia",
+   "body": "Przebieg trwającej akcji (wręczono z listy, poza listą, kto wręczał, tempo), powroty obdarowanych klientek w 30 dni z przychodem, porównanie z osobami z listy bez upominku i tabela wszystkich akcji.",
+   "article": {
+    "label": "Upominki dla klientek",
+    "href": "/pomoc/",
+    "anchor": "upominki"
+   },
+   "sources": [
+    "public/index.html: #an_view-akcje-upominkowe (an_upZaladuj, an_upHtml)",
+    "routes/upominki.js: up_analiza (rola manager/admin/megaadmin z Użytkownicy)"
+   ]
+  },
   "analiza.zabieg": {
    "parentContextId": "analiza",
    "items": [],

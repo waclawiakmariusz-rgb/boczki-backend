@@ -4340,6 +4340,7 @@ body:has(#an_view-yearly[style*="display: block"]) #an_tabs,
 body:has(#an_view-treatment-analysis[style*="display: block"]) #an_tabs,
 body:has(#an_view-bi[style*="display: block"]) #an_tabs,
 body:has(#an_view-costs[style*="display: block"]) #an_tabs,
+body:has(#an_view-akcje-upominkowe[style*="display: block"]) #an_tabs,
 body:has(#an_view-zadania[style*="display: block"]) #an_tabs {
     display: flex;
 }
@@ -5845,6 +5846,7 @@ body.dark-mode #tgt-modal .btn-icon:hover { color: #f490b3 !important; }
         <li><button class="nav-btn" onclick="pokaz('treatment_analysis', this)"><span class="nav-label"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4"/><path d="m17 7 3-3"/><path d="M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5"/><path d="m9 11 4 4"/><path d="m5 19-3 3"/><path d="m14 4 6 6"/></svg>Analiza Zabiegu</span></button></li>
         <li><button class="nav-btn" onclick="pokaz('analiza-konsultacji', this)"><span class="nav-label"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg>Analiza Konsultacji</span></button></li>
         <li><button class="nav-btn" onclick="pokaz('odprawa', this)"><span class="nav-label"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>Zebranie</span></button></li>
+        <li><button class="nav-btn" onclick="pokaz('akcje_upominkowe', this)"><span class="nav-label"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8"/><path d="M16.5 8a2.5 2.5 0 0 0 0-5C13 3 12 8 12 8"/></svg>Akcje upominkowe</span></button></li>
         <li><button class="nav-btn" onclick="pokaz('widok-pracownicy-targety', this)"><span class="nav-label"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Wyniki i Cele</span></button></li>
         <li><button class="nav-btn" onclick="pokaz('widok-pracownicy-targety', this); tgt_otworz();"><span class="nav-label"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Targety</span></button></li>
         <li><button class="nav-btn" onclick="pokaz('bi', this)" style="color: #ec4899; font-weight: bold;"><span class="nav-label"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></svg>Inteligentna Analiza</span></button></li>
@@ -9567,6 +9569,7 @@ ANALIZA MANAGER
     <button class="an_tab" onclick="an_goTo('treatment_analysis')" data-view="treatment_analysis">💉 Zabieg</button>
     <button class="an_tab" onclick="an_goTo('costs')"              data-view="costs">💰 Koszty</button>
     <button class="an_tab" onclick="an_goTo('bi')"                 data-view="bi">🧠 BI</button>
+    <button class="an_tab" onclick="an_goTo('akcje_upominkowe')"   data-view="akcje_upominkowe">🎁 Upominki</button>
 </div>
 
 <div id="an_view-dashboard" style="display:none;">
@@ -10830,6 +10833,63 @@ ANALIZA MANAGER
 <!-- ╔══════════════════════════════════════════════════════╗
      ║  ZADANIA — manager/admin zleca, recepcja wykonuje     ║
      ╚══════════════════════════════════════════════════════╝ -->
+<!-- ══ Analiza → Akcje upominkowe (7.12.2026): przebieg trwającej akcji, powroty w 30 dni, porównanie, wszystkie akcje. Tylko manager/admin/megaadmin
+     (rola sprawdzana też na serwerze: up_analiza). Widok Upominki dla recepcji bez zmian. ══ -->
+<div id="an_view-akcje-upominkowe" style="display:none; padding-bottom:50px;">
+    <div class="header-flex" style="margin-bottom:20px;">
+        <h2>Akcje upominkowe</h2><span class="pk-slot" data-pomoc="analiza.upominki" data-pomoc-nazwa="Akcje upominkowe"></span>
+        <button type="button" class="bd-btn-mini" onclick="an_upZaladuj()" title="Wczytaj ponownie">Odśwież</button>
+    </div>
+    <style>
+      #an_view-akcje-upominkowe .an-up-akcja { margin-bottom: 18px; }
+      #an_view-akcje-upominkowe .an-up-tytul { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+      #an_view-akcje-upominkowe .an-up-ikona { width: 46px; height: 46px; border-radius: 50%; background: #fdf0f5; display: grid; place-items: center; font-size: 24px; flex-shrink: 0; }
+      #an_view-akcje-upominkowe .an-up-nazwa { font-size: 20px; font-weight: 800; color: #1f2430; letter-spacing: -.01em; }
+      #an_view-akcje-upominkowe .an-up-pod { font-size: 13px; color: #8c90a1; margin-top: 2px; }
+      #an_view-akcje-upominkowe .an-up-kafle { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+      #an_view-akcje-upominkowe .an-up-kafel { background: #fff; border: 1px solid #eee6ea; border-left: 4px solid #c54f7f; border-radius: 16px; padding: 14px 16px 12px; box-shadow: 0 6px 20px rgba(34,27,45,.04); min-width: 0; }
+      #an_view-akcje-upominkowe .an-up-kafel-powrot { border-left-color: #16a34a; }
+      #an_view-akcje-upominkowe .an-up-k-tytul { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; font-weight: 800; color: #7a8092; margin-bottom: 6px; }
+      #an_view-akcje-upominkowe .an-up-k-wart { font-size: 26px; font-weight: 800; color: #1f2430; letter-spacing: -.03em; line-height: 1.1; }
+      #an_view-akcje-upominkowe .an-up-k-sub { font-size: 12px; color: #8c90a1; margin-top: 6px; }
+      #an_view-akcje-upominkowe .an-up-pasek { height: 5px; border-radius: 999px; background: #f2f0f4; overflow: hidden; margin-top: 10px; }
+      #an_view-akcje-upominkowe .an-up-pasek > span { display: block; height: 100%; background: #c54f7f; border-radius: inherit; }
+      #an_view-akcje-upominkowe .an-up-dwie { display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px; margin-top: 20px; }
+      #an_view-akcje-upominkowe .an-up-sekcja { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8c8fa1; font-weight: 700; margin-bottom: 10px; }
+      #an_view-akcje-upominkowe .an-up-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+      #an_view-akcje-upominkowe .an-up-lista li { display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; border: 1px solid #eee6ea; border-radius: 12px; font-size: 14px; color: #1f2430; }
+      #an_view-akcje-upominkowe .an-up-lista li b { color: #c54f7f; }
+      #an_view-akcje-upominkowe .an-up-info { font-size: 14px; color: #475569; line-height: 1.65; }
+      #an_view-akcje-upominkowe .an-up-info b { color: #1f2430; }
+      #an_view-akcje-upominkowe .an-up-dni { display: flex; flex-wrap: wrap; gap: 6px; }
+      #an_view-akcje-upominkowe .an-up-dni span { display: inline-flex; flex-direction: column; align-items: center; min-width: 48px; padding: 6px 8px; border-radius: 10px; background: #fdf0f5; font-size: 11px; color: #8c8fa1; }
+      #an_view-akcje-upominkowe .an-up-dni span b { font-size: 16px; color: #c54f7f; }
+      #an_view-akcje-upominkowe .an-up-pusto { font-size: 14.5px; color: #475569; line-height: 1.6; margin-bottom: 18px; }
+      #an_view-akcje-upominkowe .an-up-tabela { width: 100%; border-collapse: collapse; }
+      #an_view-akcje-upominkowe .an-up-tabela th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: #7a8092; padding: 6px 10px; border-bottom: 1px dashed #e9e4e7; white-space: nowrap; }
+      #an_view-akcje-upominkowe .an-up-tabela td { padding: 11px 10px; border-bottom: 1px solid #f3eef0; font-size: 14px; color: #1f2430; vertical-align: middle; }
+      #an_view-akcje-upominkowe .an-up-tabela tr.an-up-aktywna td { background: #fff8fb; }
+      #an_view-akcje-upominkowe .an-up-trwa { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #dcfce7; color: #166534; font-size: 11px; font-weight: 700; }
+      #an_view-akcje-upominkowe .an-up-mala { font-size: 12px; color: #8c8fa1; }
+      body.dark-mode #an_view-akcje-upominkowe .an-up-kafel, body.dark-mode #an_view-akcje-upominkowe .an-up-lista li { background: #2a3042; border-color: #3b4256; }
+      body.dark-mode #an_view-akcje-upominkowe .an-up-nazwa, body.dark-mode #an_view-akcje-upominkowe .an-up-k-wart, body.dark-mode #an_view-akcje-upominkowe .an-up-lista li, body.dark-mode #an_view-akcje-upominkowe .an-up-tabela td, body.dark-mode #an_view-akcje-upominkowe .an-up-info b { color: #e2e8f0; }
+      body.dark-mode #an_view-akcje-upominkowe .an-up-info, body.dark-mode #an_view-akcje-upominkowe .an-up-pusto { color: #cbd5e1; }
+      body.dark-mode #an_view-akcje-upominkowe .an-up-ikona, body.dark-mode #an_view-akcje-upominkowe .an-up-dni span { background: #3b2a36; }
+      body.dark-mode #an_view-akcje-upominkowe .an-up-pasek { background: #3b4256; }
+      body.dark-mode #an_view-akcje-upominkowe .an-up-tabela td { border-color: #2f3547; }
+      body.dark-mode #an_view-akcje-upominkowe .an-up-tabela tr.an-up-aktywna td { background: #2d2733; }
+      body.dark-mode #an_view-akcje-upominkowe .an-up-lista li b, body.dark-mode #an_view-akcje-upominkowe .an-up-dni span b { color: #ffb3d1; }
+      @media (max-width: 760px) {
+        #an_view-akcje-upominkowe .an-up-dwie { grid-template-columns: 1fr; gap: 16px; }
+        #an_view-akcje-upominkowe .an-up-kafle { grid-template-columns: 1fr 1fr; }
+        #an_view-akcje-upominkowe .an-up-k-wart { font-size: 22px; }
+        #an_view-akcje-upominkowe .an-up-tabela-karta { overflow-x: auto; }
+        #an_view-akcje-upominkowe .an-up-tabela th, #an_view-akcje-upominkowe .an-up-tabela td { white-space: nowrap; }
+      }
+    </style>
+    <div id="an_up-tresc"><div class="an-up-info">Wczytuję…</div></div>
+</div>
+
 <div id="an_view-zadania" style="display:none; padding-bottom:50px;">
     <div class="dash-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
         <div>
@@ -17688,7 +17748,7 @@ function pokaz(id, b) {
     // B) Ukrywamy Analizę
     const analizaViews = [
         'an_view-dashboard', 'an_view-summary', 'an_view-monthly-report', 
-        'an_view-yearly', 'an_view-treatment-analysis', 'an_view-bi', 'an_view-costs',
+        'an_view-yearly', 'an_view-akcje-upominkowe', 'an_view-treatment-analysis', 'an_view-bi', 'an_view-costs',
         'an_view-zadania'
     ];
     analizaViews.forEach(viewId => {
@@ -17808,6 +17868,7 @@ function pokaz(id, b) {
     if (id === 'bi') an_loadBiData();
     if (id === 'costs') an_loadCostsView();
     if (id === 'yearly') an_initYearSelect();
+    if (id === 'akcje_upominkowe') an_upZaladuj();
     if (id === 'zadania') zd_init();
 
     console.log("✅ [NAWIGACJA] Widok przełączony pomyślnie.");
@@ -17827,7 +17888,7 @@ function pokaz(id, b) {
     // recepcja musi widzieć stan kosmetyków przed sprzedażą.
     const __ANALIZA_RESTRICTED = new Set([
         'summary', 'monthly_report', 'dashboard',
-        'yearly', 'costs', 'treatment_analysis', 'bi', 'zadania',
+        'yearly', 'costs', 'treatment_analysis', 'bi', 'zadania', 'akcje_upominkowe',
         'analiza-konsultacji', 'odprawa',
         'widok-pracownicy-targety', 'widok-targety'
     ]);
@@ -17850,7 +17911,7 @@ function pokaz(id, b) {
     
     const analizaViews = [
         'an_view-dashboard', 'an_view-summary', 'an_view-monthly-report', 
-        'an_view-yearly', 'an_view-treatment-analysis', 'an_view-bi', 'an_view-costs',
+        'an_view-yearly', 'an_view-akcje-upominkowe', 'an_view-treatment-analysis', 'an_view-bi', 'an_view-costs',
         'an_view-zadania'
     ];
     analizaViews.forEach(viewId => {
@@ -17946,6 +18007,7 @@ if (id === 'kon_raportowanie' || id === 'kon_admin-panel' || id === 'kon_histori
     if (id === 'bi') an_loadBiData();
     if (id === 'costs') an_loadCostsView();
     if (id === 'yearly') an_initYearSelect();
+    if (id === 'akcje_upominkowe') an_upZaladuj();
     if (id === 'zadania') zd_init();
 // 🟢 NOWOŚĆ: Wybudzenie Analizy Konsultacji PRO
     if (id === 'analiza-konsultacji') {
@@ -18090,7 +18152,7 @@ function pokaz(id, b) {
     // recepcja musi widzieć stan kosmetyków przed sprzedażą.
     const __ANALIZA_RESTRICTED = new Set([
         'summary', 'monthly_report', 'dashboard',
-        'yearly', 'audyt', 'costs', 'treatment_analysis', 'bi', 'zadania',
+        'yearly', 'audyt', 'costs', 'treatment_analysis', 'bi', 'zadania', 'akcje_upominkowe',
         'analiza-konsultacji', 'odprawa',
         'widok-pracownicy-targety', 'widok-targety'
     ]);
@@ -18116,7 +18178,7 @@ function pokaz(id, b) {
 
     const analizaViews = [
         'an_view-dashboard', 'an_view-summary', 'an_view-monthly-report',
-        'an_view-yearly', 'an_view-audyt', 'an_view-treatment-analysis', 'an_view-bi', 'an_view-costs',
+        'an_view-yearly', 'an_view-akcje-upominkowe', 'an_view-audyt', 'an_view-treatment-analysis', 'an_view-bi', 'an_view-costs',
         'an_view-zadania'
     ];
     analizaViews.forEach(viewId => {
@@ -18224,6 +18286,7 @@ function pokaz(id, b) {
     if (id === 'bi') an_loadBiData();
     if (id === 'costs') an_loadCostsView();
     if (id === 'yearly') an_initYearSelect();
+    if (id === 'akcje_upominkowe') an_upZaladuj();
     if (id === 'audyt') an_audytInit();
     if (id === 'zadania') zd_init();
     if (id === 'analiza-konsultacji') {
@@ -27975,6 +28038,63 @@ if (inputNazwaCheck) {
            an_goTo — wywoływany przez pasek zakładek analitycznych
            Czyści active z nav-btn (sidebar), wywołuje pokaz() z danymi
         ───────────────────────────────────────────────────────────────── */
+        /* ── Analiza → Akcje upominkowe (7.12.2026): dane z up_analiza (rola sprawdzana na serwerze), czysta funkcja an_upHtml buduje widok ── */
+        let anUpDane = null;
+        function an_upEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+        function an_upKwota(n) { return (Number(n) || 0).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' zł'; }
+        function an_upProcent(a, b) { return b > 0 ? Math.round(a / b * 100) + '%' : '—'; }
+        function an_upDni(n) { return n === 1 ? 'dzień' : 'dni'; }
+        function an_upHtml(d) {
+            const akcje = d.akcje || [];
+            if (!akcje.length) return '<div class="card an-up-pusto">Jeszcze żadnej akcji upominkowej. Pierwszą zakłada manager w Klienci → Upominki.</div>';
+            const akt = akcje.find(a => a.id === d.aktywna_id);
+            let html = '';
+            if (akt) {
+                const p = akt.powroty || { obdarowanych: 0, wrocilo: 0, okno_trwa: 0, przychod: 0 };
+                const por = akt.porownanie || { bez_upominku: 0, z_zakupem_od_startu: 0 };
+                const zListy = akt.uprawnionych != null ? `${akt.z_listy} z ${akt.uprawnionych}` : String(akt.z_listy);
+                const pct = akt.uprawnionych ? Math.min(100, Math.round(akt.z_listy / akt.uprawnionych * 100)) : 0;
+                const tempo = (akt.wreczono / Math.max(1, akt.dni)).toFixed(1).replace('.', ',');
+                const osoby = Object.entries(akt.wg_osoby || {}).sort((a, b) => b[1] - a[1]);
+                const dziennie = akt.dziennie || [];
+                html += `<div class="card an-up-akcja">
+                  <div class="an-up-tytul"><span class="an-up-ikona">${an_upEsc(akt.ikona)}</span><div><div class="an-up-nazwa">${an_upEsc(akt.nazwa)}</div><div class="an-up-pod">trwa od ${an_upEsc(akt.od)} · ${akt.dni} ${an_upDni(akt.dni)}</div></div></div>
+                  <div class="an-up-kafle">
+                    <div class="an-up-kafel"><div class="an-up-k-tytul">Wręczono</div><div class="an-up-k-wart">${akt.wreczono}</div><div class="an-up-k-sub">${tempo} dziennie</div></div>
+                    <div class="an-up-kafel"><div class="an-up-k-tytul">Z listy</div><div class="an-up-k-wart">${zListy}</div><div class="an-up-pasek"><span style="width:${pct}%"></span></div></div>
+                    <div class="an-up-kafel"><div class="an-up-k-tytul">Poza listą</div><div class="an-up-k-wart">${akt.poza_lista}</div><div class="an-up-k-sub">bez aktywnego pakietu</div></div>
+                    <div class="an-up-kafel an-up-kafel-powrot"><div class="an-up-k-tytul">Wróciło w ${d.okno_dni} dni</div><div class="an-up-k-wart">${p.wrocilo} z ${p.obdarowanych}</div><div class="an-up-k-sub">${an_upKwota(p.przychod)} przychodu po wręczeniu${p.okno_trwa ? ` · u ${p.okno_trwa} okno trwa` : ''}</div></div>
+                  </div>
+                  <div class="an-up-dwie">
+                    <div><div class="an-up-sekcja">Kto wręczał</div>${osoby.length ? '<ul class="an-up-lista">' + osoby.map(([k, n]) => `<li><span>${an_upEsc(k)}</span><b>${n}</b></li>`).join('') + '</ul>' : '<div class="an-up-info">Jeszcze nikt nie wręczył.</div>'}</div>
+                    <div>
+                      <div class="an-up-sekcja">Dla porównania</div>
+                      <div class="an-up-info">Obdarowane, które wróciły w ${d.okno_dni} dni: <b>${an_upProcent(p.wrocilo, p.obdarowanych)}</b>. Osoby z listy bez upominku: <b>${por.bez_upominku || 0}</b>, z zakupem od startu akcji: <b>${por.z_zakupem_od_startu || 0}</b> (${an_upProcent(por.z_zakupem_od_startu || 0, por.bez_upominku || 0)}).</div>
+                      ${dziennie.length ? '<div class="an-up-sekcja" style="margin-top:14px;">Dzień po dniu</div><div class="an-up-dni">' + dziennie.map(x => `<span><b>${x.ile}</b>${an_upEsc(x.dzien)}</span>`).join('') + '</div>' : ''}
+                    </div>
+                  </div>
+                </div>`;
+            } else {
+                html += '<div class="card an-up-pusto">Nie trwa żadna akcja. Poniżej zakończone akcje z ich wynikami.</div>';
+            }
+            html += `<div class="card an-up-tabela-karta"><div class="an-up-sekcja">Wszystkie akcje</div><table class="an-up-tabela"><thead><tr><th>Akcja</th><th>Od – do</th><th>Dni</th><th>Wręczono</th><th>Z listy / poza</th><th>Wróciło w ${d.okno_dni} dni</th><th>Przychód po wręczeniu</th></tr></thead><tbody>`
+                + akcje.map(a => { const pw = a.powroty || { obdarowanych: 0, wrocilo: 0, okno_trwa: 0, przychod: 0 }; return `<tr${a.id === d.aktywna_id ? ' class="an-up-aktywna"' : ''}><td>${an_upEsc(a.ikona)} ${an_upEsc(a.nazwa)}${a.status === 'aktywna' ? '<span class="an-up-trwa">trwa</span>' : ''}</td><td>${an_upEsc(a.od)} – ${a.do_kiedy ? an_upEsc(a.do_kiedy) : 'dziś'}</td><td>${a.dni}</td><td><b>${a.wreczono}</b></td><td>${a.z_listy} / ${a.poza_lista}</td><td>${pw.wrocilo} z ${pw.obdarowanych}${pw.okno_trwa ? ` <span class="an-up-mala">(okno trwa: ${pw.okno_trwa})</span>` : ''}</td><td>${an_upKwota(pw.przychod)}</td></tr>`; }).join('')
+                + '</tbody></table></div>';
+            return html;
+        }
+        async function an_upZaladuj() {
+            const box = document.getElementById('an_up-tresc');
+            if (!box) return;
+            box.innerHTML = '<div class="an-up-info">Wczytuję…</div>';
+            try {
+                const r = await fetch(API_URL + '?action=up_analiza&user_log=' + encodeURIComponent(typeof currentUser !== 'undefined' ? currentUser : ''));
+                const d = await r.json();
+                if (!d || d.status !== 'success') { box.innerHTML = '<div class="an-up-info">' + an_upEsc((d && d.message) || 'Nie udało się wczytać analizy.') + '</div>'; return; }
+                anUpDane = d; window.anUpDane = d;
+                box.innerHTML = an_upHtml(d);
+            } catch (e) { box.innerHTML = '<div class="an-up-info">Błąd połączenia. Spróbuj ponownie.</div>'; }
+        }
+
         function an_goTo(viewId) {
             document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
             pokaz(viewId);

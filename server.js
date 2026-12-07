@@ -512,6 +512,7 @@ app.get('/api', (req, res) => {
         'birthday_summary': '/api/urodziny?action=birthday_summary&tenant_id=' + tenant_id + '&miesiac=' + encodeURIComponent(req.query.miesiac || '') + (req.query.rok ? '&rok=' + encodeURIComponent(req.query.rok) : ''),
         'up_stan': '/api/upominki?action=up_stan&tenant_id=' + tenant_id,
         'up_lista': '/api/upominki?action=up_lista&tenant_id=' + tenant_id + '&user_log=' + encodeURIComponent(req.query.user_log || ''),
+        'up_analiza': '/api/upominki?action=up_analiza&tenant_id=' + tenant_id + '&user_log=' + encodeURIComponent(req.query.user_log || ''),
         'sales_history': '/api/sprzedaz?action=sales_history&tenant_id=' + tenant_id,
         'full_sales_history': '/api/sprzedaz?action=full_sales_history&tenant_id=' + tenant_id,
         'sales_dictionary': '/api/sprzedaz?action=sales_dictionary&tenant_id=' + tenant_id,
