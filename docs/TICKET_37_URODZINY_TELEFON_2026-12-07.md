@@ -21,5 +21,14 @@ o dodanie opcji wyboru zaznaczenia »follow up«”. Bez załączników.
 Zrzuty: `proby-wyniki/urodziny-kontakty-test-2026-12-07-*/` — u03 (karta Marty, numer 601 200 301), u17 i u17b (tryb ciemny,
 Beata 601 200 313, follow up zapisany), u19 (arkusz na telefonie 390 px).
 
-**Nie zmieniono:** lista Urodzin (3 kolumny) — Gosia zaakceptowała, że numer jest dopiero w karcie osoby. Żadnych migracji w bazie
+## Uzupełnienie po uwadze właściciela (7.12, 13:30, zrzut z produkcji)
+
+„Numer telefonu powinien być obok nazwiska z tej listy, tak samo jak wyraźne chipsy Telefon tak, SMS nie.” Zrobione: w każdym
+wierszu listy pod nazwiskiem jest numer (różowy link `tel:`, 15 px; „brak numeru” gdy pusto) i dwa chipy zgód
+(`Telefon tak/nie/?`, `SMS tak/nie/?`) — te same kolory co w karcie klientki; „dwie osoby o tym nazwisku” zostaje jako dopisek.
+Dotychczasowe „bez zgody: telefon” (same wyjątki) usunięte. Kliknięcie numeru dzwoni i nie otwiera karty. Tryb ciemny #ffb3d1.
+Funkcje `bdTelefonLink`, `bdChipZgody`, `bdInfoWiersza`; test w `tests/urodziny-kontakty.test.js`; próba: sprawdzenie listy (Marta
+601 200 301 + „Telefon tak”, Dominika „Telefon nie”). Zrzuty `proby-wyniki/urodziny-kontakty-test-2026-12-07-12-33/` u01, u16, u18.
+
+**Nie zmieniono:** układ 3 kolumn listy (Data · Klientka · Ten rok). Żadnych migracji w bazie
 (status to tekst w `Urodziny_Kontakty.status`). Odpowiedź w tickecie pisze właściciel.
