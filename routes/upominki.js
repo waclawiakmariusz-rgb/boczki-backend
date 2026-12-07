@@ -14,7 +14,7 @@ const express = require('express');
 const { randomUUID } = require('crypto');
 
 const ROLE_ZARZADZANIA = new Set(['admin', 'megaadmin', 'manager']);
-const SQL_AKCJA = `SELECT id, nazwa, ikona, status, DATE_FORMAT(utworzono, '%d.%m.%Y') AS od, utworzyl FROM Akcje_Upominki WHERE tenant_id = ? AND status = 'aktywna' ORDER BY id DESC LIMIT 1`;
+const SQL_AKCJA = `SELECT id, nazwa, ikona, status, DATE_FORMAT(utworzono, '%d.%m.%Y') AS od, utworzyl, ukryj_wydatki FROM Akcje_Upominki WHERE tenant_id = ? AND status = 'aktywna' ORDER BY id DESC LIMIT 1`;
 // Aktywny pakiet = sprzedaż zabiegu/karnetu, której nie zakończono i której ważność jeszcze nie minęła (to samo źródło co zakładka Karnety).
 const WARUNEK_AKTYWNEGO = `COALESCE(status, '') != 'USUNIĘTY' AND karnet_zamkniety_w IS NULL AND data_waznosci IS NOT NULL AND data_waznosci >= CURDATE() AND COALESCE(id_klienta, '') != ''`;
 
@@ -32,7 +32,7 @@ module.exports = (db) => {
   const router = express.Router();
   const q = (sql, params = []) => new Promise((resolve, reject) => db.query(sql, params, (err, rows) => (err ? reject(err) : resolve(rows))));
   const log = (tenant_id, akcja, kto, opis) => q(`INSERT INTO Logi (id, tenant_id, data_zdarzenia, pracownik, akcja, modul, opis) VALUES (?, ?, NOW(), ?, ?, 'SYSTEM', ?)`, [randomUUID(), tenant_id, kto || 'System', akcja, String(opis || '').slice(0, 500)]).catch(() => {});
-  const akcjaAktywna = async (tenant_id) => { const rows = await q(SQL_AKCJA, [tenant_id]); return rows && rows[0] ? rows[0] : null; };
+  const akcjaAktywna = async (tenant_id) => { const rows = await q(SQL_AKCJA, [tenant_id]); if (!rows || !rows[0]) return null; const a = rows[0]; a.ukryj_wydatki = !!Number(a.ukryj_wydatki || 0); return a; };
   const rolaOsoby = async (tenant_id, kto) => { const rows = await q(`SELECT rola FROM Użytkownicy WHERE tenant_id = ? AND TRIM(imie_login) = TRIM(?) LIMIT 1`, [tenant_id, kto]); return rows && rows[0] ? String(rows[0].rola || '').toLowerCase().trim() : ''; };
   const wpisDlaPanelu = (w) => ({ id: w.id, id_klienta: String(w.id_klienta), kiedy: w.kiedy_fmt || w.kiedy, kto: w.kto || '', notatka: w.notatka || '', poza_lista: !!Number(w.poza_lista || 0) });
 
@@ -57,6 +57,11 @@ module.exports = (db) => {
     } else if (action === 'up_lista') {
       (async () => {
         const akcja = await akcjaAktywna(tenant_id);
+        // „Ukryj kwoty”: manager/admin widzi wydatki zawsze; recepcja nie dostaje ich wcale, gdy akcja ma ukryj_wydatki (zwykłe zakrycie,
+        // serwer decyduje po roli z Użytkownicy — nie tylko ekran).
+        const kto = tekst(req.query.user_log, 100);
+        const zarzadza = kto ? ROLE_ZARZADZANIA.has(await rolaOsoby(tenant_id, kto)) : false;
+        const pokazWydatki = !(akcja && akcja.ukryj_wydatki) || zarzadza;
         const pakiety = await q(`SELECT id_klienta, klient, zabieg, szczegoly, DATE_FORMAT(data_waznosci, '%d.%m.%Y') AS do_kiedy FROM Sprzedaz WHERE tenant_id = ? AND ${WARUNEK_AKTYWNEGO} ORDER BY data_waznosci ASC`, [tenant_id]);
         const klienci = await q(`SELECT id_klienta, imie_nazwisko, telefon FROM Klienci WHERE tenant_id = ? AND (status = 'AKTYWNY' OR status IS NULL)`, [tenant_id]);
         const wydatki = await q(`SELECT id_klienta, SUM(kwota) AS suma FROM Sprzedaz WHERE tenant_id = ? AND COALESCE(status, '') != 'USUNIĘTY' AND data_sprzedazy >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH) AND COALESCE(id_klienta, '') != '' GROUP BY id_klienta`, [tenant_id]);
@@ -73,10 +78,11 @@ module.exports = (db) => {
           if (!grupy.has(id)) grupy.set(id, { id_klienta: id, nazwa: karty.get(id).imie_nazwisko || p.klient || '', telefon: karty.get(id).telefon || '', pakiety: [], wydatki: sumy.get(id) || 0, wreczono: wreczoneMapa.get(id) || null });
           grupy.get(id).pakiety.push({ zabieg: p.zabieg || '', szczegoly: p.szczegoly || '', do_kiedy: p.do_kiedy });
         });
-        const uprawnieni = Array.from(grupy.values()).sort((a, b) => (b.wydatki - a.wydatki) || a.nazwa.localeCompare(b.nazwa, 'pl'));
+        const uprawnieni = Array.from(grupy.values()).sort((a, b) => (b.wydatki - a.wydatki) || a.nazwa.localeCompare(b.nazwa, 'pl'))
+          .map((u) => (pokazWydatki ? u : { ...u, wydatki: null }));
         const wreczeni = (wreczenia || []).map((w) => ({ ...wpisDlaPanelu(w), nazwa: karty.has(String(w.id_klienta)) ? karty.get(String(w.id_klienta)).imie_nazwisko : '(karta ID ' + w.id_klienta + ')' }));
         const licznik = { wreczono: wreczeni.length, uprawnionych: uprawnieni.length, uprawnionych_z_upominkiem: uprawnieni.filter((u) => u.wreczono).length };
-        return res.json({ status: 'success', akcja, uprawnieni, wreczeni, archiwum: (archiwum || []).map((a) => ({ ...a, wreczono: Number(a.wreczono) || 0 })), licznik });
+        return res.json({ status: 'success', akcja, uprawnieni, wreczeni, archiwum: (archiwum || []).map((a) => ({ ...a, wreczono: Number(a.wreczono) || 0 })), licznik, pokaz_wydatki: pokazWydatki, zarzadza });
       })().catch((err) => res.json({ status: 'error', message: err.message }));
 
     } else {
@@ -154,6 +160,19 @@ module.exports = (db) => {
         const wynik = await q(`INSERT INTO Akcje_Upominki (tenant_id, nazwa, ikona, status, utworzono, utworzyl) VALUES (?, ?, ?, 'aktywna', ?, ?)`, [tenant_id, nazwa, ikona, teraz.data, kto]);
         await log(tenant_id, 'AKCJA UPOMINKOWA', kto, `Użytkownik ${kto} rozpoczął akcję upominkową ${ikona} ${nazwa} ${teraz.dzien} o ${teraz.godzina}. Każda klientka może dostać upominek tylko raz.`);
         return res.json({ status: 'success', message: `Rozpoczęto akcję: ${ikona} ${nazwa}`, akcja: { id: wynik && wynik.insertId, nazwa, ikona, status: 'aktywna', od: teraz.dzien, utworzyl: kto } });
+      })().catch((err) => res.json({ status: 'error', message: err.message }));
+
+    } else if (action === 'up_ukryj_wydatki') {
+      (async () => {
+        const ukryj = String(d.ukryj) === '1' || d.ukryj === true;
+        const rola = await rolaOsoby(tenant_id, kto);
+        if (!ROLE_ZARZADZANIA.has(rola)) return res.json({ status: 'error', message: 'Kwoty może ukryć lub pokazać manager lub administrator.' });
+        const akcja = await akcjaAktywna(tenant_id);
+        if (!akcja) return res.json({ status: 'error', message: 'Brak trwającej akcji upominkowej.' });
+        await q(`UPDATE Akcje_Upominki SET ukryj_wydatki = ? WHERE tenant_id = ? AND id = ?`, [ukryj ? 1 : 0, tenant_id, akcja.id]);
+        const teraz = terazSalonu();
+        await log(tenant_id, 'AKCJA UPOMINKOWA', kto, `Użytkownik ${kto} ${ukryj ? 'ukrył' : 'pokazał'} kwoty wydatków klientek w akcji upominkowej ${akcja.ikona} ${akcja.nazwa} ${teraz.dzien} o ${teraz.godzina}${ukryj ? ' (recepcja nie widzi kolumny „Wydatki 12 mies.”)' : ''}.`);
+        return res.json({ status: 'success', message: ukryj ? 'Kwoty ukryte przed recepcją.' : 'Kwoty znów widoczne.', ukryj_wydatki: ukryj });
       })().catch((err) => res.json({ status: 'error', message: err.message }));
 
     } else if (action === 'up_akcja_zakoncz') {

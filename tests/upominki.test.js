@@ -223,6 +223,62 @@ describe('POST up_akcja_nowa / up_akcja_zakoncz — cykl akcji', () => {
     });
 });
 
+describe('„Ukryj kwoty” — manager chowa kolumnę Wydatki 12 mies. przed recepcją (7.12.2026)', () => {
+    const AKCJA_UKRYTA = { ...AKCJA, ukryj_wydatki: 1 };
+    const lista = async (db, userLog) => (await request(buildApp(db)).get('/api/upominki?action=up_lista&tenant_id=' + T + (userLog ? '&user_log=' + userLog : ''))).body;
+
+    test('up_lista bez user_log przy ukrytych kwotach: wydatki null, pokaz_wydatki false; bez zapytania o rolę', async () => {
+        const db = mockDb({ rows: [AKCJA_UKRYTA] }, { rows: PAKIETY }, { rows: KLIENCI }, { rows: WYDATKI }, { rows: WRECZENIA }, { rows: ARCHIWUM });
+        const body = await lista(db);
+        expect(body.pokaz_wydatki).toBe(false);
+        expect(body.zarzadza).toBe(false);
+        expect(body.akcja.ukryj_wydatki).toBe(true);
+        expect(body.uprawnieni.map((u) => u.wydatki)).toEqual([null, null]);
+        expect(body.uprawnieni.map((u) => u.id_klienta)).toEqual(['1009', '1001']);   // kolejność po wydatkach zostaje
+        expect(sqlCalls(db).some((s) => /FROM Użytkownicy/.test(s))).toBe(false);
+    });
+
+    test('up_lista z user_log: recepcja nie dostaje kwot, manager dostaje (rola z Użytkownicy jako drugie zapytanie)', async () => {
+        const dbR = mockDb({ rows: [AKCJA_UKRYTA] }, { rows: [{ rola: 'Recepcja' }] }, { rows: PAKIETY }, { rows: KLIENCI }, { rows: WYDATKI }, { rows: WRECZENIA }, { rows: ARCHIWUM });
+        const r = await lista(dbR, 'Marta');
+        expect(sqlCalls(dbR)[1]).toMatch(/SELECT rola FROM Użytkownicy/);
+        expect(r.pokaz_wydatki).toBe(false);
+        expect(r.uprawnieni[0].wydatki).toBeNull();
+        const dbM = mockDb({ rows: [AKCJA_UKRYTA] }, { rows: [{ rola: 'manager' }] }, { rows: PAKIETY }, { rows: KLIENCI }, { rows: WYDATKI }, { rows: WRECZENIA }, { rows: ARCHIWUM });
+        const m = await lista(dbM, 'Ola');
+        expect(m.pokaz_wydatki).toBe(true);
+        expect(m.zarzadza).toBe(true);
+        expect(m.uprawnieni[0].wydatki).toBe(4800);
+    });
+
+    test('bez ukrycia kwoty widoczne dla wszystkich; up_stan zwraca ukryj_wydatki jako boolean', async () => {
+        const db = mockDb({ rows: [{ ...AKCJA, ukryj_wydatki: 0 }] }, { rows: [{ rola: 'recepcja' }] }, { rows: PAKIETY }, { rows: KLIENCI }, { rows: WYDATKI }, { rows: WRECZENIA }, { rows: ARCHIWUM });
+        const body = await lista(db, 'Marta');
+        expect(body.pokaz_wydatki).toBe(true);
+        expect(body.uprawnieni[0].wydatki).toBe(4800);
+        const dbS = mockDb({ rows: [AKCJA_UKRYTA] }, { rows: [] }, { rows: [] });
+        const stan = (await request(buildApp(dbS)).get('/api/upominki?action=up_stan&tenant_id=' + T)).body;
+        expect(stan.akcja.ukryj_wydatki).toBe(true);
+    });
+
+    test('up_ukryj_wydatki: recepcja odbita; manager → UPDATE aktywnej akcji + pełne zdanie w Dzienniku; pokazanie z powrotem', async () => {
+        const post = async (db, body) => (await request(buildApp(db)).post('/api/upominki').send({ action: 'up_ukryj_wydatki', tenant_id: T, pracownik: 'Ola', ...body })).body;
+        expect((await post(mockDb({ rows: [{ rola: 'recepcja' }] }), { ukryj: 1 })).message).toBe('Kwoty może ukryć lub pokazać manager lub administrator.');
+        const db = mockDb({ rows: [{ rola: 'manager' }] }, { rows: [AKCJA] }, { rows: { affectedRows: 1 } }, { rows: { affectedRows: 1 } });
+        const body = await post(db, { ukryj: 1 });
+        expect(body).toEqual({ status: 'success', message: 'Kwoty ukryte przed recepcją.', ukryj_wydatki: true });
+        const upd = znajdz(db, /UPDATE Akcje_Upominki SET ukryj_wydatki = \? WHERE tenant_id = \? AND id = \?/);
+        expect(upd[1]).toEqual([1, T, 7]);
+        expect(znajdz(db, /INSERT INTO Logi/)[1][4]).toMatch(/^Użytkownik Ola ukrył kwoty wydatków klientek w akcji upominkowej 🍪 Świąteczne ciasteczko 2026 .* \(recepcja nie widzi kolumny „Wydatki 12 mies\.”\)\.$/);
+        const db2 = mockDb({ rows: [{ rola: 'admin' }] }, { rows: [AKCJA_UKRYTA] }, { rows: { affectedRows: 1 } }, { rows: { affectedRows: 1 } });
+        const body2 = await post(db2, { ukryj: 0 });
+        expect(body2.ukryj_wydatki).toBe(false);
+        expect(znajdz(db2, /UPDATE Akcje_Upominki/)[1][0]).toBe(0);
+        expect(znajdz(db2, /INSERT INTO Logi/)[1][4]).toMatch(/pokazał kwoty wydatków/);
+        expect((await post(mockDb({ rows: [{ rola: 'manager' }] }, { rows: [] }), { ukryj: 1 })).message).toBe('Brak trwającej akcji upominkowej.');
+    });
+});
+
 describe('Wpięcie: server.js, panel, pomoc', () => {
     const KORZEN = path.join(__dirname, '..');
     const INDEX = fs.readFileSync(path.join(KORZEN, 'public', 'index.html'), 'utf8');
@@ -234,8 +290,10 @@ describe('Wpięcie: server.js, panel, pomoc', () => {
         expect(SERVER).toContain("const upominkiRoutes   = require('./routes/upominki')(db);");
         expect(SERVER).toContain("app.use('/api', upominkiRoutes);");
         expect(SERVER).toContain("'up_stan': '/api/upominki?action=up_stan&tenant_id=' + tenant_id,");
-        expect(SERVER).toContain("'up_lista': '/api/upominki?action=up_lista&tenant_id=' + tenant_id,");
-        expect(SERVER).toContain("const upominkiActions = ['up_wrecz', 'up_cofnij', 'up_akcja_nowa', 'up_akcja_zakoncz'];");
+        expect(SERVER).toContain("const upominkiActions = ['up_wrecz', 'up_cofnij', 'up_akcja_nowa', 'up_akcja_zakoncz', 'up_ukryj_wydatki'];");
+        expect(SERVER).toContain("'up_lista': '/api/upominki?action=up_lista&tenant_id=' + tenant_id + '&user_log=' + encodeURIComponent(req.query.user_log || ''),");
+        expect(SERVER).toContain('ALTER TABLE Akcje_Upominki ADD COLUMN IF NOT EXISTS ukryj_wydatki TINYINT(1) NOT NULL DEFAULT 0');
+        expect(SERVER).toContain('ukryj_wydatki TINYINT(1) NOT NULL DEFAULT 0,');
         expect(SERVER).toMatch(/upominkiActions\.includes\(action\)\) \{\s*req\.url = '\/upominki';\s*return upominkiRoutes\(req, res, \(\) => \{\}\);/);
         expect(SERVER).toContain('CREATE TABLE IF NOT EXISTS Akcje_Upominki');
         expect(SERVER).toContain('CREATE TABLE IF NOT EXISTS Upominki_Wreczone');
@@ -254,6 +312,13 @@ describe('Wpięcie: server.js, panel, pomoc', () => {
         expect(INDEX).toContain('data-pomoc="klienci.upominki"');
         expect(INDEX).toContain('id="up-nowa-nazwa"');
         expect(INDEX).toContain('onclick="upZakonczAkcje()"');
+        // „Ukryj kwoty” (7.12.2026): przycisk managera, nagłówek kolumny z dopiskiem, kolumna renderowana tylko gdy serwer daje kwoty
+        expect(INDEX).toContain('id="up-btn-kwoty" onclick="upPrzelaczKwoty()"');
+        expect(INDEX).toContain('function upPrzelaczKwoty(');
+        expect(INDEX).toContain("fetch(API_URL + '?action=up_lista&user_log=' + encodeURIComponent(");
+        expect(INDEX).toContain("const kwoty = d.pokaz_wydatki !== false;");
+        expect(INDEX).toContain("(kwoty ? '<td class=\"up-kwota\">' + upKwota(u.wydatki) + '</td>' : '')");
+        expect(INDEX).toContain('ukryte przed recepcją');
     });
 
     test('panel: blok JS upominków kompiluje się; telefon = wiersz w siatce 1fr auto, pola 16 px', () => {

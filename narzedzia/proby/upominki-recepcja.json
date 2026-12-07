@@ -1,0 +1,30 @@
+{
+  "nazwa": "upominki-recepcja",
+  "modul": "Upominki — widok recepcji przy ukrytych kwotach",
+  "opis": "Marta (recepcja, demo-test) otwiera Upominki w akcji, w której manager ukrył kwoty: kolumny „Wydatki 12 mies.” nie ma, przyciski managera (Ukryj kwoty / Zakończ akcję) są schowane, kolejność listy zostaje. Zasiew zakłada akcję z ukryj_wydatki = 1. Zapis NA BAZIE IZOLOWANEJ.",
+  "sekcja": "upominki",
+  "korzen": "body",
+  "czekajPoSekcji": 3000,
+  "pracownik": "Marta",
+  "pin": "3333",
+  "rola": "recepcja",
+  "confirmOdpowiedz": true,
+  "przygotuj": { "skrypt": "narzedzia/proby/skrypty/upominki-zasiew.js", "args": ["--akcja-ukryta"] },
+  "posprzataj": "narzedzia/proby/skrypty/upominki-sprzatanie.js",
+  "kroki": [
+    { "viewport": [1440, 900] },
+    { "sprawdz": "upDane && upDane.akcja && upDane.akcja.ukryj_wydatki === true && upDane.pokaz_wydatki === false && upDane.zarzadza === false", "opis": "serwer: akcja ma ukryte kwoty, osoba pytająca (Marta) nie zarządza → pokaz_wydatki = false" },
+    { "sprawdz": "upDane.uprawnieni.every(u => u.wydatki === null) && upDane.uprawnieni.length >= 3 && upDane.uprawnieni.some(u => u.id_klienta === '1009')", "opis": "recepcja nie dostaje kwot (null), lista i kolejność zostają" },
+    { "sprawdz": "document.getElementById('up-th-kwoty').style.display === 'none' && document.querySelectorAll('#up-lista tr:first-child td').length === 3 && document.getElementById('up-akcje-mgr').style.display === 'none' && document.querySelectorAll('#up-lista .up-wrecz').length >= 3", "opis": "ekran: bez kolumny Wydatki, bez przycisków managera, przyciski „Wręcz” są" },
+    { "zrzut": "r01-recepcja-bez-kwot" },
+    { "pomiar": true },
+    { "js": "(function(){ document.querySelector('#up-lista tr:first-child .up-wrecz').click(); return 'recepcja wręcza'; })()", "opis": "recepcja wręcza pierwszej z listy" },
+    { "czekaj": 2500 },
+    { "sprawdz": "upDane.wreczeni.length === 1 && upDane.wreczeni[0].kto === 'Marta' && document.querySelectorAll('#up-wreczeni .up-cofnij').length === 0", "opis": "wręczenie zapisane jako Marta; „Cofnij” niewidoczne dla recepcji" },
+    { "zrzut": "r02-recepcja-po-wreczeniu" },
+    { "viewport": [390, 844] },
+    { "czekaj": 800 },
+    { "zrzut": "r03-telefon-recepcja" },
+    { "pomiar": true }
+  ]
+}

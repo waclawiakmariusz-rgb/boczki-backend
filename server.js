@@ -511,7 +511,7 @@ app.get('/api', (req, res) => {
         'birthday_contacts': '/api/urodziny?action=birthday_contacts&tenant_id=' + tenant_id + '&miesiac=' + encodeURIComponent(req.query.miesiac || '') + '&id=' + encodeURIComponent(req.query.id || ''),
         'birthday_summary': '/api/urodziny?action=birthday_summary&tenant_id=' + tenant_id + '&miesiac=' + encodeURIComponent(req.query.miesiac || '') + (req.query.rok ? '&rok=' + encodeURIComponent(req.query.rok) : ''),
         'up_stan': '/api/upominki?action=up_stan&tenant_id=' + tenant_id,
-        'up_lista': '/api/upominki?action=up_lista&tenant_id=' + tenant_id,
+        'up_lista': '/api/upominki?action=up_lista&tenant_id=' + tenant_id + '&user_log=' + encodeURIComponent(req.query.user_log || ''),
         'sales_history': '/api/sprzedaz?action=sales_history&tenant_id=' + tenant_id,
         'full_sales_history': '/api/sprzedaz?action=full_sales_history&tenant_id=' + tenant_id,
         'sales_dictionary': '/api/sprzedaz?action=sales_dictionary&tenant_id=' + tenant_id,
@@ -655,7 +655,7 @@ app.post('/api', async (req, res) => {
     const klienciActions = ['add_client', 'add_client_fast_sales', 'edit_client_data', 'save_client_memo', 'manage_deposit', 'merge_deposits', 'add_suggestion_rule', 'delete_suggestion_rule', 'soft_delete_client', 'anonymize_client', 'mark_deceased', 'set_warning', 'clear_warning', 'restore_client', 'mark_retail_proposed', 'unmark_retail_proposed', 'ds_pomin', 'ds_przywroc', 'ds_przypisz_zadatek', 'set_odwolanie_ulga', 'clear_odwolanie_ulga', 'klienci_migruj_maile'];
     const rodoActions = ['save_rodo', 'update_consents'];
     const urodzinyActions = ['add_birthday', 'edit_birthday', 'update_birthday_status', 'update_birthday_comment', 'update_birthday_field', 'add_birthday_contact', 'delete_birthday_contact'];
-    const upominkiActions = ['up_wrecz', 'up_cofnij', 'up_akcja_nowa', 'up_akcja_zakoncz'];
+    const upominkiActions = ['up_wrecz', 'up_cofnij', 'up_akcja_nowa', 'up_akcja_zakoncz', 'up_ukryj_wydatki'];
     const retencjaActions = ['save_retention'];
     const analitykaActions = ['get_months', 'an_get_months', 'get_daily_summary', 'an_get_daily_summary', 'get_monthly_details', 'an_get_monthly_details', 'save_monthly_cost', 'an_save_monthly_cost', 'get_costs_list', 'an_get_costs_list', 'get_stats', 'an_get_stats', 'get_yearly_summary', 'an_get_yearly_summary', 'get_treatment_analysis', 'an_get_treatment_analysis', 'get_bi_data', 'an_get_bi_data', 'get_full_audit', 'an_get_full_audit'];
     const konsultacjeActions = ['kon_save_result', 'kon_update_result', 'kon_set_status', 'kon_add_consultant', 'kon_delete_consultant', 'kon_save_settings', 'kon_save_campaign', 'kon_toggle_campaign', 'akon_get_months', 'akon_get_stats', 'akon_get_daily_summary', 'akon_get_monthly_details', 'akon_get_monthly_list', 'akon_get_ad_report', 'odp_getReportData'];
@@ -876,9 +876,12 @@ db.query(`
         utworzyl   VARCHAR(100) NULL,
         zakonczono DATETIME     NULL,
         zakonczyl  VARCHAR(100) NULL,
+        ukryj_wydatki TINYINT(1) NOT NULL DEFAULT 0,
         INDEX idx_akup_tenant (tenant_id, status)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 `, (err) => { if (err) console.error('[migration] Akcje_Upominki:', err.message); else console.log('[migration] Akcje_Upominki OK'); });
+// 7.12.2026: manager może ukryć kolumnę „Wydatki 12 mies.” przed recepcją (ustawienie akcji).
+db.query(`ALTER TABLE Akcje_Upominki ADD COLUMN IF NOT EXISTS ukryj_wydatki TINYINT(1) NOT NULL DEFAULT 0`, (err) => { if (err) console.error('[migration] Akcje_Upominki.ukryj_wydatki:', err.message); });
 db.query(`
     CREATE TABLE IF NOT EXISTS Upominki_Wreczone (
         id         VARCHAR(36)  NOT NULL PRIMARY KEY,

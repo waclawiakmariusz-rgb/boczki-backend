@@ -11,6 +11,7 @@
 
   Środowiska:
     test (domyślne)  http://localhost:3999, salon demo-test, izolowana MariaDB 3307. Zapisy wolno.
+    dev              https://dev.estelio.com.pl, salon demo. UWAGA: ta sama baza co produkcja → domyślnie TYLKO ODCZYT.
     prod             https://estelio.com.pl, salon demo. WYMAGA --produkcja-tak. Domyślnie TYLKO ODCZYT:
                      każdy POST z akcją spoza listy odczytów jest przechwytywany i NIE dociera do serwera.
                      --zapis-tak zdejmuje tę blokadę (użyj wyłącznie na wyraźne polecenie właściciela).
@@ -39,6 +40,7 @@
         { "czekaj": 200 }, { "zrzut": "w-trakcie-zapisu" }, { "czekaj": 1200 },
         { "js": "document.querySelector('#rabaty-licznik').textContent", "opis": "licznik" },
         { "sprawdz": "window.__proba.posty.length === 1", "opis": "jeden POST przy dwukliku" },
+        { "plik": "#dok-file-input", "sciezki": ["C:/.../strona1.jpg"] },   // pliki do <input type=file> (headless nie ma okna wyboru)
         { "ciemny": true }, { "zrzut": "ciemny" }, { "ciemny": false },
         { "viewport": [390, 844] }, { "zrzut": "telefon" },
         { "pomiar": true }
@@ -64,13 +66,20 @@ const SEKRETY = 'C:/Users/aaell/estelio-srodowisko-testowe';
 const SRODOWISKA = {
   test: { baza: 'http://localhost:3999', login: 'demo-test', plikHasla: SEKRETY + '/haslo-salonu-demo-test.txt', pracownik: 'Ola', pin: '1111', rola: 'manager', zapisWolno: true },
   prod: { baza: 'https://estelio.com.pl', login: null, plikHasla: SEKRETY + '/haslo-salonu-demo-prod.txt', pracownik: null, pin: null, rola: 'manager', zapisWolno: false },
+  // dev stoi na TEJ SAMEJ bazie co produkcja, więc traktujemy go tak samo: domyślnie tylko odczyt.
+  // Te same dane logowania co na produkcji (ten sam salon demo w tej samej bazie).
+  dev: { baza: 'https://dev.estelio.com.pl', login: null, plikHasla: SEKRETY + '/haslo-salonu-demo-prod.txt', pracownik: null, pin: null, rola: 'manager', zapisWolno: false },
 };
 const ENV = SRODOWISKA[SRODOWISKO];
 if (!ENV) { console.error('Nieznane środowisko: ' + SRODOWISKO); process.exit(2); }
 if (SRODOWISKO === 'prod' && !flaga('produkcja-tak')) { console.error('Produkcja wymaga jawnego --produkcja-tak (i --zapis-tak, jeśli próba ma coś zapisać).'); process.exit(2); }
 const ZAPIS_WOLNO = ENV.zapisWolno || flaga('zapis-tak');
 // Na produkcji bez --zapis-tak przepuszczamy tylko akcje odczytowe; wszystko inne dostaje odpowiedź-atrapę.
-const ODCZYTY_PROD = /^(login|verify_pin|get_|an_get_|akon_get_|rap_get|tk_list|tk_get|tk_licznik|pref_slownik$|pref_klientki$|pref_wielu$|loj_stan|get_pin_users|get_admin_users|get_targets|odp_getReportData|booksy_preview)/;
+// Terminarz wymieniony Z NAZWY, bo przedrostek `trm_` obejmuje też akcje zapisujące
+// (trm_zapisz, trm_obecnosc, trm_sprawy_przeczytane, trm_hold_link, trm_rozlicz_start…).
+// Poniżej są WYŁĄCZNIE akcje czytające; trm_sprawdz tylko sprawdza dostępność i nic nie zapisuje.
+const ODCZYTY_TERMINARZ = 'trm_init|trm_dzien|trm_zakres|trm_rezerwacja|trm_szukaj|trm_szukaj_klienta|trm_szukaj_wizyt|trm_sprawdz|trm_historia_klientki|trm_historia_pracownika|trm_historia_zabiegu|trm_pierwsza_wizyta|trm_zmiany_grafiku|trm_zmiany_dnia|trm_sprawy_lista|trm_sprawy_licznik|trm_sprawa_szczegoly|trm_oferty_lista|trm_ewidencja_stan|trm_zakupy_klientki|trm_zakupy_podglad|trm_zakup_bilans|trm_blokada_szczegoly|trm_maile_ustawienia|trm_maile_dziennik|trm_klient_po_telefonie';
+const ODCZYTY_PROD = new RegExp('^(login|verify_pin|get_|an_get_|akon_get_|rap_get|tk_list|tk_get|tk_licznik|pref_slownik$|pref_klientki$|pref_wielu$|loj_stan|get_pin_users|get_admin_users|get_targets|odp_getReportData|booksy_preview|' + ODCZYTY_TERMINARZ + ')');
 
 // ─── galeria HTML z wyniku (zrzuty z podpisem kroku + tabela) ──────────────
 function galeriaHtml(r) {
@@ -137,7 +146,8 @@ const sprzatnij = () => { try { fs.rmSync(PROFIL, { recursive: true, force: true
 function sekrety() {
   if (!fs.existsSync(ENV.plikHasla)) throw new Error('Brak pliku z hasłem: ' + ENV.plikHasla);
   const linie = fs.readFileSync(ENV.plikHasla, 'utf8').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-  if (SRODOWISKO === 'test') return { login: ENV.login, haslo: linie[0], pracownik: ENV.pracownik, pin: ENV.pin };
+  // Scenariusz może wskazać inną osobę z dema (np. praktykantkę) — tylko w środowisku testowym, hasło salonu nadal z pliku.
+  if (SRODOWISKO === 'test') return { login: ENV.login, haslo: linie[0], pracownik: scenariusz.pracownik || ENV.pracownik, pin: scenariusz.pin || ENV.pin };
   // prod: login / hasło / pracownik / PIN — każde w osobnej linii
   if (linie.length < 4) throw new Error('Plik ' + ENV.plikHasla + ' ma mieć 4 linie: login salonu, hasło, imię pracownika, PIN.');
   return { login: linie[0], haslo: linie[1], pracownik: linie[2], pin: linie[3] };
@@ -176,7 +186,14 @@ const getJson = u => new Promise((res, rej) => (u.startsWith('https') ? https : 
 
   await send('Page.enable'); await send('Runtime.enable');
   await send('Page.navigate', { url: ENV.baza + (scenariusz.strona || '/index.html') }); await sleep(2000);
-  if (!BEZ_LOGOWANIA) await ev(`localStorage.setItem('boczki_tenant_id', ${q(S.login)}); localStorage.setItem('boczki_session_token', ${q(v.session_token)}); localStorage.setItem('boczki_user', ${q(S.login)}); localStorage.setItem('boczki_pracownik_imie', ${q(S.pracownik)}); localStorage.setItem('boczki_pracownik_rola', ${q(ENV.rola)}); localStorage.setItem('boczki_features', ${q(JSON.stringify(Array.isArray(v.features) ? v.features : ['terminarz','rap_module','konsultacje']))});`);
+  if (!BEZ_LOGOWANIA) await ev(`localStorage.setItem('boczki_tenant_id', ${q(S.login)}); localStorage.setItem('boczki_session_token', ${q(v.session_token)}); localStorage.setItem('boczki_user', ${q(S.login)}); localStorage.setItem('boczki_pracownik_imie', ${q(S.pracownik)}); localStorage.setItem('boczki_pracownik_rola', ${q(SRODOWISKO === 'test' && scenariusz.rola ? scenariusz.rola : ENV.rola)}); localStorage.setItem('boczki_features', ${q(JSON.stringify(Array.isArray(v.features) ? v.features : ['terminarz','rap_module','konsultacje']))});`);
+  if (scenariusz.dataSymulowana) {
+    // Zegar strony przesunięty na wskazaną chwilę (np. "2026-11-16T08:52:00") — grupy „Na dziś”, etykiety terminów i podpowiedzi
+    // dat w formularzach liczą się od niej. Serwer i baza zostają przy prawdziwym zegarze (znaczniki czasu zapisów są prawdziwe).
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: `(function(){ var R = Date, start = new R(${q(scenariusz.dataSymulowana)}).getTime(), real0 = R.now();
+      function F() { if (!(this instanceof F)) return new R(F.now()).toString(); var a = arguments; if (!a.length) return new R(F.now()); if (a.length === 1) return new R(a[0]); return new (Function.prototype.bind.apply(R, [null].concat(Array.prototype.slice.call(a))))(); }
+      F.now = function () { return start + (R.now() - real0); }; F.parse = R.parse; F.UTC = R.UTC; F.prototype = R.prototype; window.Date = F; window.__dataSymulowana = ${q(scenariusz.dataSymulowana)}; })();` });
+  }
   await send('Page.reload', { ignoreCache: true }); await sleep(scenariusz.czekajPoStarcie || (BEZ_LOGOWANIA ? 1500 : 8000));
 
   // Podsłuch w stronie: alerty, confirm-y, POST-y. Przechwycone akcje dostają atrapę i NIE idą do serwera.
@@ -185,6 +202,7 @@ const getJson = u => new Promise((res, rej) => (u.startsWith('https') ? https : 
     window.__proba = { alerty: [], confirmy: [], posty: [], zablokowane: [] };
     window.alert = m => window.__proba.alerty.push(String(m));
     window.confirm = m => { window.__proba.confirmy.push(String(m)); return ${scenariusz.confirmOdpowiedz === false ? 'false' : 'true'}; };
+    window.__proba.prompty = []; window.prompt = m => { window.__proba.prompty.push(String(m)); return ${scenariusz.promptOdpowiedz === undefined ? 'null' : q(String(scenariusz.promptOdpowiedz))}; };
     const przechwyc = ${q(przechwyc)}, zapisWolno = ${ZAPIS_WOLNO}, odczyty = ${ODCZYTY_PROD.toString()}, opoz = ${Number(scenariusz.opoznienieAtrapy || 0)};
     const atrapa = (b, pow) => new Promise(res => setTimeout(() => res(new Response(JSON.stringify({ status: 'success', message: '(atrapa: ' + pow + ')' }), { status: 200, headers: { 'Content-Type': 'application/json' } })), opoz));
     const f = window.fetch;
@@ -217,7 +235,13 @@ const getJson = u => new Promise((res, rej) => (u.startsWith('https') ? https : 
       else if (k.wybierz) { await ev(`(function(){ const e=document.querySelector(${q(k.wybierz)}); if(!e) throw new Error('brak elementu ' + ${q(k.wybierz)}); const w=${q(String(k.wartosc ?? ''))}; e.value=w; if(e.value!==w && /^\\d+$/.test(w)) e.selectedIndex=Number(w); })()`); await ev(zdarzenia(k.wybierz)); }
       else if (k.kliknij) { await ev(`(function(){ const e=document.querySelector(${q(k.kliknij)}); if(!e) throw new Error('brak elementu ' + ${q(k.kliknij)}); e.click(); ${k.dwuklik ? 'e.click();' : ''} })()`); }
       else if (k.klawisz) { for (const typ of ['rawKeyDown', 'char', 'keyUp']) await send('Input.dispatchKeyEvent', { type: typ, key: k.klawisz, code: k.klawisz, text: k.klawisz === 'Enter' ? String.fromCharCode(13) : undefined, windowsVirtualKeyCode: k.klawisz === 'Escape' ? 27 : k.klawisz === 'Enter' ? 13 : 0 }); }
+      // plik: wybór plików w <input type=file> (okno systemowe nie istnieje w headless) — CDP DOM.setFileInputFiles + zdarzenie change
+      else if (k.plik) { const doc = await send('DOM.getDocument', { depth: 1 }); const n = await send('DOM.querySelector', { nodeId: doc.result.root.nodeId, selector: k.plik }); if (!n.result || !n.result.nodeId) throw new Error('brak elementu ' + k.plik); await send('DOM.setFileInputFiles', { nodeId: n.result.nodeId, files: (k.sciezki || []).map(f => path.resolve(f)) }); await sleep(k.czekajPo || 800); }
       else if (k.czekaj) { await sleep(k.czekaj); }
+      // media: emulacja @media print/screen (podgląd wydruku bez okna drukowania — headless go nie ma)
+      else if (k.media) { await send('Emulation.setEmulatedMedia', { media: k.media === 'print' ? 'print' : 'screen' }); await sleep(k.czekajPo || 400); }
+      // pdf: prawdziwy PDF z silnika Chrome (to samo, co „Zapisz jako PDF" w oknie drukowania) → plik na dysku
+      else if (k.pdf) { const r = await send('Page.printToPDF', { printBackground: true, preferCSSPageSize: true, paperWidth: 8.27, paperHeight: 11.69 }); const cel = path.resolve(k.pdf); fs.mkdirSync(path.dirname(cel), { recursive: true }); fs.writeFileSync(cel, Buffer.from(r.result.data, 'base64')); wpis.wynik = cel + ' (' + Math.round(fs.statSync(cel).size / 1024) + ' KB)'; }
       else if (k.zrzut) { wpis.plik = await zrzut(k.zrzut); }
       else if (k.ciemny !== undefined) { await ev(`document.body.classList.${k.ciemny ? 'add' : 'remove'}('dark-mode')`); await sleep(400); }
       else if (k.pokaz) { await ev(`pokaz(${q(k.pokaz)}, null)`); await sleep(k.czekajPo || 1500); }

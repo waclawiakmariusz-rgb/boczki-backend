@@ -20,6 +20,7 @@ const T = 'demo-test';
 
   // Tabele jak w migracji startowej serwera (zasiew ma działać także przed pierwszym startem nowego kodu).
   await q(`CREATE TABLE IF NOT EXISTS Akcje_Upominki (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, tenant_id VARCHAR(64) NOT NULL, nazwa VARCHAR(80) NOT NULL, ikona VARCHAR(8) NOT NULL DEFAULT '', status VARCHAR(20) NOT NULL DEFAULT 'aktywna', utworzono DATETIME NOT NULL, utworzyl VARCHAR(100) NULL, zakonczono DATETIME NULL, zakonczyl VARCHAR(100) NULL, INDEX idx_akup_tenant (tenant_id, status)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  await q(`ALTER TABLE Akcje_Upominki ADD COLUMN IF NOT EXISTS ukryj_wydatki TINYINT(1) NOT NULL DEFAULT 0`);
   await q(`CREATE TABLE IF NOT EXISTS Upominki_Wreczone (id VARCHAR(36) NOT NULL PRIMARY KEY, tenant_id VARCHAR(64) NOT NULL, akcja_id INT NOT NULL, id_klienta VARCHAR(50) NOT NULL, kiedy DATETIME NOT NULL, kto VARCHAR(100) NULL, notatka VARCHAR(200) NULL, poza_lista TINYINT(1) NOT NULL DEFAULT 0, UNIQUE KEY uq_upw_akcja_klient (tenant_id, akcja_id, id_klienta), INDEX idx_upw_akcja (tenant_id, akcja_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
 
   // Czysty start dla demo-test (baza izolowana): żadnych akcji ani wręczeń z poprzednich prób.
@@ -47,8 +48,15 @@ const T = 'demo-test';
   ids.push(await sprzedaz('1013', 'Adipologie', '1 obszar 1x', 659.50, -10, 70, false));   // wygasły, niezakończony → poza listą
   ids.push(await sprzedaz('1008', 'Kriolipoliza', '4x', 1980.00, 30, 20, true));            // zakończony → poza listą
 
-  fs.writeFileSync(STAN, JSON.stringify({ od, sprzedaz: ids }, null, 2));
+  // --akcja-ukryta: gotowa akcja z ukrytymi kwotami (próba widoku recepcji „upominki-recepcja”, 7.12.2026) — recepcja sama akcji nie założy.
+  let akcja = null;
+  if (process.argv.includes('--akcja-ukryta')) {
+    const r = await q(`INSERT INTO Akcje_Upominki (tenant_id, nazwa, ikona, status, utworzono, utworzyl, ukryj_wydatki) VALUES (?, 'Świąteczne ciasteczko 2026', '🍪', 'aktywna', NOW(), 'Ola', 1)`, [T]);
+    akcja = r.insertId;
+  }
+
+  fs.writeFileSync(STAN, JSON.stringify({ od, sprzedaz: ids, akcja }, null, 2));
   const lista = ['1009', '1001', '1005', '1013', '1008', '1016'].map((id) => id + ' ' + nazwa(id)).join(' · ');
-  console.log(`zasiew: od ${od}; sprzedaży ${ids.length} (aktywne pakiety: 1009 ×2, 1001 ×2, 1005; wygasły 1013; zakończony 1008); karty: ${lista}; stan w ${STAN}`);
+  console.log(`zasiew: od ${od}; sprzedaży ${ids.length} (aktywne pakiety: 1009 ×2, 1001 ×2, 1005; wygasły 1013; zakończony 1008)${akcja ? '; akcja z ukrytymi kwotami id ' + akcja : ''}; karty: ${lista}; stan w ${STAN}`);
   await c.end();
 })().catch((e) => { console.error('BŁĄD zasiewu:', e.message); process.exit(1); });

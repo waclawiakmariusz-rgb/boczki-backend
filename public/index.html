@@ -432,6 +432,9 @@ body.dark-mode .bd-k-brak { color: #94a3b8; }
 .up-arch-wiersz { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid #f3eef0; }
 .up-cofnij { background: none; border: 0; color: #8c8fa1; font-size: 12.5px; cursor: pointer; padding: 0; }
 .up-cofnij:hover { color: #b91c1c; }
+.up-akcje-mgr { display: flex; gap: 16px; align-items: center; }
+.up-ukryte { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 10px; letter-spacing: 0; text-transform: none; font-weight: 700; }
+body.dark-mode .up-ukryte { background: #3a3222; color: #fbbf24; }
 body.dark-mode .up-pill { background: #3a2a33; color: #f3a5c5; }
 body.dark-mode .up-wrecz { background: #2a3042; border-color: #4a3140; }
 body.dark-mode .up-wrecz-hero { background: #e8568f; border-color: #e8568f; }
@@ -8146,7 +8149,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div><div id="up-nazwa" class="up-nazwa"></div><div id="up-od" class="up-od"></div></div>
             </div>
             <div class="up-licznik"><span id="up-licznik-tekst"></span><div class="up-pasek-postepu"><span id="up-postep" style="width:0%"></span></div></div>
-            <div id="up-akcje-mgr"><button type="button" class="bd-link" onclick="upZakonczAkcje()">Zakończ akcję</button></div>
+            <div id="up-akcje-mgr" class="up-akcje-mgr"><button type="button" class="up-cofnij" id="up-btn-kwoty" onclick="upPrzelaczKwoty()">Ukryj kwoty</button><button type="button" class="bd-link" onclick="upZakonczAkcje()">Zakończ akcję</button></div>
         </div>
         <div class="up-filtry">
             <label class="bd-filtr"><input type="checkbox" id="up-filtr-wszyscy" onchange="upRenderuj()"> pokaż także osoby z upominkiem</label>
@@ -8154,7 +8157,7 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
         <div class="card">
             <table class="up-table">
-                <thead><tr><th>Klientka</th><th>Aktywne pakiety</th><th style="width:150px;">Wydatki 12 mies.</th><th style="width:220px;">Upominek</th></tr></thead>
+                <thead><tr><th>Klientka</th><th>Aktywne pakiety</th><th style="width:150px;" id="up-th-kwoty">Wydatki 12 mies.</th><th style="width:220px;">Upominek</th></tr></thead>
                 <tbody id="up-lista"></tbody>
             </table>
         </div>
@@ -20424,12 +20427,21 @@ async function upZakonczAkcje() {
     upWczytajStan(() => upOtworz());
 }
 function upOtworz() {
-    fetch(API_URL + '?action=up_lista').then(r => r.json()).then(d => {
+    fetch(API_URL + '?action=up_lista&user_log=' + encodeURIComponent(typeof currentUser !== 'undefined' ? currentUser : '')).then(r => r.json()).then(d => {
         if (!d || d.status !== 'success') { alert((d && d.message) || 'Nie udało się pobrać upominków.'); return; }
         upDane = d;
         const rozjazd = !upStan || (!!upStan.akcja !== !!d.akcja);
         if (rozjazd) upWczytajStan(upRenderuj); else upRenderuj();
     }).catch(() => {});
+}
+/** Manager/admin: „Ukryj kwoty przed recepcją” / „Pokaż kwoty recepcji” — ustawienie akcji, serwer decyduje, kto widzi kolumnę. */
+async function upPrzelaczKwoty() {
+    if (!upDane || !upDane.akcja) return;
+    const ukryj = upDane.akcja.ukryj_wydatki ? 0 : 1;
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'up_ukryj_wydatki', ukryj: ukryj, pracownik: currentUser }) })
+        .then(x => x.json()).catch(e => ({ status: 'error', message: e.message }));
+    if (!r || r.status !== 'success') { alert((r && r.message) || 'Nie udało się zmienić ustawienia.'); return; }
+    upWczytajStan(() => upOtworz());
 }
 function upKwota(v) { return Number(v || 0).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' zł'; }
 function upLinkKlientki(id, nazwa) {
@@ -20455,6 +20467,10 @@ function upRenderuj() {
     document.getElementById('up-licznik-tekst').innerHTML = 'wręczono <b>' + l.uprawnionych_z_upominkiem + '</b> z <b>' + l.uprawnionych + '</b> klientek z aktywnymi pakietami' + (pozaLista > 0 ? ' · poza listą: <b>' + pozaLista + '</b>' : '');
     document.getElementById('up-postep').style.width = (l.uprawnionych ? Math.round(100 * l.uprawnionych_z_upominkiem / l.uprawnionych) : 0) + '%';
     document.getElementById('up-akcje-mgr').style.display = mgr ? '' : 'none';
+    const kwoty = d.pokaz_wydatki !== false;
+    const thK = document.getElementById('up-th-kwoty');
+    if (thK) { thK.style.display = kwoty ? '' : 'none'; thK.innerHTML = 'Wydatki 12 mies.' + (d.akcja.ukryj_wydatki && kwoty ? ' <span class="up-ukryte">ukryte przed recepcją</span>' : ''); }
+    const btnK = document.getElementById('up-btn-kwoty'); if (btnK) btnK.textContent = d.akcja.ukryj_wydatki ? 'Pokaż kwoty recepcji' : 'Ukryj kwoty przed recepcją';
     const wszyscy = document.getElementById('up-filtr-wszyscy').checked;
     const szukaj = (document.getElementById('up-szukaj').value || '').trim().toLowerCase();
     const lista = d.uprawnieni.filter(u => (wszyscy || !u.wreczono) && (!szukaj || u.nazwa.toLowerCase().includes(szukaj) || String(u.telefon || '').includes(szukaj)));
@@ -20462,7 +20478,7 @@ function upRenderuj() {
     t.innerHTML = lista.length ? lista.map(u => '<tr data-id="' + upEsc(u.id_klienta) + '">'
         + '<td>' + upLinkKlientki(u.id_klienta, u.nazwa) + (u.telefon ? '<div class="up-mala">' + upEsc(u.telefon) + '</div>' : '') + '</td>'
         + '<td class="up-pakiety">' + u.pakiety.map(p => upEsc(p.zabieg) + (p.szczegoly ? ' · ' + upEsc(p.szczegoly) : '') + ' <span class="up-mala" style="display:inline;">do ' + upEsc(p.do_kiedy) + '</span>').join('<br>') + '</td>'
-        + '<td class="up-kwota">' + upKwota(u.wydatki) + '</td>'
+        + (kwoty ? '<td class="up-kwota">' + upKwota(u.wydatki) + '</td>' : '')
         + '<td>' + (u.wreczono
             ? '<span class="up-pill">' + upEsc(d.akcja.ikona) + ' wręczono</span><span class="up-kiedy">' + upEsc(u.wreczono.kiedy) + ' · ' + upEsc(u.wreczono.kto) + '</span>'
             : '<button type="button" class="up-wrecz" onclick="upWrecz(\'' + upEsc(u.id_klienta) + '\', \'\')">' + upEsc(d.akcja.ikona) + ' Wręcz</button>') + '</td>'
