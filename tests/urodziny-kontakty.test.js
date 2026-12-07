@@ -306,14 +306,24 @@ describe('Panel (index.html) i pomoc', () => {
         expect(INDEX).toMatch(/id_klienta: window\.aktualnyProfilKlientId \|\| null,/);
     });
 
-    test('bdWyjatkiZgod: w liście tylko wyjątki (brak zgody), nic przy zgodach TAK/BRAK', () => {
-        const kod = wytnijFunkcje(INDEX, 'function bdWyjatkiZgod(k)');
-        const f = new Function(kod + '; return bdWyjatkiZgod;')();
-        expect(f({ zgody: { tel: 'TAK', sms: 'TAK' } })).toBe('');
-        expect(f({ zgody: { tel: 'BRAK', sms: 'TAK' } })).toBe('');
-        expect(f({ zgody: { tel: 'NIE', sms: 'TAK' } })).toBe('bez zgody: telefon');
-        expect(f({ zgody: { tel: 'NIE', sms: 'NIE' } })).toBe('bez zgody: telefon, SMS');
-        expect(f({})).toBe('');
+    test('ticket #37: w wierszu listy numer jako link tel: i chipy „Telefon tak” / „SMS nie” przy każdej osobie', () => {
+        const kod = wytnijFunkcje(INDEX, 'function bdEsc(s)') + '\n' + wytnijFunkcje(INDEX, 'function bdTelefonLink(telefon, klasa)') + '\n'
+            + wytnijFunkcje(INDEX, 'function bdChipZgody(etykieta, v)') + '\n' + wytnijFunkcje(INDEX, 'function bdInfoWiersza(k)');
+        const f = new Function(kod + '; return { bdTelefonLink, bdChipZgody, bdInfoWiersza };')();
+        expect(f.bdTelefonLink('601 200 301', 'bd-tel-lista')).toBe('<a class="bd-tel-lista" href="tel:+48601200301" title="Zadzwoń">601 200 301</a>');
+        expect(f.bdTelefonLink('+48 601 200 301', 'bd-tel-lista')).toContain('href="tel:+48601200301"');
+        expect(f.bdTelefonLink('', 'bd-tel-lista')).toBe('<span class="bd-tel-lista brak">brak numeru</span>');
+        expect(f.bdChipZgody('Telefon', 'TAK')).toBe('<span class="bd-zgoda tak">Telefon tak</span>');
+        expect(f.bdChipZgody('SMS', 'NIE')).toBe('<span class="bd-zgoda nie">SMS nie</span>');
+        expect(f.bdChipZgody('SMS', '')).toBe('<span class="bd-zgoda brak">SMS ?</span>');
+        const w = f.bdInfoWiersza({ telefon: '601 200 301', zgody: { tel: 'TAK', sms: 'NIE' } });
+        expect(w).toContain('tel:+48601200301');
+        expect(w).toContain('Telefon tak');
+        expect(w).toContain('SMS nie');
+        expect(f.bdInfoWiersza({})).toContain('brak numeru');
+        expect(INDEX).toContain('const dopiski = [bdInfoWiersza(k)];');
+        expect(INDEX).toContain('<td>${klient}<div class="bd-info">${dopiski.join(');
+        expect(INDEX).not.toContain('function bdWyjatkiZgod');
     });
 
     test('bdZgoda i bdEsc: plakietki zgód i ucieczka HTML', () => {

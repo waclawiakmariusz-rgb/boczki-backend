@@ -288,6 +288,14 @@ body.dark-mode .bd-karta::before { background: #3b4256; }
 .bd-mala { font-size: 12.5px; color: #8c8fa1; margin-top: 3px; }
 .bd-uwaga { color: #b45309; }
 .bd-klient { color: #202534; font-weight: 700; text-decoration: none; font-size: 15px; }
+.bd-info { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 5px; font-size: 12.5px; color: #8c8fa1; }
+.bd-info-sep { color: #d1d5db; }
+.bd-tel-lista { font-size: 15px; font-weight: 800; color: #c54f7f; text-decoration: none; letter-spacing: .02em; }
+.bd-tel-lista:hover { text-decoration: underline; }
+.bd-tel-lista.brak { font-size: 12.5px; font-weight: 600; color: #8c8fa1; letter-spacing: 0; }
+.bd-info .bd-zgoda { margin: 0; }
+body.dark-mode .bd-tel-lista { color: #ffb3d1; }
+body.dark-mode .bd-tel-lista.brak, body.dark-mode .bd-info { color: #94a3b8; }
 .bd-klient:hover { color: #c54f7f; }
 .bd-status { display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: #fef3c7; color: #92400e; cursor: pointer; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .bd-status.st-sms, .bd-status.st-zadzwoniono, .bd-status.st-bon { background: #dcfce7; color: #166534; }
@@ -20279,8 +20287,16 @@ function bdZgoda(v) { const k = v === 'TAK' ? 'tak' : v === 'NIE' ? 'nie' : 'bra
 function bdListaDoWyswietlenia() { return bdTylkoBezWpisu ? allBirthdays.filter(k => !k.kontakt) : allBirthdays; }
 function bdPrzelaczFiltr(ch) { bdTylkoBezWpisu = !!(ch && ch.checked); currentBirthdayPage = 1; renderBirthdayPage(1); }
 function bdWpis(id) { return allBirthdays.find(x => x.id === id); }
-/** Tylko wyjątki: brak zgody na telefon lub SMS. Gdy wszystko w porządku — nic. */
-function bdWyjatkiZgod(k) { const zg = k.zgody || {}; const nie = []; if (zg.tel === 'NIE') nie.push('telefon'); if (zg.sms === 'NIE') nie.push('SMS'); return nie.length ? 'bez zgody: ' + nie.join(', ') : ''; }
+/** Ticket #37 (właściciel, 7.12.2026): w liście przy nazwisku od razu numer telefonu (link tel:) i wyraźne chipy „Telefon tak” / „SMS nie”. */
+function bdTelefonLink(telefon, klasa) {
+    const t = String(telefon || '').trim();
+    const cyfry = t.replace(/\D/g, '');
+    if (!cyfry) return `<span class="${klasa} brak">brak numeru</span>`;
+    const href = 'tel:' + (cyfry.length === 9 ? '+48' + cyfry : (t.startsWith('+') ? '+' : '') + cyfry);
+    return `<a class="${klasa}" href="${href}" title="Zadzwoń">${bdEsc(t)}</a>`;
+}
+function bdChipZgody(etykieta, v) { const k = v === 'TAK' ? 'tak' : v === 'NIE' ? 'nie' : 'brak'; return `<span class="bd-zgoda ${k}">${etykieta} ${k === 'brak' ? '?' : k}</span>`; }
+function bdInfoWiersza(k) { const zg = k.zgody || {}; return `${bdTelefonLink(k.telefon, 'bd-tel-lista')} ${bdChipZgody('Telefon', zg.tel)} ${bdChipZgody('SMS', zg.sms)}`; }
 
 function bdPodsumowanie() {
     const box = document.getElementById('bd-podsumowanie');
@@ -20307,17 +20323,15 @@ function renderBirthdayPage(p) {
         const klient = k.id_klienta
             ? `<a href="javascript:void(0)" class="bd-klient" title="Otwórz kartę klientki" onclick="pokaz('klient-profil'); setTimeout(() => otworzProfil('${bdEsc(k.id_klienta)}'), 50);">${imieNazw}</a>`
             : `<span class="bd-klient">${imieNazw}</span>`;
-        const dopiski = [];
+        const dopiski = [bdInfoWiersza(k)];
         if (k.powiazanie === 'niejednoznaczne') dopiski.push('<span class="bd-uwaga">dwie osoby o tym nazwisku</span>');
-        const wyj = bdWyjatkiZgod(k);
-        if (wyj) dopiski.push(bdEsc(wyj));
         const tenRok = k.kontakt
             ? `<span class="bd-status st-${bdEsc(k.kontakt.status)}" onclick="bdKarta('${k.id}')">${bdEsc(k.kontakt.etykieta)}</span><span class="bd-kiedy">${bdEsc(k.kontakt.kiedy)} · ${bdEsc(k.kontakt.pracownik)}</span>`
             : `<button type="button" class="bd-zapisz" onclick="bdKarta('${k.id}')">Zapisz kontakt</button>`;
         t.innerHTML += `
             <tr id="row-${k.wiersz}" class="bd-wiersz" onclick="bdWierszKlik(event, '${k.id}')">
                 <td><div class="bd-date" style="font-size:14px; width:auto; padding:4px 12px; display:inline-block;">${k.data_ur || '?'}</div></td>
-                <td>${klient}${dopiski.length ? `<div class="bd-mala">${dopiski.join(' · ')}</div>` : ''}</td>
+                <td>${klient}<div class="bd-info">${dopiski.join(' <span class="bd-info-sep">·</span> ')}</div></td>
                 <td>${tenRok}</td>
                 <td style="text-align:right;"><button type="button" class="bd-dalej" onclick="bdKarta('${k.id}')" title="Karta urodzin">›</button></td>
             </tr>`;
