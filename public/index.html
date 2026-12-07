@@ -304,6 +304,12 @@ body.dark-mode .bd-tel-lista.brak, body.dark-mode .bd-info { color: #94a3b8; }
 .bd-status.st-follow_up { background: #fef3c7; color: #92400e; }
 .bd-status.st-archiwum { background: #ede9fe; color: #5b21b6; }
 .bd-kiedy { display: block; font-size: 12.5px; color: #8c8fa1; margin-top: 5px; }
+.bd-rok-wpisy { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-start; }
+.bd-rok-wpis { display: inline-flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.bd-rok-wpis .bd-kiedy { margin-top: 4px; white-space: nowrap; }
+.bd-rok-wiecej { align-self: center; font-size: 12.5px; font-weight: 700; color: #c54f7f; cursor: pointer; }
+.bd-stala { color: #8c8fa1; font-style: italic; }
+.bd-k-rok-wiersz + .bd-k-rok-wiersz { margin-top: 10px; }
 .bd-zapisz { background: #fff; border: 1px solid #ecd3dd; color: #c54f7f; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
 .bd-zapisz:hover { background: #fdf0f5; }
 .bd-dalej { background: none; border: 0; font-size: 24px; line-height: 1; color: #c7c9d3; cursor: pointer; padding: 4px 8px; }
@@ -20388,8 +20394,11 @@ function renderBirthdayPage(p) {
             : `<span class="bd-klient">${imieNazw}</span>`;
         const dopiski = [bdInfoWiersza(k)];
         if (k.powiazanie === 'niejednoznaczne') dopiski.push('<span class="bd-uwaga">dwie osoby o tym nazwisku</span>');
-        const tenRok = k.kontakt
-            ? `<span class="bd-status st-${bdEsc(k.kontakt.status)}" onclick="bdKarta('${k.id}')">${bdEsc(k.kontakt.etykieta)}</span><span class="bd-kiedy">${bdEsc(k.kontakt.kiedy)} · ${bdEsc(k.kontakt.pracownik)}</span>`
+        if (k.komentarz) dopiski.push(`<span class="bd-stala" title="Stała notatka">„${bdEsc(k.komentarz)}”</span>`);   // dawny komentarz z arkusza — widoczny bez klikania
+        // Ticket #37 (Gosia, 7.12 19:54): wszystkie tegoroczne wpisy obok siebie w wierszu — np. „wysłano SMS” i „follow up” — żeby nie trzeba było otwierać karty.
+        const wpisyRoku = (k.kontakty && k.kontakty.length) ? k.kontakty : (k.kontakt ? [k.kontakt] : []);
+        const tenRok = wpisyRoku.length
+            ? `<div class="bd-rok-wpisy">${wpisyRoku.slice(0, 3).map(w => `<span class="bd-rok-wpis"><span class="bd-status st-${bdEsc(w.status)}" onclick="bdKarta('${k.id}')">${bdEsc(w.etykieta)}</span><span class="bd-kiedy">${bdEsc(w.kiedy)} · ${bdEsc(w.pracownik)}${w.notatka ? ' · <i>' + bdEsc(w.notatka) + '</i>' : ''}</span></span>`).join('')}${wpisyRoku.length > 3 ? `<span class="bd-rok-wiecej" onclick="bdKarta('${k.id}')">+${wpisyRoku.length - 3}</span>` : ''}</div>`
             : `<button type="button" class="bd-zapisz" onclick="bdKarta('${k.id}')">Zapisz kontakt</button>`;
         t.innerHTML += `
             <tr id="row-${k.wiersz}" class="bd-wiersz" onclick="bdWierszKlik(event, '${k.id}')">
@@ -20614,8 +20623,9 @@ function bdRenderKarte() {
     document.getElementById('bd-k-pod').innerHTML = `urodziny ${bdEsc(k.data_ur || '?')} · Tel ${bdZgoda(zg.tel)} SMS ${bdZgoda(zg.sms)} <span style="color:#b9bcc8;">${zg.zrodlo === 'karta' ? 'z karty klientki' : 'z wpisu urodzin'}</span>${k.powiazanie === 'niejednoznaczne' ? ' · <span class="bd-uwaga">dwie osoby o tym nazwisku w kartotece</span>' : ''}`;
     const rok = (bdDane && bdDane.rok) || new Date().getFullYear();
     document.getElementById('bd-k-tytul-rok').textContent = 'Ten rok (' + rok + ')';
-    document.getElementById('bd-k-tenrok').innerHTML = k.kontakt
-        ? `<span class="bd-k-status-duzy bd-status st-${bdEsc(k.kontakt.status)}">${bdEsc(k.kontakt.etykieta)}</span><div class="bd-mala" style="margin-top:8px;">${bdEsc(k.kontakt.kiedy)} · ${bdEsc(k.kontakt.pracownik)}${k.kontakt.notatka ? ' · <span class="bd-notatka">' + bdEsc(k.kontakt.notatka) + '</span>' : ''}${k.kontaktow_w_roku > 1 ? ' · wpisów: ' + k.kontaktow_w_roku : ''}</div>`
+    const wpisyRokuK = (k.kontakty && k.kontakty.length) ? k.kontakty : (k.kontakt ? [k.kontakt] : []);
+    document.getElementById('bd-k-tenrok').innerHTML = wpisyRokuK.length
+        ? wpisyRokuK.map(w => `<div class="bd-k-rok-wiersz"><span class="bd-k-status-duzy bd-status st-${bdEsc(w.status)}">${bdEsc(w.etykieta)}</span><div class="bd-mala" style="margin-top:6px;">${bdEsc(w.kiedy)} · ${bdEsc(w.pracownik)}${w.notatka ? ' · <span class="bd-notatka">' + bdEsc(w.notatka) + '</span>' : ''}</div></div>`).join('')
         : '<div class="bd-k-brak">Jeszcze bez wpisu</div>';
     const statusy = (bdDane && bdDane.statusy) || {};
     const doWyboru = (bdDane && bdDane.do_wyboru) || [];

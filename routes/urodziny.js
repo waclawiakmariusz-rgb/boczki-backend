@@ -232,6 +232,7 @@ module.exports = (db) => {
                 ? { tel: zRodo.tel || 'BRAK', sms: zRodo.sms || 'BRAK', zrodlo: 'karta' }
                 : { tel: zgodaZWpisu(r.telefon), sms: zgodaZWpisu(r.sms), zrodlo: 'wpis' },
               kontakt: wTymRoku[0] || null,
+              kontakty: wTymRoku,                    // wszystkie tegoroczne wpisy, od najnowszego — lista pokazuje je obok siebie (ticket #37, Gosia 7.12)
               kontaktow_w_roku: wTymRoku.length,
               poprzednio: poprzednie[0] || null,
             };

@@ -30,5 +30,20 @@ Dotychczasowe „bez zgody: telefon” (same wyjątki) usunięte. Kliknięcie nu
 Funkcje `bdTelefonLink`, `bdChipZgody`, `bdInfoWiersza`; test w `tests/urodziny-kontakty.test.js`; próba: sprawdzenie listy (Marta
 601 200 301 + „Telefon tak”, Dominika „Telefon nie”). Zrzuty `proby-wyniki/urodziny-kontakty-test-2026-12-07-12-33/` u01, u16, u18.
 
-**Nie zmieniono:** układ 3 kolumn listy (Data · Klientka · Ten rok). Żadnych migracji w bazie
+**Nie zmieniono:** układ 3 kolumn listy (Data · Klientka · Ten rok).
+
+## Komentarz Gosi z 19:54 (po wdrożeniu) — oba wpisy widoczne w wierszu
+
+„Czcionka super. Follow up to przypomnienie o promocji tydzień przed końcem. Czy obok siebie może widnieć oznaczenie SMS i follow up?
+Wcześniej było to pisane ręcznie przez nas.” Właściciel: „widziały własne komentarze już na pasku, nie trzeba było klikać”.
+
+Zrobione (lokalnie, czeka na „push”):
+- `routes/urodziny.js` (`birthdays`): obok `kontakt` (ostatni) pole `kontakty` — wszystkie tegoroczne wpisy, od najnowszego.
+- Lista, kolumna „Ten rok”: każdy tegoroczny wpis jako plakietka z datą, osobą i notatką (do trzech, dalej „+N” otwierające kartę).
+  Przykład: „follow up — wrócić do niej · 07.12 · Ola” nad „wysłano SMS · 01.12 · Ania”.
+- Pod nazwiskiem, obok numeru i zgód, stała notatka w cudzysłowie (dawny komentarz z arkusza, np. „prosi tylko o SMS”) — widoczna
+  bez klikania, jak w starym arkuszu.
+- Karta osoby, sekcja „Ten rok”: każdy tegoroczny wpis w osobnej linii (zamiast ostatniego + „wpisów: N”).
+- Próba `urodziny-kontakty.json`: nowe przebiegi u08b (Marta: bon + zadzwoniono w wierszu), u08c (Karolina: SMS 1.12 + follow up
+  dziś), u08d (karta z oboma wpisami); 0 FAIL, 27 zrzutów. Pełny zestaw testów 99/1560. Żadnych migracji w bazie
 (status to tekst w `Urodziny_Kontakty.status`). Odpowiedź w tickecie pisze właściciel.

@@ -62,6 +62,7 @@ describe('GET birthdays — lista miesiąca z kontaktami, zgodami z karty i powi
         expect(marta.zgody).toEqual({ tel: 'NIE', sms: 'TAK', zrodlo: 'karta' });
         expect(marta.kontakt).toMatchObject({ id: 'k3', rok: 2026, status: 'sms', etykieta: 'wysłano SMS', pracownik: 'Ola', kiedy: '02.12.2026 10:15', notatka: '' });
         expect(marta.kontaktow_w_roku).toBe(1);
+        expect(marta.kontakty).toEqual([marta.kontakt]);   // ticket #37 (Gosia 7.12): lista dostaje wszystkie tegoroczne wpisy
         expect(marta.poprzednio).toMatchObject({ rok: 2025, status: 'zadzwoniono', etykieta: 'zadzwoniono, życzenia złożone', notatka: 'pani dziękuje' });
         expect(marta.komentarz).toBe('prosi tylko o SMS');
         expect(marta.data_ur).toBe('02.12');
@@ -324,6 +325,20 @@ describe('Panel (index.html) i pomoc', () => {
         expect(INDEX).toContain('const dopiski = [bdInfoWiersza(k)];');
         expect(INDEX).toContain('<td>${klient}<div class="bd-info">${dopiski.join(');
         expect(INDEX).not.toContain('function bdWyjatkiZgod');
+    });
+
+    test('komentarz Gosi (ticket #37, 7.12 19:54): wszystkie tegoroczne wpisy obok siebie w wierszu, stała notatka pod nazwiskiem, karta „Ten rok” z każdym wpisem', () => {
+        const lista = wytnijFunkcje(INDEX, 'function renderBirthdayPage(p)');
+        expect(lista).toContain("const wpisyRoku = (k.kontakty && k.kontakty.length) ? k.kontakty : (k.kontakt ? [k.kontakt] : []);");
+        expect(lista).toContain('<div class="bd-rok-wpisy">${wpisyRoku.slice(0, 3).map(w => `<span class="bd-rok-wpis"><span class="bd-status st-${bdEsc(w.status)}"');
+        expect(lista).toContain("${w.notatka ? ' · <i>' + bdEsc(w.notatka) + '</i>' : ''}");
+        expect(lista).toContain('<span class="bd-rok-wiecej" onclick="bdKarta(\'${k.id}\')">+${wpisyRoku.length - 3}</span>');
+        expect(lista).toContain('if (k.komentarz) dopiski.push(`<span class="bd-stala" title="Stała notatka">„${bdEsc(k.komentarz)}”</span>`);');
+        const karta = wytnijFunkcje(INDEX, 'function bdRenderKarte()');
+        expect(karta).toContain('wpisyRokuK.map(w => `<div class="bd-k-rok-wiersz"><span class="bd-k-status-duzy bd-status st-${bdEsc(w.status)}">');
+        expect(karta).not.toContain('wpisów: ');
+        expect(INDEX).toContain('.bd-rok-wpisy { display: flex; flex-wrap: wrap;');
+        expect(INDEX).toContain('.bd-stala { color: #8c8fa1; font-style: italic; }');
     });
 
     test('bdZgoda i bdEsc: plakietki zgód i ucieczka HTML', () => {
