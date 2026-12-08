@@ -15470,6 +15470,29 @@ function sprawdzSaldoKlienta() {
         });
     }
 
+    // 1b. Ticket #39 (Ambasada, 8.12.2026): pamięć może nie znać świeżej wpłaty (wpłata przed chwilą bez odświeżenia, inny komputer,
+    // sessionStorage sprzed 10 min). Gdy dla rozpoznanej klientki nic nie ma, pytamy serwer o jej portfel (get_wallet) i uzupełniamy
+    // pamięć — najwyżej raz na minutę na klientkę. Bez tego „Zadatek / Portfel” kończył się komunikatem „Brak środków do wykorzystania”.
+    if (aktywneZadatkiKlienta.length === 0 && idDoSzukania && klientObj) {
+        window.__saldoDopytane = window.__saldoDopytane || {};
+        const ostatnio = window.__saldoDopytane[idDoSzukania] || 0;
+        if (Date.now() - ostatnio > 60000) {
+            window.__saldoDopytane[idDoSzukania] = Date.now();
+            fetch(API_URL + '?action=get_wallet&klient=' + encodeURIComponent(JSON.stringify({ id: idDoSzukania, nazwa: klientObj.nazwa })))
+                .then(r => r.json())
+                .then(d => {
+                    const swieze = ((d && d.historia) || [])
+                        .filter(h => h.typ === 'WPŁATA' && String(h.status || 'AKTYWNY').toUpperCase() === 'AKTYWNY')
+                        .map(h => ({ id: h.id, id_klienta: idDoSzukania, data: h.data, klient: String(klientObj.nazwa || '').toLowerCase(), kwota: parseFloat(h.kwota), metoda: h.metoda, cel: h.cel }));
+                    if (!swieze.length) return;
+                    window.aktywneZadatkiGlobalne = (window.aktywneZadatkiGlobalne || []).filter(z => z.id_klienta !== idDoSzukania).concat(swieze);
+                    const pole = document.getElementById('multi_klient');
+                    if (pole && pole.value.trim() === nazwaKlienta) sprawdzSaldoKlienta();
+                })
+                .catch(() => {});
+        }
+    }
+
     // 2. Jeśli znaleziono -> Rysujemy UI
     if (aktywneZadatkiKlienta.length > 0) {
         console.log(`⚡ Znalazłem zadatki w pamięci dla: ${nazwaKlienta}`);
@@ -24883,6 +24906,9 @@ function realizujWysylkeZadatku(payload) {
         
         const payloadClient = payload.id_klienta ? JSON.stringify({id: payload.id_klienta, nazwa: payload.klient}) : payload.klient;
         pobierzPortfel(payloadClient);
+        // Ticket #39 (Ambasada, 8.12.2026): Sprzedaż liczy saldo z pamięci podręcznej (window.aktywneZadatkiGlobalne, sessionStorage 10 min).
+        // Bez odświeżenia świeża wpłata nie była widoczna przy płatności „Zadatek / Portfel” („Brak środków do wykorzystania w tym trybie”).
+        if (typeof zaladujListeKlientow === 'function') zaladujListeKlientow(true);
         
         // Zmuszamy tabelę podsumowania do aktualizacji (jeśli jest otwarta)
         const secPodsumowanie = document.getElementById('podsumowanie');
@@ -24916,6 +24942,7 @@ function zarzadzajZadatkiem(idZadatku, typ) {
         // Odśwież portfel aktualnie otwartego klienta
         const klient = document.getElementById('profil-naglowek').innerText;
         pobierzPortfel(klient);
+        if (typeof zaladujListeKlientow === 'function') zaladujListeKlientow(true);   // ticket #39: pamięć Sprzedaży ma znać zwrot / wykorzystanie od razu
     });
 }
 

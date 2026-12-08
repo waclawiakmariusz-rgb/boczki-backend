@@ -1,0 +1,33 @@
+{
+  "nazwa": "zadatek-portfel-39",
+  "modul": "Sprzedaż z Portfela zaraz po wpłacie zadatku (ticket #39, Ambasada)",
+  "opis": "Ola (manager, demo-test). Przebieg Anny z Ambasady: wpłata zadatku 300 zł w profilu Dominiki Lis, potem od razu Sprzedaż → wybór klientki → płatność „Zadatek / Portfel”. Przed naprawą: pamięć Sprzedaży nie znała wpłaty i wyskakiwało „Brak środków do wykorzystania w tym trybie”. Po naprawie: pamięć odświeżona po wpłacie, a gdy jest pusta (inny komputer) Sprzedaż dopytuje serwer. Zapis NA BAZIE IZOLOWANEJ, sprzątanie przed i po.",
+  "sekcja": "klient-profil",
+  "korzen": "body",
+  "czekajPoSekcji": 2500,
+  "przygotuj": "narzedzia/proby/skrypty/zadatek-portfel-39-sprzatanie.js",
+  "posprzataj": "narzedzia/proby/skrypty/zadatek-portfel-39-sprzatanie.js",
+  "kroki": [
+    { "viewport": [1440, 900] },
+    { "js": "(function(){ otworzProfil('1003'); return 'profil Dominiki Lis (1003)'; })()", "opis": "profil klientki" },
+    { "czekaj": 3000 },
+    { "sprawdz": "String(window.aktualnyProfilKlientId) === '1003' && !(window.aktywneZadatkiGlobalne || []).some(z => z.id_klienta === '1003' && /TEST39/.test(z.cel))", "opis": "profil otwarty; pamięć Sprzedaży nie zna jeszcze żadnej wpłaty TEST39" },
+    { "js": "(function(){ window.__proba.alerty.length = 0; realizujWysylkeZadatku({ action: 'manage_deposit', typ: 'WPŁATA', klient: 'Dominika Lis', id_klienta: '1003', kwota: 300, cel: 'TEST39 pakiet endermologii', metoda: 'Gotówka', bon: false, sprzedawcy: ['Ola'], pracownik: 'Ola' }); return 'wpłata 300 zł gotówką (jak Anna: zadatek na pakiet)'; })()", "opis": "wpłata zadatku 300 zł w profilu (ta sama ścieżka, co przycisk „Zatwierdź wpłatę”)" },
+    { "czekaj": 3500 },
+    { "sprawdz": "window.__proba.alerty.length >= 1 && (window.aktywneZadatkiGlobalne || []).some(z => z.id_klienta === '1003' && /TEST39/.test(z.cel) && Number(z.kwota) === 300)", "opis": "NAPRAWA 1: zaraz po wpłacie pamięć Sprzedaży zna nowy zadatek 300 zł (odświeżenie z serwera)" },
+    { "zrzut": "z01-profil-po-wplacie" },
+    { "pokaz": "sprzedaz" },
+    { "czekaj": 2000 },
+    { "js": "(function(){ var o = [...document.querySelectorAll('#lista-klientow option')].find(function(o){ return /Dominika Lis/.test(o.value); }); if (!o) return 'brak podpowiedzi'; var i = document.getElementById('multi_klient'); i.value = o.value; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); return 'klientka: ' + i.value; })()", "opis": "Sprzedaż: wybór Dominiki z podpowiedzi" },
+    { "czekaj": 1200 },
+    { "sprawdz": "aktualneSaldoKlienta >= 300 && document.getElementById('wallet-info-bar') !== null && /300,00|300\\.00/.test(document.getElementById('wallet-info-bar').innerText)", "opis": "pasek Portfela od razu widoczny z 300 zł" },
+    { "js": "(function(){ window.__proba.alerty.length = 0; var s = document.querySelector('#items-container .item-row .item-pay'); if (!s) return 'brak pola płatności'; s.value = 'Portfel'; s.dispatchEvent(new Event('change', { bubbles: true })); if (typeof weryfikujZadatek === 'function') weryfikujZadatek(s); return 'płatność: ' + s.value; })()", "opis": "płatność „Zadatek / Portfel” w pierwszej pozycji" },
+    { "czekaj": 800 },
+    { "sprawdz": "!window.__proba.alerty.some(function(a){ return /Brak środków/.test(a); }) && document.querySelector('#items-container .item-row .item-pay').value === 'Portfel'", "opis": "bez komunikatu „Brak środków do wykorzystania w tym trybie”, płatność zostaje na Portfelu" },
+    { "zrzut": "z02-sprzedaz-portfel-dziala" },
+    { "js": "(function(){ window.aktywneZadatkiGlobalne = (window.aktywneZadatkiGlobalne || []).filter(function(z){ return z.id_klienta !== '1003'; }); window.__saldoDopytane = {}; var i = document.getElementById('multi_klient'); i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); return 'symulacja: pamięć bez zadatków Dominiki (np. wpłata z innego komputera)'; })()", "opis": "NAPRAWA 2: pamięć nie zna wpłaty — Sprzedaż ma dopytać serwer" },
+    { "czekaj": 2000 },
+    { "sprawdz": "aktualneSaldoKlienta >= 300 && document.getElementById('wallet-info-bar') !== null && (window.aktywneZadatkiGlobalne || []).some(z => z.id_klienta === '1003' && /TEST39/.test(z.cel))", "opis": "po dopytaniu serwera pasek Portfela znów pokazuje 300 zł" },
+    { "zrzut": "z03-sprzedaz-po-dopytaniu-serwera" }
+  ]
+}
