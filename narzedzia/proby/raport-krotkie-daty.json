@@ -1,0 +1,26 @@
+{
+  "nazwa": "raport-krotkie-daty",
+  "modul": "Magazyn → Zadania na dziś — kończące się daty ważności do 90 dni (ticket #38)",
+  "opis": "Ola (manager, demo-test). Zasiew: krem z datą za 75 dni (ma być w karcie „Kończące się daty ważności”) i krem z datą za 120 dni (ma go nie być). Zapis NA BAZIE IZOLOWANEJ, sprzątanie po próbie.",
+  "sekcja": "rap_report",
+  "korzen": "body",
+  "czekajPoSekcji": 1500,
+  "przygotuj": "narzedzia/proby/skrypty/raport-krotkie-daty-zasiew.js",
+  "posprzataj": "narzedzia/proby/skrypty/raport-krotkie-daty-sprzatanie.js",
+  "kroki": [
+    { "viewport": [1440, 900] },
+    { "js": "(function(){ rap_initApp(); return 'rap_initApp()'; })()", "opis": "wczytanie rozbudowanego magazynu i raportu" },
+    { "czekaj": 3500 },
+    { "sprawdz": "(function(){ var t = document.getElementById('rap_report-expiration').innerText; return document.getElementById('rap_card-exp').style.display === 'block' && /koniec za 75 dni/.test(t) && !/koniec za 120 dni/.test(t); })()", "opis": "ticket #38: produkt z datą za 75 dni jest w „Kończących się datach ważności”, produkt za 120 dni nie" },
+    { "js": "(function(){ var d = document.getElementById('rap_card-exp'); if (!d.classList.contains('open') && !d.classList.contains('rap_open')) { d.querySelector('h3').click(); } d.scrollIntoView({block:'start'}); return 'karta dat ważności rozwinięta: ' + d.className; })()", "opis": "rozwinięcie karty „Kończące się daty ważności”" },
+    { "czekaj": 500 },
+    { "sprawdz": "document.getElementById('rap_report-expiration').getBoundingClientRect().height > 40 && /koniec za 75 dni/.test(document.getElementById('rap_report-expiration').innerText)", "opis": "karta rozwinięta: tabela z produktem za 75 dni widoczna" },
+    { "czekaj": 400 },
+    { "zrzut": "k01-zadania-na-dzis-daty-90" },
+    { "viewport": [390, 844] },
+    { "czekaj": 600 },
+    { "js": "(function(){ document.getElementById('rap_card-exp').scrollIntoView({block:'start'}); return 'telefon'; })()", "opis": "telefon: karta dat" },
+    { "czekaj": 400 },
+    { "zrzut": "k02-telefon" }
+  ]
+}

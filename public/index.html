@@ -31593,7 +31593,7 @@ function rap_renderReport() {
     const cExp = document.getElementById('rap_report-expiration');
     const cardExp = document.getElementById('rap_card-exp');
     const today = new Date(); today.setHours(0,0,0,0);
-    const warningDays = 60; 
+    const warningDays = 90;   // ticket #38 (Ania, Boczki, 8.12.2026): 3 miesiące naprzód — spójnie ze statusem „krótko” (< 3 m-ce) w liście magazynu
 
     // Daty ważności
     const expItems = rap_inventoryData.filter(r => {
