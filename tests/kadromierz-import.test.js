@@ -125,10 +125,10 @@ describe('trm_kadromierz_zapisz', () => {
         expect(body.osoby).toEqual([
             // styczeń 2027: 1.01 to piątek → 21 dni pn–pt, 5 sobót; Ola wt–sb = 22; Marta pn–pt bez urlopu 12–15 (wt–pt) = 17.
             // Kolejność osób = pierwsza zmiana w pliku (1.01: Anna 08:50, Marta 10:00, Ola 14:00; Karolina dopiero w sobotę 2.01).
-            { kadromierz: 'Anna Testowa', kto: 'Anna', nowa: false, dni_pracy: 21, dni_wolne: 10, dotkniete: 1 },
-            { kadromierz: 'Marta Testowa', kto: 'Marta', nowa: false, dni_pracy: 17, dni_wolne: 14, dotkniete: 0 },
-            { kadromierz: 'Ola Testowa', kto: 'Ola', nowa: false, dni_pracy: 22, dni_wolne: 9, dotkniete: 0 },
-            { kadromierz: 'Karolina Nowa', kto: 'Karolina Nowa', nowa: true, dni_pracy: 5, dni_wolne: 26, dotkniete: 0 },
+            { kadromierz: 'Anna Testowa', kto: 'Anna', nowa: false, poza_plikiem: false, dni_pracy: 21, dni_wolne: 10, dotkniete: 1 },
+            { kadromierz: 'Marta Testowa', kto: 'Marta', nowa: false, poza_plikiem: false, dni_pracy: 17, dni_wolne: 14, dotkniete: 0 },
+            { kadromierz: 'Ola Testowa', kto: 'Ola', nowa: false, poza_plikiem: false, dni_pracy: 22, dni_wolne: 9, dotkniete: 0 },
+            { kadromierz: 'Karolina Nowa', kto: 'Karolina Nowa', nowa: true, poza_plikiem: false, dni_pracy: 5, dni_wolne: 26, dotkniete: 0 },
         ]);
         expect(body.nowe_osoby).toEqual(['Karolina Nowa']);
         expect(body.dotkniete).toHaveLength(1);

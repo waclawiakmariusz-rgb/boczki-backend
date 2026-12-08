@@ -1205,6 +1205,11 @@ module.exports = (db, opts = {}) => {
         const osobyKad = [...new Set(zmiany.map(z => String(z.pracownik).trim()))];
         const plan = [];
         const zajete = new Set();
+        // 8.12.2026 (zgłoszenie właściciela po pierwszym imporcie u Boczków): osoba, której NIE MA w pliku,
+        // zachowywała stały harmonogram tygodniowy i dalej wychodziła w terminarzu jako dostępna.
+        // Plik z Kadromierza jest grafikiem całego salonu na miesiąc, więc manager może zaznaczyć takie osoby
+        // i dostaną wolne na każdy dzień miesiąca — dokładnie tak samo jak dzień bez zmiany u osób z pliku.
+        const pozaPlikiem = [...new Set((Array.isArray(d.poza_plikiem) ? d.poza_plikiem : []).map(x => normalizujNazwe(String(x || ''))).filter(Boolean))];
         for (const kad of osobyKad) {
           const wybor = normalizujNazwe(String(mapa[kad] || ''));
           const kto = wybor || normalizujNazwe(kad);
@@ -1224,8 +1229,17 @@ module.exports = (db, opts = {}) => {
           const dotk = nowa ? [] : await wizytyDotkniete(tenant, kto, null, od, do_, (x) => { const data = String(x.start).slice(0, 10); return S.miesciSie(S.naMin(x.start), S.naMin(x.koniec), S.przedzialyZGrafiku(grafikPodglad, data)); });
           plan.push({ kad, kto, nowa, wyjatki, dniPracy, dotk });
         }
+        for (const kto of pozaPlikiem) {
+          if (zajete.has(kto)) continue;                       // osoba jest w pliku pod inną nazwą — plik wygrywa
+          if (!prac.includes(kto)) throw bladNieznanyPracownik(kto);
+          zajete.add(kto);
+          const wyjatki = dni.map(data => ({ pracownik: kto, dzien_tyg: S.dzienTygodnia(data), od: '00:00', do: '00:00', od_daty: data, do_daty: data }));
+          const grafikPodglad = [...cfg.grafik.filter(g => g.pracownik === kto && !(g.od_daty && g.do_daty && String(g.od_daty) === String(g.do_daty) && String(g.od_daty) >= od && String(g.od_daty) <= do_)), ...wyjatki];
+          const dotk = await wizytyDotkniete(tenant, kto, null, od, do_, (x) => { const data = String(x.start).slice(0, 10); return S.miesciSie(S.naMin(x.start), S.naMin(x.koniec), S.przedzialyZGrafiku(grafikPodglad, data)); });
+          plan.push({ kad: null, kto, nowa: false, wyjatki, dniPracy: 0, dotk, poza: true });
+        }
         const dotknieteLacznie = plan.reduce((s, p) => s + p.dotk.length, 0);
-        const podsumowanie = plan.map(p => ({ kadromierz: p.kad, kto: p.kto, nowa: p.nowa, dni_pracy: p.dniPracy, dni_wolne: dni.length - p.dniPracy, dotkniete: p.dotk.length }));
+        const podsumowanie = plan.map(p => ({ kadromierz: p.kad, kto: p.kto, nowa: p.nowa, poza_plikiem: !!p.poza, dni_pracy: p.dniPracy, dni_wolne: dni.length - p.dniPracy, dotkniete: p.dotk.length }));
         const noweOsoby = plan.filter(p => p.nowa).map(p => p.kto);
         const dotkniete = plan.flatMap(p => p.dotk);
         if (d.podglad) return { status: 'success', podglad: true, miesiac, osoby: podsumowanie, nowe_osoby: noweOsoby, dotkniete };
@@ -1237,11 +1251,11 @@ module.exports = (db, opts = {}) => {
             if (p.nowa) await qc(conn, `INSERT INTO Pracownicy (id, tenant_id, imie) VALUES (?, ?, ?)`, [crypto.randomUUID(), tenant, p.kto]);
             await qc(conn, `DELETE FROM Term_Grafik WHERE tenant_id = ? AND pracownik = ? AND od_daty IS NOT NULL AND do_daty IS NOT NULL AND od_daty = do_daty AND od_daty BETWEEN ? AND ?`, [tenant, p.kto, od, do_]);
             for (const w of p.wyjatki) await qc(conn, `INSERT INTO Term_Grafik (tenant_id, pracownik, dzien_tyg, od, do_, od_daty, do_daty) VALUES (?, ?, ?, ?, ?, ?, ?)`, [tenant, w.pracownik, w.dzien_tyg, w.od, w.do, w.od_daty, w.do_daty]);
-            await qc(conn, `INSERT INTO Term_Kadromierz_Mapa (tenant_id, nazwa_kadromierz, pracownik) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE pracownik = VALUES(pracownik)`, [tenant, p.kad, p.kto]);
+            if (p.kad) await qc(conn, `INSERT INTO Term_Kadromierz_Mapa (tenant_id, nazwa_kadromierz, pracownik) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE pracownik = VALUES(pracownik)`, [tenant, p.kad, p.kto]);
           }
           await commit(conn);
         } catch (e) { await rollback(conn); throw e; } finally { conn.release(); }
-        zapiszLog(tenant, 'TERMINARZ: GRAFIK Z KADROMIERZA', imie, `Użytkownik ${imie} wczytał grafik z Kadromierza na ${miesiac}: ${plan.map(p => `${p.kto} (${p.dniPracy} dni pracy, ${dni.length - p.dniPracy} wolnych${p.nowa ? ', nowa osoba w zespole' : ''})`).join('; ')}. Wizyt poza nową dostępnością: ${dotknieteLacznie}.`);
+        zapiszLog(tenant, 'TERMINARZ: GRAFIK Z KADROMIERZA', imie, `Użytkownik ${imie} wczytał grafik z Kadromierza na ${miesiac}: ${plan.map(p => `${p.kto} (${p.dniPracy} dni pracy, ${dni.length - p.dniPracy} wolnych${p.nowa ? ', nowa osoba w zespole' : ''}${p.poza ? ', nieobecna w pliku — cały miesiąc wolny' : ''})`).join('; ')}. Wizyt poza nową dostępnością: ${dotknieteLacznie}.`);
         for (const p of plan) {
           if (!p.dotk.length) continue;
           const najwczesniej = p.dotk.map(x => x.start).sort()[0];

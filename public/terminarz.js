@@ -2979,7 +2979,7 @@
     if (k.blad) h += `<div class="trm-note bad">${esc(k.blad)}</div>`;
     if (k.zapisano) {
       const z = k.zapisano;
-      h += `<div class="trm-note ok" id="trm-kad-zapisano"><b>${esc(z.message)}</b> ${z.osoby.map(o => `${esc(o.kto)}: ${o.dni_pracy} dni pracy, ${o.dni_wolne} wolnych`).join(' · ')}.${z.nowe_osoby.length ? ` <br><b>Dodano do zespołu: ${z.nowe_osoby.map(esc).join(', ')}.</b> Dla porządku nadaj tej osobie dostęp (PIN) w Administracja → Dostępy.` : ''}${z.dotkniete ? `<br>Wizyty poza nową dostępnością: ${z.dotkniete} — są w Sprawach do rozwiązania.` : ''}</div>`;
+      h += `<div class="trm-note ok" id="trm-kad-zapisano"><b>${esc(z.message)}</b> ${z.osoby.map(o => `${esc(o.kto)}: ${o.dni_pracy} dni pracy, ${o.dni_wolne} wolnych${o.poza_plikiem ? ' (nie było jej w pliku)' : ''}`).join(' · ')}.${z.nowe_osoby.length ? ` <br><b>Dodano do zespołu: ${z.nowe_osoby.map(esc).join(', ')}.</b> Dla porządku nadaj tej osobie dostęp (PIN) w Administracja → Dostępy.` : ''}${z.dotkniete ? `<br>Wizyty poza nową dostępnością: ${z.dotkniete} — są w Sprawach do rozwiązania.` : ''}</div>`;
     }
     const d = k.dane;
     if (d) {
@@ -2992,9 +2992,20 @@
       h += `<div class="trm-kad-scroll"><table class="trm-kad-tabela" id="trm-kad-tabela"><thead><tr><th class="osoba">Osoba</th>${d.dni.map(dz => { const dow = new Date(dz + 'T00:00:00').getDay(); return `<th class="${dow === 0 || dow === 6 ? 'weekend' : ''}">${dz.slice(8)}<br><span class="muted">${dniTyg[dow]}</span></th>`; }).join('')}</tr></thead><tbody>`
         + d.osoby.map(o => `<tr><td class="osoba">${esc(o.kadromierz)}</td>${d.dni.map(dz => { const dow = new Date(dz + 'T00:00:00').getDay(); const zm = d.zmiany.filter(z => z.pracownik === o.kadromierz && z.data === dz); return `<td class="${dow === 0 || dow === 6 ? 'weekend' : ''}">${zm.length ? zm.map(z => esc(z.od + '–' + z.do)).join('<br>') : '<span class="wolne">wolne</span>'}</td>`; }).join('')}</tr>`).join('')
         + '</tbody></table></div>';
+      // 8.12.2026 (zgłoszenie właściciela): osoby z zespołu, których w pliku NIE MA — bez tego zostawały ze starym
+      // harmonogramem tygodniowym i dalej wychodziły w terminarzu jako pracujące.
+      const dopasowani = new Set(d.osoby.map(o => (k.mapa && k.mapa[o.kadromierz] !== undefined) ? k.mapa[o.kadromierz] : o.estelio).filter(Boolean));
+      const poza = (d.pracownicy || []).filter(p => !dopasowani.has(p));
+      k.poza = k.poza || {};
+      poza.forEach(p => { if (k.poza[p] === undefined) k.poza[p] = true; });
+      if (poza.length) {
+        h += `<div class="trm-note warn" id="trm-kad-poza"><b>W zespole ${poza.length === 1 ? 'jest osoba, której' : 'są osoby, których'} nie ma w tym pliku.</b> Zaznaczone dostaną <b>wolne przez cały ${esc(d.miesiac)}</b>, tak jak dzień bez zmiany u pozostałych. Odznacz kogoś, kto ma zostać na swoim stałym harmonogramie.<div class="trm-kad-poza-lista">`
+          + poza.map(p => `<label><input type="checkbox" ${k.poza[p] ? 'checked' : ''} onchange="TRM.kadPoza('${esc(p).replace(/'/g, "\\'")}', this.checked)"> ${esc(p)}</label>`).join('')
+          + `</div><span class="muted small">Jeśli ktoś już nie pracuje w salonie, lepiej wyłączyć go w zakładce <b>Zespół</b> — zniknie ze wszystkich widoków, nie tylko z tego miesiąca.</span></div>`;
+      }
       if (k.wynik) {
         const w = k.wynik;
-        h += `<div class="trm-note ${w.dotkniete.length ? 'warn' : 'ok'}" id="trm-kad-wynik">${w.osoby.map(o => `<b>${esc(o.kto)}</b>${o.nowa ? ' (nowa osoba — zostanie dodana do zespołu)' : ''}: ${o.dni_pracy} dni pracy, ${o.dni_wolne} wolnych${o.dotkniete ? `, <b>${o.dotkniete} ${o.dotkniete === 1 ? 'wizyta' : 'wizyt'} poza nową dostępnością</b>` : ''}`).join('<br>')}${w.dotkniete.length ? '<br>' + w.dotkniete.slice(0, 10).map(x => `${esc(x.start.slice(0, 16))} ${esc(x.klient_nazwa)} — ${esc(x.kategoria)} (${esc(x.pracownik)})`).join('<br>') : ''}</div>`;
+        h += `<div class="trm-note ${w.dotkniete.length ? 'warn' : 'ok'}" id="trm-kad-wynik">${w.osoby.map(o => `<b>${esc(o.kto)}</b>${o.nowa ? ' (nowa osoba — zostanie dodana do zespołu)' : ''}${o.poza_plikiem ? ' (nie ma jej w pliku — cały miesiąc wolny)' : ''}: ${o.dni_pracy} dni pracy, ${o.dni_wolne} wolnych${o.dotkniete ? `, <b>${o.dotkniete} ${o.dotkniete === 1 ? 'wizyta' : 'wizyt'} poza nową dostępnością</b>` : ''}`).join('<br>')}${w.dotkniete.length ? '<br>' + w.dotkniete.slice(0, 10).map(x => `${esc(x.start.slice(0, 16))} ${esc(x.klient_nazwa)} — ${esc(x.kategoria)} (${esc(x.pracownik)})`).join('<br>') : ''}</div>`;
       }
       h += `<div class="trm-stopka"><button class="trm-btn" onclick="TRM.kadZapisz(true, false)">Sprawdź wpływ na wizyty</button><button class="trm-btn primary" onclick="TRM.kadZapisz(false, false)">Zapisz grafik na ${esc(d.miesiac)}</button></div>`;
     }
@@ -3014,10 +3025,12 @@
     fr.onerror = () => { TRM.kad = { blad: 'Nie udało się odczytać pliku.', mapa: {} }; renderUstawienia(); };
     fr.readAsDataURL(f);
   };
-  TRM.kadMapa = (i, val) => { const o = TRM.kad && TRM.kad.dane && TRM.kad.dane.osoby[i]; if (o) { TRM.kad.mapa[o.kadromierz] = val; TRM.kad.wynik = null; } };
+  TRM.kadMapa = (i, val) => { const o = TRM.kad && TRM.kad.dane && TRM.kad.dane.osoby[i]; if (o) { TRM.kad.mapa[o.kadromierz] = val; TRM.kad.wynik = null; renderUstawienia(); } };
+  TRM.kadPoza = (kto, zazn) => { const k = TRM.kad; if (!k) return; k.poza = k.poza || {}; k.poza[kto] = !!zazn; k.wynik = null; };
   TRM.kadZapisz = async (podglad, wymus) => {
     const k = TRM.kad; if (!k || !k.dane) return;
-    const d = await api('trm_kadromierz_zapisz', { miesiac: k.dane.miesiac, zmiany: k.dane.zmiany, mapa: k.mapa, podglad: !!podglad, wymus: !!wymus });
+    const pozaPlikiem = Object.keys(k.poza || {}).filter(p => k.poza[p]);
+    const d = await api('trm_kadromierz_zapisz', { miesiac: k.dane.miesiac, zmiany: k.dane.zmiany, mapa: k.mapa, poza_plikiem: pozaPlikiem, podglad: !!podglad, wymus: !!wymus });
     if (d.status !== 'success') return toast('error', 'Nie zapisano', d.message);
     if (d.podglad) { k.wynik = d; return renderUstawienia(); }
     if (d.wymaga_decyzji) { if (window.confirm(d.message + '\n\n' + d.dotkniete.slice(0, 10).map(x => `${x.start.slice(0, 16)} ${x.klient_nazwa} — ${x.kategoria}`).join('\n') + '\n\nZapisać grafik mimo to? (wizyty zostaną do rozwiązania w Sprawach)')) return TRM.kadZapisz(false, true); return; }
@@ -3026,23 +3039,53 @@
     if (typeof window.trm_odswiezDane === 'function') await window.trm_odswiezDane();
     renderUstawienia();
   };
-  // zbiorczy podgląd obsady: pracownicy w wierszach, realne dni wybranego tygodnia w kolumnach (raport T09)
+  // zbiorczy podgląd obsady: pracownicy w wierszach, realne dni w kolumnach (raport T09)
+  // 8.12.2026 (prośba właściciela „niech będzie też widać cały miesiąc, a nie tylko tygodnie”):
+  // ten sam widok ma dwa tryby — tydzień (pełne godziny) i miesiąc (kompaktowa siatka 28–31 dni z podsumowaniem).
+  const godzWMin = (x) => { const [a, b] = [x.od, x.do].map(t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))); return Math.max(0, b - a); };
+  const bezZera = (t) => String(t).replace(/^0/, '');
+  /** Przedziały pracy osoby w danym dniu: wyjątek dnia ma pierwszeństwo przed regułą cykliczną; 00:00–00:00 = wolne. */
+  function przedzialyDnia(p, dz) {
+    const wyj = wyjatkiDnia(p, dz);
+    return wyj.length ? wyj.filter(x => !(x.od === '00:00' && x.do === '00:00'))
+      : TRM.dane.grafik.filter(x => x.pracownik === p && Number(x.dzien_tyg) === dzienTyg(dz) && !jestWyjatkiem(x) && (!x.od_daty || x.od_daty <= dz) && (!x.do_daty || x.do_daty >= dz));
+  }
   function obsadaTabela(prac) {
-    const od = TRM.ust.tydzienOd || poniedzialek(dzisStr()); TRM.ust.tydzienOd = od;
-    const dni = [0, 1, 2, 3, 4, 5, 6].map(i => dodajDni(od, i)), dzis = dzisStr();
+    const miesiac = TRM.ust.obsadaTryb === 'miesiac';
+    const dzis = dzisStr();
     const nieob = TRM.dane.nieobecnosci || [];
     const wyb = TRM.ust.dzien; // R05: wybrana komórka {prac, data}
+    let dni, naglowek;
+    if (miesiac) {
+      const mc = TRM.ust.obsadaMiesiac || dzis.slice(0, 7); TRM.ust.obsadaMiesiac = mc;
+      const ile = new Date(Number(mc.slice(0, 4)), Number(mc.slice(5, 7)), 0).getDate();
+      dni = []; for (let i = 1; i <= ile; i++) dni.push(mc + '-' + String(i).padStart(2, '0'));
+      naglowek = `<button class="trm-btn sm fix" onclick="TRM.ustMiesiac(-1)" aria-label="Poprzedni miesiąc">‹</button><span class="fix small"><b>${esc(MIES[Number(mc.slice(5, 7)) - 1])} ${esc(mc.slice(0, 4))}</b></span><button class="trm-btn sm fix" onclick="TRM.ustMiesiac(1)" aria-label="Następny miesiąc">›</button><button class="trm-btn sm fix" onclick="TRM.ustMiesiac(0)">Ten miesiąc</button>`;
+    } else {
+      const od = TRM.ust.tydzienOd || poniedzialek(dzisStr()); TRM.ust.tydzienOd = od;
+      dni = [0, 1, 2, 3, 4, 5, 6].map(i => dodajDni(od, i));
+      naglowek = `<button class="trm-btn sm fix" onclick="TRM.ustTydzien(-1)" aria-label="Poprzedni tydzień">‹</button><span class="fix small"><b>${esc(ladnaData(od, true))} – ${esc(ladnaData(dni[6], true))}</b></span><button class="trm-btn sm fix" onclick="TRM.ustTydzien(1)" aria-label="Następny tydzień">›</button><button class="trm-btn sm fix" onclick="TRM.ustTydzien(0)">Ten tydzień</button>`;
+    }
     const kom = (p, dz) => {
       const wyj = wyjatkiDnia(p, dz);
-      const g = wyj.length ? wyj.filter(x => !(x.od === '00:00' && x.do === '00:00')) : TRM.dane.grafik.filter(x => x.pracownik === p && Number(x.dzien_tyg) === dzienTyg(dz) && !jestWyjatkiem(x) && (!x.od_daty || x.od_daty <= dz) && (!x.do_daty || x.do_daty >= dz));
+      const g = przedzialyDnia(p, dz);
       const bl = nieob.filter(n => n.pracownik === p && String(n.od).slice(0, 10) <= dz && String(n.do).slice(0, 10) >= dz);
       const txt = g.length ? g.map(x => x.od + '–' + x.do).join(', ') : 'wolne';
       const akt = wyb && wyb.prac === p && wyb.data === dz;
-      return `<span class="kom ${bl.length ? 'blok' : g.length ? '' : 'wolne'} ${wyj.length ? 'wyjatek' : ''} ${akt ? 'akt' : ''}" role="button" tabindex="0" aria-pressed="${akt ? 'true' : 'false'}" onclick="TRM.ustDzienWybierz('${esc(p).replace(/'/g, "\\'")}','${dz}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" aria-label="${esc(p)}, ${esc(ladnaData(dz, true))}: ${esc(txt)}${wyj.length ? ' (wyjątek dnia)' : ''} — zmień ten dzień">${esc(txt)}${wyj.length ? '<br><small>wyjątek dnia</small>' : ''}${bl.length ? `<br><small>${esc(bl.map(b => b.typ + ' ' + String(b.od).slice(11, 16) + '–' + String(b.do).slice(11, 16)).join(', '))}</small>` : ''}</span>`;
+      const tresc = miesiac
+        ? (g.length ? g.map(x => `${esc(bezZera(x.od))}<br>${esc(bezZera(x.do))}`).join('<hr>') : '<span class="pusto">·</span>')
+        : `${esc(txt)}${wyj.length ? '<br><small>wyjątek dnia</small>' : ''}${bl.length ? `<br><small>${esc(bl.map(b => b.typ + ' ' + String(b.od).slice(11, 16) + '–' + String(b.do).slice(11, 16)).join(', '))}</small>` : ''}`;
+      return `<span class="kom ${bl.length ? 'blok' : g.length ? '' : 'wolne'} ${wyj.length ? 'wyjatek' : ''} ${akt ? 'akt' : ''}" role="button" tabindex="0" aria-pressed="${akt ? 'true' : 'false'}" onclick="TRM.ustDzienWybierz('${esc(p).replace(/'/g, "\\'")}','${dz}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" aria-label="${esc(p)}, ${esc(ladnaData(dz, true))}: ${esc(txt)}${wyj.length ? ' (wyjątek dnia)' : ''}${bl.length ? ' (nieobecność)' : ''} — zmień ten dzień">${tresc}</span>`;
     };
-    return `<div class="trm-card"><div class="trm-row" style="margin-bottom:8px"><h3 style="margin:0">Obsada zespołu</h3><div class="trm-spacer"></div><button class="trm-btn sm fix" onclick="TRM.ustTydzien(-1)" aria-label="Poprzedni tydzień">‹</button><span class="fix small"><b>${esc(ladnaData(od, true))} – ${esc(ladnaData(dni[6], true))}</b></span><button class="trm-btn sm fix" onclick="TRM.ustTydzien(1)" aria-label="Następny tydzień">›</button><button class="trm-btn sm fix" onclick="TRM.ustTydzien(0)">Ten tydzień</button></div>
-    <div style="overflow:auto"><table class="trm-obsada"><thead><tr><th>Osoba</th>${dni.map(dz => `<th class="${dz === dzis ? 'dzis' : ''}">${DNI_K[dzienTyg(dz)]} ${dz.slice(8, 10)}.${dz.slice(5, 7)}</th>`).join('')}</tr></thead><tbody>${prac.map(p => `<tr><td class="os">${esc(p)}</td>${dni.map(dz => `<td>${kom(p, dz)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-    <div class="trm-pomoc">Zielone = grafik tego dnia, żółte = nieobecność/blokada, szare = wolne, obramowanie przerywane = wyjątek tylko na ten dzień. Kliknij komórkę, aby zmienić <b>ten jeden dzień</b> (skrócony dzień, dodatkowa zmiana, dzień wolny) bez ruszania stałego harmonogramu.</div>
+    const podsum = (p) => {
+      let dniP = 0, min = 0;
+      dni.forEach(dz => { const g = przedzialyDnia(p, dz); if (g.length) { dniP++; min += g.reduce((s, x) => s + godzWMin(x), 0); } });
+      return `<small class="muted">${dniP} ${dniP === 1 ? 'dzień' : 'dni'} · ${Math.round(min / 60)} h</small>`;
+    };
+    const przelacznik = `<div class="trm-przel" role="group" aria-label="Zakres obsady"><button class="trm-btn sm ${miesiac ? '' : 'primary'}" aria-pressed="${miesiac ? 'false' : 'true'}" onclick="TRM.ustObsadaTryb('tydzien')">Tydzień</button><button class="trm-btn sm ${miesiac ? 'primary' : ''}" aria-pressed="${miesiac ? 'true' : 'false'}" onclick="TRM.ustObsadaTryb('miesiac')">Miesiąc</button></div>`;
+    return `<div class="trm-card"><div class="trm-row" style="margin-bottom:8px"><h3 style="margin:0">Obsada zespołu</h3>${przelacznik}<div class="trm-spacer"></div>${naglowek}</div>
+    <div class="${miesiac ? 'trm-obsada-scroll' : ''}" style="overflow:auto"><table class="trm-obsada ${miesiac ? 'mies' : ''}"><thead><tr><th class="os">Osoba</th>${dni.map(dz => { const dt = dzienTyg(dz); return `<th class="${dz === dzis ? 'dzis' : ''} ${dt >= 6 ? 'weekend' : ''}">${miesiac ? `${dz.slice(8, 10)}<br><span class="muted">${DNI_K[dt]}</span>` : `${DNI_K[dt]} ${dz.slice(8, 10)}.${dz.slice(5, 7)}`}</th>`; }).join('')}</tr></thead><tbody>${prac.map(p => `<tr><td class="os">${esc(p)}${miesiac ? '<br>' + podsum(p) : ''}</td>${dni.map(dz => `<td class="${dzienTyg(dz) >= 6 ? 'weekend' : ''}">${kom(p, dz)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <div class="trm-pomoc">${miesiac ? 'Zielone = grafik tego dnia, żółte = nieobecność/blokada, puste = wolne. Komórka pokazuje godzinę wejścia i wyjścia, a pod nazwiskiem jest suma dni i godzin miesiąca. Wyjątki pojedynczych dni rozpoznasz w widoku tygodnia.' : 'Zielone = grafik tego dnia, żółte = nieobecność/blokada, szare = wolne, obramowanie przerywane = wyjątek tylko na ten dzień.'} Kliknij komórkę, aby zmienić <b>ten jeden dzień</b> (skrócony dzień, dodatkowa zmiana, dzień wolny) bez ruszania stałego harmonogramu.</div>
     ${wyb && prac.includes(wyb.prac) ? dzienEdytorHtml(wyb) : ''}</div>`;
   }
   // R05: wyjątek dnia = wiersz grafiku z od_daty === do_daty === data; zastępuje regułę cykliczną tylko w tym dniu; 00:00–00:00 = dzień wolny
@@ -3101,6 +3144,18 @@
     TRM.dane.grafik = d.grafik; toast('success', 'Przywrócono stały harmonogram', `${w.prac}, ${ladnaData(w.data, true)}`); TRM.ust.dzienTryb = null; TRM.ust.dzienPodglad = null; renderUstawienia();
   };
   TRM.ustTydzien = (n) => { TRM.ust.tydzienOd = n === 0 ? poniedzialek(dzisStr()) : dodajDni(TRM.ust.tydzienOd || poniedzialek(dzisStr()), 7 * n); renderUstawienia(); };
+  // 8.12.2026: przełącznik Tydzień / Miesiąc w obsadzie; wejście w miesiąc ustawia miesiąc oglądanego tygodnia
+  TRM.ustObsadaTryb = (tryb) => {
+    TRM.ust.obsadaTryb = tryb === 'miesiac' ? 'miesiac' : 'tydzien';
+    if (TRM.ust.obsadaTryb === 'miesiac' && !TRM.ust.obsadaMiesiac) TRM.ust.obsadaMiesiac = (TRM.ust.tydzienOd || dzisStr()).slice(0, 7);
+    renderUstawienia();
+  };
+  TRM.ustMiesiac = (n) => {
+    const mc = TRM.ust.obsadaMiesiac || dzisStr().slice(0, 7);
+    if (n === 0) TRM.ust.obsadaMiesiac = dzisStr().slice(0, 7);
+    else { const d = new Date(Number(mc.slice(0, 4)), Number(mc.slice(5, 7)) - 1 + n, 1); TRM.ust.obsadaMiesiac = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; }
+    renderUstawienia();
+  };
   TRM.ustGrafikOsoba = (p) => { TRM.ust.prac = p; renderUstawienia(); const k = el('trm-grafik-osoba'); if (k) k.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
   TRM.ustZapiszGrafik = async (wymus) => {
     const g = zbierzGodziny('trm-gr'); const wzorce = []; Object.keys(g).forEach(dz => g[dz].forEach(p => wzorce.push({ dzien_tyg: Number(dz), od: p.od, do: p.do })));

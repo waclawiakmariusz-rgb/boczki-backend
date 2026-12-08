@@ -8,15 +8,16 @@ require(path.join(KORZEN, 'node_modules', 'dotenv')).config({ path: path.join(KO
 if (process.env.DB_NAME !== 'estelio_test' || String(process.env.DB_PORT) !== '3307') throw new Error('To nie jest baza izolowana — odmowa');
 const mysql = require(path.join(KORZEN, 'node_modules', 'mysql2', 'promise'));
 const T = 'demo-test';
-const OSOBY = ['Anna', 'Ola', 'Marta', 'Karolina Nowa'];
+const OSOBY = ['Anna', 'Ola', 'Marta', 'Karolina Nowa', 'Nina'];
 
 (async () => {
   const c = await mysql.createConnection({ host: process.env.DB_HOST, port: process.env.DB_PORT, user: process.env.DB_USER, password: process.env.DB_PASSWORD, database: process.env.DB_NAME });
   const q = (s, p = []) => c.query(s, p).then(([r]) => r).catch(() => ({ affectedRows: 0 }));
   const w = {};
   w.grafik = (await q(`DELETE FROM Term_Grafik WHERE tenant_id = ? AND pracownik IN (?) AND od_daty IS NOT NULL AND od_daty = do_daty AND od_daty BETWEEN '2027-01-01' AND '2027-01-31'`, [T, OSOBY])).affectedRows;
-  w.osoba = (await q(`DELETE FROM Pracownicy WHERE tenant_id = ? AND imie = 'Karolina Nowa'`, [T])).affectedRows;
-  w.termPrac = (await q(`DELETE FROM Term_Pracownicy WHERE tenant_id = ? AND pracownik = 'Karolina Nowa'`, [T])).affectedRows;
+  w.nina = (await q(`DELETE FROM Term_Grafik WHERE tenant_id = ? AND pracownik = 'Nina'`, [T])).affectedRows;
+  w.osoba = (await q(`DELETE FROM Pracownicy WHERE tenant_id = ? AND imie IN ('Karolina Nowa', 'Nina')`, [T])).affectedRows;
+  w.termPrac = (await q(`DELETE FROM Term_Pracownicy WHERE tenant_id = ? AND pracownik IN ('Karolina Nowa', 'Nina')`, [T])).affectedRows;
   w.mapa = (await q(`DELETE FROM Term_Kadromierz_Mapa WHERE tenant_id = ?`, [T])).affectedRows;
   w.sprawy = (await q(`DELETE FROM Term_Sprawy WHERE tenant_id = ? AND klucz LIKE 'E18:kadromierz:%'`, [T])).affectedRows;
   w.dziennik = (await q(`DELETE FROM Logi WHERE tenant_id = ? AND akcja = 'TERMINARZ: GRAFIK Z KADROMIERZA'`, [T])).affectedRows;

@@ -970,3 +970,22 @@ body.dark-mode .trm .trm-hist-chip.on { color:#f3d9e2; }
 .trm-kad-tabela th.osoba, .trm-kad-tabela td.osoba { text-align:left; position:sticky; left:0; background:var(--t-sur); font-weight:600; }
 .trm-kad-tabela .wolne { color:var(--t-mut); }
 .trm-kad-tabela .weekend { background:rgba(197,79,127,.07); }
+
+/* Obsada: przełącznik zakresu i widok miesiąca (8.12.2026 — „niech będzie też widać cały miesiąc”) */
+.trm-przel { display:inline-flex; gap:4px; margin-left:10px; }
+.trm-obsada-scroll { -webkit-overflow-scrolling:touch; }
+.trm-obsada th.weekend { color:var(--t-acc); }
+.trm-obsada.mies { font-size:11px; white-space:nowrap; }
+.trm-obsada.mies th, .trm-obsada.mies td { padding:3px 2px; text-align:center; }
+.trm-obsada.mies th.os, .trm-obsada.mies td.os { position:sticky; left:0; z-index:1; background:var(--t-sur); text-align:left; padding-right:10px; min-width:110px; }
+.trm-obsada.mies td.os small { font-weight:400; font-size:10.5px; display:block; }
+.trm-obsada.mies .kom { min-width:34px; min-height:30px; padding:3px 2px; border-radius:6px; line-height:1.15; font-size:10.5px; }
+.trm-obsada.mies .kom hr { border:0; border-top:1px solid currentColor; opacity:.25; margin:2px 0; }
+.trm-obsada.mies .kom .pusto { opacity:.45; }
+.trm-obsada.mies .kom.wyjatek { outline:none; }   /* po imporcie miesiąca KAŻDY dzień jest wyjątkiem — ramka byłaby samym szumem */
+.trm-obsada.mies td.weekend { background:rgba(197,79,127,.05); }
+
+/* Import: osoby z zespołu, których nie ma w pliku */
+.trm-kad-poza-lista { display:flex; flex-wrap:wrap; gap:6px 16px; margin:8px 0 6px; }
+.trm-kad-poza-lista label { display:inline-flex; align-items:center; gap:6px; font-weight:600; text-transform:none; letter-spacing:normal; font-size:14px; }
+.trm-kad-poza-lista input { width:18px; height:18px; }

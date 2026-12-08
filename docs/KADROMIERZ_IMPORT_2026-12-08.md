@@ -37,3 +37,35 @@ pomijamy — dzień zostaje wolny). Dni wolne nie mają wiersza. Sprawdzone na p
 
 - Migracja tylko dodająca (nowa tabela), idempotentna; bez zmian istniejących tabel.
 - Na prawdziwym pliku Boczków: dwie osoby dopasowują się same (po imieniu i po imieniu z inicjałem), dwie nie mają odpowiednika w zespole (manager wskazuje istniejącą osobę albo zostawia „nowa osoba”). Prawdziwego pliku NIE trzymamy w repo (nazwiska pracowników).
+
+---
+
+## Poprawka z 8.12.2026 wieczorem (po pierwszym imporcie u Boczków)
+
+**Zgłoszenie właściciela:** „dodałem grafik na styczeń i okazuje się, że osoba, której już nie ma w grafiku, nadal jest w terminarzu
+Estelio”. Dotyczyło osoby, której nie było w pliku z Kadromierza. **Druga prośba:** „zrób też lepszy widok tego grafiku, niech będzie
+widać cały miesiąc, a nie tylko tygodnie”.
+
+**Przyczyna (potwierdzona odczytem na produkcji):** import zapisywał wyjątki dzienne wyłącznie osobom obecnym w pliku (cztery osoby,
+po 31 wpisów). Osoba spoza pliku zostawała na swoim stałym harmonogramie tygodniowym, więc terminarz dalej pokazywał ją jako
+pracującą. Komunikat po imporcie wymieniał tylko osoby z pliku i to było zgodne z tym, co faktycznie zrobił.
+
+**Zmiana w imporcie:**
+
+| warstwa | zmiana |
+|---|---|
+| `routes/terminarz.js` | `trm_kadromierz_zapisz` przyjmuje `poza_plikiem` (lista osób z zespołu). Każda dostaje wyjątek `00:00–00:00` na każdy dzień miesiąca, jest liczona przy sprawdzaniu wpływu na wizyty (sprawa E18 jak u pozostałych) i opisana w Dzienniku jako „nieobecna w pliku — cały miesiąc wolny”. Nie trafia do `Term_Kadromierz_Mapa` (nie ma nazwy z pliku) i nie jest zakładana w `Pracownicy`. Osoba obecna w pliku pod inną nazwą jest pomijana — plik ma pierwszeństwo. Nieznane nazwisko = odmowa przed zapisem |
+| `public/terminarz.js` | w karcie importu sekcja „W zespole są osoby, których nie ma w tym pliku” z zaznaczeniem na każdej osobie (domyślnie zaznaczone), `TRM.kadPoza`; podpowiedź, że osobę, która odeszła, lepiej wyłączyć w zakładce Zespół; oznaczenia w podglądzie i w komunikacie po zapisie |
+
+**Widok miesiąca w obsadzie zespołu:** przełącznik Tydzień / Miesiąc (`TRM.ustObsadaTryb`), nawigacja po miesiącach (`TRM.ustMiesiac`),
+siatka osoba × dni miesiąca z godziną wejścia i wyjścia, pustą komórką na dzień wolny, wyróżnionymi weekendami, przyklejoną kolumną
+nazwisk i sumą „N dni · M h” pod nazwiskiem. Klik w komórkę otwiera ten sam edytor jednego dnia co w tygodniu. Wspólna funkcja
+`przedzialyDnia(p, dz)` liczy przedziały dla obu trybów, więc tydzień i miesiąc nie mogą się rozjechać.
+
+**Testy:** `tests/kadromierz-osoby-poza-plikiem.test.js` (6 testów: podgląd, zapis 31 dni wolnych bez wpisu w mapie, wizyty i sprawa
+E18, brak zaznaczenia = brak zmian, osoba spoza zespołu odrzucona, pierwszeństwo pliku; dodatkowo wpięcie panelu i style).
+Próba `narzedzia/proby/kadromierz-poza-plikiem.json` + zasiew `skrypty/kadromierz-zasiew.js` (dodaje do demo-test osobę „Nina”
+ze stałym harmonogramem, czyli odpowiednik sytuacji z salonu). Przegląd: `proby-wyniki/PRZEGLAD_kadromierz-poza-plikiem_2026-12-08.html`.
+
+**Do zapamiętania dla salonu:** import działa na jeden miesiąc. Po tym miesiącu wraca stały harmonogram tygodniowy, więc osoba, która
+odeszła z salonu, pojawi się znów w następnym miesiącu, dopóki nie zostanie wyłączona w Terminarz → Ustawienia → Zespół.
