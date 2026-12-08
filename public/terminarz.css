@@ -959,3 +959,14 @@ body.dark-mode .trm .trm-hist-chip.on { color:#f3d9e2; }
   .trm-top2 .trm-btn { min-height:38px; padding:7px 12px; }
   .trm-grid { max-height:calc(100vh - 150px); }
 }
+
+/* Import grafiku z Kadromierza (8.12.2026): dopasowanie nazwisk + podgląd osoba × dzień */
+.trm-kad-mapa { width:100%; border-collapse:collapse; margin:10px 0; font-size:13.5px; }
+.trm-kad-mapa th, .trm-kad-mapa td { padding:6px 8px; border-bottom:1px solid var(--t-line); text-align:left; }
+.trm-kad-mapa select { min-width:220px; max-width:100%; }
+.trm-kad-scroll { overflow-x:auto; margin:10px 0; -webkit-overflow-scrolling:touch; }
+.trm-kad-tabela { border-collapse:collapse; font-size:11.5px; white-space:nowrap; }
+.trm-kad-tabela th, .trm-kad-tabela td { border:1px solid var(--t-line); padding:3px 5px; text-align:center; }
+.trm-kad-tabela th.osoba, .trm-kad-tabela td.osoba { text-align:left; position:sticky; left:0; background:var(--t-sur); font-weight:600; }
+.trm-kad-tabela .wolne { color:var(--t-mut); }
+.trm-kad-tabela .weekend { background:rgba(197,79,127,.07); }

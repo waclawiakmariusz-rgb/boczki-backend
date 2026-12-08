@@ -1639,7 +1639,7 @@
     nowaRysujPropozycje();
   }
   function renderNowaSzybka(n, lista) {
-    // „· DominikaR" w nagłówku brzmiało jak wykonawca wizyty, a to tylko kolumna, w którą kliknięto
+    // „· KarolinaB" w nagłówku brzmiało jak wykonawca wizyty, a to tylko kolumna, w którą kliknięto
     // (zgłoszenie #10). Nazywamy rzecz po imieniu — wykonawcę ustawia się niżej, przy zabiegach.
     return naglowekPanelu('Nowa wizyta', `${esc(ladnaData(n.start.slice(0, 10)))}${n.domyslny ? ' · z kolumny ' + esc(n.domyslny) : ''}`)
       + sekcjaKlientHtml(n) + sekcjaUslugiHtml(n, lista) + sekcjaTerminuHtml(n) + stopkaNowej(n);
@@ -2967,8 +2967,65 @@
     return obsadaTabela(prac) +
     `${bez.length ? `<div class="trm-note warn small">Bez grafiku: ${bez.map(esc).join(', ')}. <button class="trm-btn sm" onclick="TRM.ustGrafikZSalonu()">Skopiuj godziny salonu do osób bez grafiku</button></div>` : ''}
     <div class="trm-card" id="trm-grafik-osoba"><div class="trm-row" style="margin-bottom:10px"><div class="fix"><label>Stały harmonogram osoby</label><select onchange="TRM.ust.prac=this.value;TRM.widokZmien('ustawienia')" style="width:auto">${prac.map(p => `<option value="${esc(p)}" ${p === kto_ ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></div><div class="trm-pomoc" style="align-self:flex-end">Reguła cykliczna (co tydzień). Zmiana nie odwołuje wizyt — najpierw pokażemy listę zagrożonych terminów.</div></div>
-    ${godzinyHtml(g, 'trm-gr')}<div class="trm-stopka"><span class="muted small fix">Stały harmonogram: <b>${esc(kto_)}</b></span><button class="trm-btn primary" onclick="TRM.ustZapiszGrafik(false)">Zapisz grafik</button></div></div>`;
+    ${godzinyHtml(g, 'trm-gr')}<div class="trm-stopka"><span class="muted small fix">Stały harmonogram: <b>${esc(kto_)}</b></span><button class="trm-btn primary" onclick="TRM.ustZapiszGrafik(false)">Zapisz grafik</button></div></div>` + kadHtml();
   }
+  // ── Import grafiku z Kadromierza (8.12.2026): plik eksportu „Zmiany” → wyjątki dzienne na cały miesiąc, dni bez zmiany = wolne ──
+  function kadHtml() {
+    const k = TRM.kad || {};
+    let h = `<div class="trm-card" id="trm-kad" style="margin-top:14px"><h3>Import grafiku z Kadromierza</h3>
+      <div class="trm-pomoc" style="margin-bottom:8px">Wskaż plik eksportu zmian z Kadromierza (.xls lub .xlsx, zakładka „Zmiany”). Każda osoba dostanie na każdy dzień miesiąca godziny z pliku, a dni bez zmiany będą wolne. Osoby, których nie ma jeszcze w Estelio, dodamy do zespołu. Wizyty poza nową dostępnością pokażemy przed zapisem.</div>
+      <div class="trm-row"><input type="file" id="trm-kad-plik" accept=".xls,.xlsx" onchange="TRM.kadWczytaj(this)"></div>`;
+    if (k.laduje) h += '<div class="trm-note">Czytam plik…</div>';
+    if (k.blad) h += `<div class="trm-note bad">${esc(k.blad)}</div>`;
+    if (k.zapisano) {
+      const z = k.zapisano;
+      h += `<div class="trm-note ok" id="trm-kad-zapisano"><b>${esc(z.message)}</b> ${z.osoby.map(o => `${esc(o.kto)}: ${o.dni_pracy} dni pracy, ${o.dni_wolne} wolnych`).join(' · ')}.${z.nowe_osoby.length ? ` <br><b>Dodano do zespołu: ${z.nowe_osoby.map(esc).join(', ')}.</b> Dla porządku nadaj tej osobie dostęp (PIN) w Administracja → Dostępy.` : ''}${z.dotkniete ? `<br>Wizyty poza nową dostępnością: ${z.dotkniete} — są w Sprawach do rozwiązania.` : ''}</div>`;
+    }
+    const d = k.dane;
+    if (d) {
+      h += `<div class="trm-note" id="trm-kad-info">Plik <b>${esc(k.nazwaPliku || '')}</b> · miesiąc <b>${esc(d.miesiac)}</b> · zmian: <b>${d.zmiany.length}</b> · osób: <b>${d.osoby.length}</b>${d.pominiete.length ? ` · pominięte wiersze: ${d.pominiete.length} <span class="muted small">(${esc(d.pominiete.slice(0, 3).join('; '))}${d.pominiete.length > 3 ? '…' : ''})</span>` : ''}</div>`;
+      h += `<table class="trm-kad-mapa" id="trm-kad-mapa"><thead><tr><th>W Kadromierzu</th><th>W Estelio</th><th>Dopasowanie</th></tr></thead><tbody>` + d.osoby.map((o, i) => {
+        const w = (k.mapa && k.mapa[o.kadromierz] !== undefined) ? k.mapa[o.kadromierz] : o.estelio;
+        return `<tr><td><b>${esc(o.kadromierz)}</b></td><td><select onchange="TRM.kadMapa(${i}, this.value)">${d.pracownicy.map(p => `<option value="${esc(p)}"${p === w ? ' selected' : ''}>${esc(p)}</option>`).join('')}<option value=""${!w ? ' selected' : ''}>+ nowa osoba w zespole: ${esc(o.kadromierz)}</option></select></td><td class="muted small">${esc(o.zrodlo)}</td></tr>`;
+      }).join('') + '</tbody></table>';
+      const dniTyg = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
+      h += `<div class="trm-kad-scroll"><table class="trm-kad-tabela" id="trm-kad-tabela"><thead><tr><th class="osoba">Osoba</th>${d.dni.map(dz => { const dow = new Date(dz + 'T00:00:00').getDay(); return `<th class="${dow === 0 || dow === 6 ? 'weekend' : ''}">${dz.slice(8)}<br><span class="muted">${dniTyg[dow]}</span></th>`; }).join('')}</tr></thead><tbody>`
+        + d.osoby.map(o => `<tr><td class="osoba">${esc(o.kadromierz)}</td>${d.dni.map(dz => { const dow = new Date(dz + 'T00:00:00').getDay(); const zm = d.zmiany.filter(z => z.pracownik === o.kadromierz && z.data === dz); return `<td class="${dow === 0 || dow === 6 ? 'weekend' : ''}">${zm.length ? zm.map(z => esc(z.od + '–' + z.do)).join('<br>') : '<span class="wolne">wolne</span>'}</td>`; }).join('')}</tr>`).join('')
+        + '</tbody></table></div>';
+      if (k.wynik) {
+        const w = k.wynik;
+        h += `<div class="trm-note ${w.dotkniete.length ? 'warn' : 'ok'}" id="trm-kad-wynik">${w.osoby.map(o => `<b>${esc(o.kto)}</b>${o.nowa ? ' (nowa osoba — zostanie dodana do zespołu)' : ''}: ${o.dni_pracy} dni pracy, ${o.dni_wolne} wolnych${o.dotkniete ? `, <b>${o.dotkniete} ${o.dotkniete === 1 ? 'wizyta' : 'wizyt'} poza nową dostępnością</b>` : ''}`).join('<br>')}${w.dotkniete.length ? '<br>' + w.dotkniete.slice(0, 10).map(x => `${esc(x.start.slice(0, 16))} ${esc(x.klient_nazwa)} — ${esc(x.kategoria)} (${esc(x.pracownik)})`).join('<br>') : ''}</div>`;
+      }
+      h += `<div class="trm-stopka"><button class="trm-btn" onclick="TRM.kadZapisz(true, false)">Sprawdź wpływ na wizyty</button><button class="trm-btn primary" onclick="TRM.kadZapisz(false, false)">Zapisz grafik na ${esc(d.miesiac)}</button></div>`;
+    }
+    return h + '</div>';
+  }
+  TRM.kadWczytaj = (input) => {
+    const f = input && input.files && input.files[0]; if (!f) return;
+    TRM.kad = { laduje: true, nazwaPliku: f.name, mapa: {} }; renderUstawienia();
+    const fr = new FileReader();
+    fr.onload = async () => {
+      const b64 = String(fr.result).split(',')[1] || '';
+      const d = await api('trm_kadromierz_podglad', { plik_b64: b64, nazwa_pliku: f.name });
+      if (d.status !== 'success') { TRM.kad = { blad: d.message, mapa: {} }; return renderUstawienia(); }
+      const mapa = {}; d.osoby.forEach(o => { mapa[o.kadromierz] = o.estelio; });
+      TRM.kad = { dane: d, mapa, nazwaPliku: f.name }; renderUstawienia();
+    };
+    fr.onerror = () => { TRM.kad = { blad: 'Nie udało się odczytać pliku.', mapa: {} }; renderUstawienia(); };
+    fr.readAsDataURL(f);
+  };
+  TRM.kadMapa = (i, val) => { const o = TRM.kad && TRM.kad.dane && TRM.kad.dane.osoby[i]; if (o) { TRM.kad.mapa[o.kadromierz] = val; TRM.kad.wynik = null; } };
+  TRM.kadZapisz = async (podglad, wymus) => {
+    const k = TRM.kad; if (!k || !k.dane) return;
+    const d = await api('trm_kadromierz_zapisz', { miesiac: k.dane.miesiac, zmiany: k.dane.zmiany, mapa: k.mapa, podglad: !!podglad, wymus: !!wymus });
+    if (d.status !== 'success') return toast('error', 'Nie zapisano', d.message);
+    if (d.podglad) { k.wynik = d; return renderUstawienia(); }
+    if (d.wymaga_decyzji) { if (window.confirm(d.message + '\n\n' + d.dotkniete.slice(0, 10).map(x => `${x.start.slice(0, 16)} ${x.klient_nazwa} — ${x.kategoria}`).join('\n') + '\n\nZapisać grafik mimo to? (wizyty zostaną do rozwiązania w Sprawach)')) return TRM.kadZapisz(false, true); return; }
+    TRM.kad = { zapisano: d, mapa: {} };
+    toast('success', 'Zapisano grafik z Kadromierza', d.message);
+    if (typeof window.trm_odswiezDane === 'function') await window.trm_odswiezDane();
+    renderUstawienia();
+  };
   // zbiorczy podgląd obsady: pracownicy w wierszach, realne dni wybranego tygodnia w kolumnach (raport T09)
   function obsadaTabela(prac) {
     const od = TRM.ust.tydzienOd || poniedzialek(dzisStr()); TRM.ust.tydzienOd = od;

@@ -20,6 +20,7 @@ const { normalizujNazwe } = require('./nazwy'); // audyt 10.11.2026: imiona bez 
 const crypto = require('crypto');
 const { makeZapiszLog } = require('./logi');
 const S = require('./terminarz-silnik');
+const KAD = require('./kadromierz'); // 8.12.2026: import grafiku z Kadromierza (czyste funkcje: xlsx → zmiany → wyjątki dzienne)
 const Z = require('./terminarz-zakupy'); // ZK-02: ewidencja jednostek zakupionych zabiegów (model v2) — jedyny właściciel salda
 
 const FEATURE_KEY = 'terminarz';
@@ -253,6 +254,14 @@ module.exports = (db, opts = {}) => {
       zmieniono DATETIME NULL,
       PRIMARY KEY (tenant_id, pracownik)
     )${KOL}`, 'Term_Pracownicy');
+  // 8.12.2026: zapamiętane dopasowanie nazwisk z Kadromierza do osób w Estelio (import grafiku pamięta wybór managera).
+  mk(`CREATE TABLE IF NOT EXISTS Term_Kadromierz_Mapa (
+      tenant_id VARCHAR(100) NOT NULL,
+      nazwa_kadromierz VARCHAR(150) NOT NULL,
+      pracownik VARCHAR(100) NOT NULL,
+      zmieniono DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (tenant_id, nazwa_kadromierz)
+    )${KOL}`, 'Term_Kadromierz_Mapa');
   // ── T02/T03 (raport naprawczy 2026-10-15): zakupy klientki i jednostki zabiegowe — WSZYSTKO dodatkowe, bez zmian
   // w Sprzedaz/Uslugi. Trzy znaczenia: usługa wykonywana (Uslugi.id z czasem/zasobami), oferta sprzedażowa (wiersz
   // cennika, np. „1 obszar 4x”) → Term_Oferty mapuje ją na składniki wykonywane, zakup klientki (wiersz Sprzedaz) → Term_Zakupy.
@@ -1163,6 +1172,85 @@ module.exports = (db, opts = {}) => {
 
   async function obsluz(action, d, tenant, imie, r) {
     switch (action) {
+      // ───────── import grafiku z Kadromierza (8.12.2026, właściciel: dostępność osób z pliku eksportu zmian) ─────────
+      // Krok 1: plik → zmiany + propozycja dopasowania nazwisk. Krok 2: zapis wyjątków dziennych na cały miesiąc
+      // (dni bez zmiany = wolne), osoby spoza Estelio trafiają do zespołu; wizyty poza nową dostępnością jak przy zmianie dnia (E18).
+      case 'trm_kadromierz_podglad': {
+        wymagaj(r, ROLE_MANAGER_PLUS);
+        const b64 = String(d.plik_b64 || '').replace(/^data:[^,]*,/, '');
+        if (!b64) throw new BladUzytkownika('Wybierz plik eksportu z Kadromierza (.xls lub .xlsx).');
+        const buf = Buffer.from(b64, 'base64');
+        if (!buf.length) throw new BladUzytkownika('Plik jest pusty.');
+        if (buf.length > 2 * 1024 * 1024) throw new BladUzytkownika('Plik ma ponad 2 MB — to nie wygląda na eksport grafiku z Kadromierza.');
+        let wiersze;
+        try { wiersze = KAD.czytajXlsx(buf); } catch (e) { throw new BladUzytkownika('To nie jest plik arkusza z Kadromierza (' + e.message + '). Wyeksportuj „Zmiany” jako .xls/.xlsx.'); }
+        const p = KAD.parsujKadromierz(wiersze);
+        if (p.bledy.length) throw new BladUzytkownika(p.bledy[0]);
+        const prac = await pracownicy(tenant);
+        const mapaZap = await q(`SELECT nazwa_kadromierz, pracownik FROM Term_Kadromierz_Mapa WHERE tenant_id = ?`, [tenant]).catch(() => []);
+        const osoby = KAD.sugerujMape(p.osoby, prac, mapaZap || []);
+        return { status: 'success', miesiac: p.miesiac, dni: KAD.dniMiesiaca(p.miesiac), zmiany: p.zmiany, osoby, pominiete: p.pominiete, pracownicy: prac, nazwa_pliku: String(d.nazwa_pliku || '').slice(0, 120) };
+      }
+      case 'trm_kadromierz_zapisz': {
+        wymagaj(r, ROLE_MANAGER_PLUS);
+        const miesiac = String(d.miesiac || '');
+        if (!/^\d{4}-\d{2}$/.test(miesiac)) throw new BladUzytkownika('Nieprawidłowy miesiąc importu.');
+        const zmiany = (Array.isArray(d.zmiany) ? d.zmiany : []).filter(z => z && RE_DATA.test(String(z.data || '')) && String(z.data).startsWith(miesiac) && RE_HHMM.test(z.od) && RE_HHMM.test(z.do) && z.od < z.do && String(z.pracownik || '').trim());
+        if (!zmiany.length) throw new BladUzytkownika('W pliku nie ma żadnej zmiany do zapisania w tym miesiącu.');
+        const mapa = (d.mapa && typeof d.mapa === 'object') ? d.mapa : {};
+        const prac = await pracownicy(tenant);
+        const dni = KAD.dniMiesiaca(miesiac);
+        const od = dni[0], do_ = dni[dni.length - 1];
+        const cfg = await wspolneCfg(tenant);
+        const osobyKad = [...new Set(zmiany.map(z => String(z.pracownik).trim()))];
+        const plan = [];
+        const zajete = new Set();
+        for (const kad of osobyKad) {
+          const wybor = normalizujNazwe(String(mapa[kad] || ''));
+          const kto = wybor || normalizujNazwe(kad);
+          const nowa = !prac.includes(kto);
+          if (wybor && nowa) throw bladNieznanyPracownik(kto);
+          if (zajete.has(kto)) throw new BladUzytkownika(`Dwie osoby z pliku wskazują tę samą osobę w Estelio: ${kto}. Popraw dopasowanie.`);
+          zajete.add(kto);
+          const dniPlan = KAD.planGrafiku(zmiany.filter(z => String(z.pracownik).trim() === kad), miesiac);
+          const wyjatki = [];
+          for (const data of dni) {
+            const dt = S.dzienTygodnia(data);
+            const przedz = dniPlan[data].length ? dniPlan[data] : [{ od: '00:00', do: '00:00' }];
+            przedz.forEach(w => wyjatki.push({ pracownik: kto, dzien_tyg: dt, od: w.od, do: w.do, od_daty: data, do_daty: data }));
+          }
+          const dniPracy = Object.values(dniPlan).filter(x => x.length).length;
+          const grafikPodglad = [...cfg.grafik.filter(g => g.pracownik === kto && !(g.od_daty && g.do_daty && String(g.od_daty) === String(g.do_daty) && String(g.od_daty) >= od && String(g.od_daty) <= do_)), ...wyjatki];
+          const dotk = nowa ? [] : await wizytyDotkniete(tenant, kto, null, od, do_, (x) => { const data = String(x.start).slice(0, 10); return S.miesciSie(S.naMin(x.start), S.naMin(x.koniec), S.przedzialyZGrafiku(grafikPodglad, data)); });
+          plan.push({ kad, kto, nowa, wyjatki, dniPracy, dotk });
+        }
+        const dotknieteLacznie = plan.reduce((s, p) => s + p.dotk.length, 0);
+        const podsumowanie = plan.map(p => ({ kadromierz: p.kad, kto: p.kto, nowa: p.nowa, dni_pracy: p.dniPracy, dni_wolne: dni.length - p.dniPracy, dotkniete: p.dotk.length }));
+        const noweOsoby = plan.filter(p => p.nowa).map(p => p.kto);
+        const dotkniete = plan.flatMap(p => p.dotk);
+        if (d.podglad) return { status: 'success', podglad: true, miesiac, osoby: podsumowanie, nowe_osoby: noweOsoby, dotkniete };
+        if (dotknieteLacznie && !d.wymus) return { status: 'success', wymaga_decyzji: true, osoby: podsumowanie, nowe_osoby: noweOsoby, dotkniete, message: `Nowy grafik dotknie ${dotknieteLacznie} ${dotknieteLacznie === 1 ? 'wizyty' : 'wizyt'}. Zapis ich nie odwołuje — rozwiąż je osobno.` };
+        const conn = await polacz();
+        try {
+          await begin(conn);
+          for (const p of plan) {
+            if (p.nowa) await qc(conn, `INSERT INTO Pracownicy (id, tenant_id, imie) VALUES (?, ?, ?)`, [crypto.randomUUID(), tenant, p.kto]);
+            await qc(conn, `DELETE FROM Term_Grafik WHERE tenant_id = ? AND pracownik = ? AND od_daty IS NOT NULL AND do_daty IS NOT NULL AND od_daty = do_daty AND od_daty BETWEEN ? AND ?`, [tenant, p.kto, od, do_]);
+            for (const w of p.wyjatki) await qc(conn, `INSERT INTO Term_Grafik (tenant_id, pracownik, dzien_tyg, od, do_, od_daty, do_daty) VALUES (?, ?, ?, ?, ?, ?, ?)`, [tenant, w.pracownik, w.dzien_tyg, w.od, w.do, w.od_daty, w.do_daty]);
+            await qc(conn, `INSERT INTO Term_Kadromierz_Mapa (tenant_id, nazwa_kadromierz, pracownik) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE pracownik = VALUES(pracownik)`, [tenant, p.kad, p.kto]);
+          }
+          await commit(conn);
+        } catch (e) { await rollback(conn); throw e; } finally { conn.release(); }
+        zapiszLog(tenant, 'TERMINARZ: GRAFIK Z KADROMIERZA', imie, `Użytkownik ${imie} wczytał grafik z Kadromierza na ${miesiac}: ${plan.map(p => `${p.kto} (${p.dniPracy} dni pracy, ${dni.length - p.dniPracy} wolnych${p.nowa ? ', nowa osoba w zespole' : ''})`).join('; ')}. Wizyt poza nową dostępnością: ${dotknieteLacznie}.`);
+        for (const p of plan) {
+          if (!p.dotk.length) continue;
+          const najwczesniej = p.dotk.map(x => x.start).sort()[0];
+          await sprawaUpsert(tenant, { typ: 'E18', rezerwacja_id: null, tytul: `Grafik z Kadromierza ${p.kto} (${miesiac}) — ${p.dotk.length} ${p.dotk.length === 1 ? 'wizyta' : 'wizyt'} poza nową dostępnością`, opis: 'Grafik z pliku zapisano mimo wpływu na istniejące wizyty.',
+            dane: { zrodlo: 'kadromierz', kto: p.kto, miesiac, dotkniete: p.dotk.map(x => ({ rezerwacja_id: x.rezerwacja_id, pozycja_id: x.id, pracownik: x.pracownik, start: x.start, koniec: x.koniec, klient_nazwa: x.klient_nazwa, kategoria: x.kategoria + (x.wariant ? ' / ' + x.wariant : ''), rozwiazana: false })) },
+            priorytet: priorytetDlaCzasu(cfg.terazStr, najwczesniej), powiazany_czas: najwczesniej, klucz: `E18:kadromierz:${p.kto}:${miesiac}`, kto: imie });
+        }
+        return { status: 'success', miesiac, osoby: podsumowanie, nowe_osoby: noweOsoby, dotkniete: dotknieteLacznie, grafik: await grafik(tenant), pracownicy: await pracownicy(tenant), message: `Zapisano grafik na ${miesiac} dla ${plan.length} ${plan.length === 1 ? 'osoby' : 'osób'}.` };
+      }
       // ───────── konfiguracja (manager+) ─────────
       case 'trm_ustawienia_zapisz': {
         wymagaj(r, ROLE_MANAGER_PLUS);
@@ -2774,4 +2862,4 @@ module.exports = (db, opts = {}) => {
 module.exports.FEATURE_KEY = FEATURE_KEY;
 module.exports.priorytetZnikaniaWizyty = priorytetZnikaniaWizyty; // do prob jednostkowych (regula 48h/7dni)
 module.exports.terminHoldu = terminHoldu; // do prób jednostkowych (reguła 24 h / 24 h przed / 2 h)
-module.exports.AKCJE = ['trm_init', 'trm_ustawienia_zapisz', 'trm_zasob_zapisz', 'trm_zasob_archiwizuj', 'trm_usluga_zapisz', 'trm_grafik_zapisz', 'trm_grafik_z_godzin_salonu', 'trm_nieobecnosc_zapisz', 'trm_nieobecnosc_usun', 'trm_blokada_zapisz', 'trm_blokada_usun', 'trm_blokada_szczegoly', 'trm_zespol_zapisz', 'trm_dzien', 'trm_zakres', 'trm_rezerwacja', 'trm_szukaj_klienta', 'trm_szukaj_wizyt', 'trm_historia_klientki', 'trm_pierwsza_wizyta', 'trm_maile_ustawienia', 'trm_maile_proba', 'trm_maile_dziennik', 'trm_historia_pracownika', 'trm_historia_zabiegu', 'trm_zmiany_grafiku', 'trm_zmiany_dnia', 'trm_grafik_dzien_zapisz', 'trm_grafik_dzien_usun', 'trm_zakupy_klientki', 'trm_zakupy_uzgodnij', 'trm_zakupy_podglad', 'trm_zakupy_rejestruj', 'trm_zakup_kwalifikuj', 'trm_skladnik_kandydaci', 'trm_ewidencja_stan', 'trm_oferty_lista', 'trm_oferta_zapisz', 'trm_zakupy_import', 'trm_zakup_bilans', 'trm_ewidencja_ustaw', 'trm_zakup_przyznaj', 'trm_skladnik_weryfikuj', 'trm_skladnik_uruchom', 'trm_wykonanie_koryguj', 'trm_pozycja_zrodlo', 'trm_pozycja_potrac', 'trm_sprawdz', 'trm_szukaj', 'trm_zapisz', 'trm_zmien', 'trm_anuluj', 'trm_usun', 'trm_obecnosc', 'trm_pozycja_stan', 'trm_rozlicz_start', 'trm_rozlicz_powiaz', 'trm_notatka', 'trm_sprawy_lista', 'trm_sprawy_licznik', 'trm_sprawa_szczegoly', 'trm_sprawa_przejmij', 'trm_sprawa_przekaz', 'trm_sprawa_kontakt', 'trm_sprawa_rozwiaz', 'trm_sprawa_wznow', 'trm_sprawy_domknij', 'trm_sprawa_pozycja_obsluzono', 'trm_sprawy_przeczytane', 'trm_hold_link', 'trm_hold_wplata', 'trm_hold_zwolnij', 'trm_klient_po_telefonie'];
+module.exports.AKCJE = ['trm_init', 'trm_kadromierz_podglad', 'trm_kadromierz_zapisz', 'trm_ustawienia_zapisz', 'trm_zasob_zapisz', 'trm_zasob_archiwizuj', 'trm_usluga_zapisz', 'trm_grafik_zapisz', 'trm_grafik_z_godzin_salonu', 'trm_nieobecnosc_zapisz', 'trm_nieobecnosc_usun', 'trm_blokada_zapisz', 'trm_blokada_usun', 'trm_blokada_szczegoly', 'trm_zespol_zapisz', 'trm_dzien', 'trm_zakres', 'trm_rezerwacja', 'trm_szukaj_klienta', 'trm_szukaj_wizyt', 'trm_historia_klientki', 'trm_pierwsza_wizyta', 'trm_maile_ustawienia', 'trm_maile_proba', 'trm_maile_dziennik', 'trm_historia_pracownika', 'trm_historia_zabiegu', 'trm_zmiany_grafiku', 'trm_zmiany_dnia', 'trm_grafik_dzien_zapisz', 'trm_grafik_dzien_usun', 'trm_zakupy_klientki', 'trm_zakupy_uzgodnij', 'trm_zakupy_podglad', 'trm_zakupy_rejestruj', 'trm_zakup_kwalifikuj', 'trm_skladnik_kandydaci', 'trm_ewidencja_stan', 'trm_oferty_lista', 'trm_oferta_zapisz', 'trm_zakupy_import', 'trm_zakup_bilans', 'trm_ewidencja_ustaw', 'trm_zakup_przyznaj', 'trm_skladnik_weryfikuj', 'trm_skladnik_uruchom', 'trm_wykonanie_koryguj', 'trm_pozycja_zrodlo', 'trm_pozycja_potrac', 'trm_sprawdz', 'trm_szukaj', 'trm_zapisz', 'trm_zmien', 'trm_anuluj', 'trm_usun', 'trm_obecnosc', 'trm_pozycja_stan', 'trm_rozlicz_start', 'trm_rozlicz_powiaz', 'trm_notatka', 'trm_sprawy_lista', 'trm_sprawy_licznik', 'trm_sprawa_szczegoly', 'trm_sprawa_przejmij', 'trm_sprawa_przekaz', 'trm_sprawa_kontakt', 'trm_sprawa_rozwiaz', 'trm_sprawa_wznow', 'trm_sprawy_domknij', 'trm_sprawa_pozycja_obsluzono', 'trm_sprawy_przeczytane', 'trm_hold_link', 'trm_hold_wplata', 'trm_hold_zwolnij', 'trm_klient_po_telefonie'];
