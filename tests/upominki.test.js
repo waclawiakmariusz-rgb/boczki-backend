@@ -155,19 +155,22 @@ describe('POST up_wrecz — wręczenie (jedna klientka, jeden upominek)', () => 
     });
 });
 
-describe('POST up_cofnij — tylko manager/admin, z powodem, Dziennik', () => {
+describe('POST up_cofnij — każda osoba (od 8.12.2026 także recepcja), z powodem, Dziennik', () => {
     const cofnij = async (db, body) => (await request(buildApp(db)).post('/api/upominki').send({ action: 'up_cofnij', tenant_id: T, pracownik: 'Ola', id_klienta: '1009', powod: 'pomyłka', ...body })).body;
+    const WYNIKI = () => [{ rows: [AKCJA] }, { rows: [{ id: 'w1', kiedy_fmt: '06.12.2026 12:00', kto: 'Ania' }] }, { rows: [{ imie_nazwisko: 'Karolina Mazur' }] }, { rows: { affectedRows: 1 } }, { rows: { affectedRows: 1 } }];
 
-    test('recepcja nie może cofnąć (sprawdzenie roli w Użytkownicy, wielkość liter bez znaczenia)', async () => {
-        const db = mockDb({ rows: [{ rola: 'Recepcja' }] });
-        const body = await cofnij(db, {});
-        expect(body.message).toBe('Cofnąć wręczenie może manager lub administrator.');
-        expect(sqlCalls(db)).toHaveLength(1);
-        expect(sqlCalls(db)[0]).toMatch(/SELECT rola FROM Użytkownicy WHERE tenant_id = \? AND TRIM\(imie_login\) = TRIM\(\?\) LIMIT 1/);
+    test('recepcja może cofnąć (właściciel 8.12.2026): bez pytania o rolę, DELETE i Dziennik z imieniem osoby z recepcji', async () => {
+        const db = mockDb(...WYNIKI());
+        const body = await cofnij(db, { pracownik: 'Marta' });
+        expect(body).toEqual({ status: 'success', message: 'Cofnięto wręczenie: Karolina Mazur' });
+        expect(sqlCalls(db).some((s) => /FROM Użytkownicy/.test(s))).toBe(false);
+        const log = znajdz(db, /INSERT INTO Logi/);
+        expect(log[1][2]).toBe('Marta');
+        expect(log[1][4]).toMatch(/^Użytkownik Marta cofnął wręczenie 🍪 Świąteczne ciasteczko 2026 dla Karolina Mazur \(ID 1009\)/);
     });
 
     test('manager: DELETE po id wpisu + pełne zdanie z powodem i pierwotnym wręczeniem', async () => {
-        const db = mockDb({ rows: [{ rola: 'Manager' }] }, { rows: [AKCJA] }, { rows: [{ id: 'w1', kiedy_fmt: '06.12.2026 12:00', kto: 'Ania' }] }, { rows: [{ imie_nazwisko: 'Karolina Mazur' }] }, { rows: { affectedRows: 1 } }, { rows: { affectedRows: 1 } });
+        const db = mockDb(...WYNIKI());
         const body = await cofnij(db, {});
         expect(body).toEqual({ status: 'success', message: 'Cofnięto wręczenie: Karolina Mazur' });
         const del = znajdz(db, /DELETE FROM Upominki_Wreczone WHERE tenant_id = \? AND id = \?/);
@@ -177,7 +180,14 @@ describe('POST up_cofnij — tylko manager/admin, z powodem, Dziennik', () => {
         expect(log[1][4]).toMatch(/^Użytkownik Ola cofnął wręczenie 🍪 Świąteczne ciasteczko 2026 dla Karolina Mazur \(ID 1009\) .* Powód: pomyłka\. Pierwotnie wręczono 06\.12\.2026 12:00 \(Ania\)\.$/);
     });
 
-    test('bez powodu — odmowa przed sprawdzeniem roli', async () => {
+    test('panel: „Cofnij” rysowane bez warunku roli — w tabeli „Wręczone” i w hero profilu', () => {
+        const INDEX = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+        expect(INDEX).toContain(`+ '<td style="text-align:right;"><button type="button" class="up-cofnij" onclick="upCofnij(\\'' + upEsc(x.id_klienta) + '\\', \\'\\')">Cofnij</button></td>'`);
+        expect(INDEX).toContain(`? upPlakietka(id, false) + ' <button type="button" class="up-cofnij" onclick="upCofnij(\\'' + upEsc(id) + '\\', \\'\\')">Cofnij</button>'`);
+        expect(INDEX).not.toMatch(/upManager\(\) \? ' <button type="button" class="up-cofnij"/);
+    });
+
+    test('bez powodu — odmowa przed jakimkolwiek zapytaniem', async () => {
         const db = mockDb({ rows: [{ rola: 'manager' }] });
         expect((await cofnij(db, { powod: '  ' })).message).toMatch(/Podaj powód/);
         expect(sqlCalls(db)).toHaveLength(0);

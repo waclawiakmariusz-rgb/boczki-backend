@@ -188,8 +188,7 @@ module.exports = (db) => {
         const powod = tekst(d.powod, 200);
         if (!idKlienta) return res.json({ status: 'error', message: 'Brak id klientki.' });
         if (!powod) return res.json({ status: 'error', message: 'Podaj powód cofnięcia — trafi do Dziennika Zdarzeń.' });
-        const rola = await rolaOsoby(tenant_id, kto);
-        if (!ROLE_ZARZADZANIA.has(rola)) return res.json({ status: 'error', message: 'Cofnąć wręczenie może manager lub administrator.' });
+        // 8.12.2026 (właściciel): cofnąć może każda osoba, także recepcja — bez sprawdzania roli. Zostaje powód i pełne zdanie w Dzienniku.
         const akcja = await akcjaAktywna(tenant_id);
         if (!akcja) return res.json({ status: 'error', message: 'Brak trwającej akcji upominkowej.' });
         const wpisy = await q(`SELECT id, DATE_FORMAT(kiedy, '%d.%m.%Y %H:%i') AS kiedy_fmt, kto FROM Upominki_Wreczone WHERE tenant_id = ? AND akcja_id = ? AND id_klienta = ? LIMIT 1`, [tenant_id, akcja.id, idKlienta]);

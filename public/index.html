@@ -20495,7 +20495,7 @@ function upOdswiezHero(id) {
         el.style.display = 'inline-flex';
         const w = upWreczonoInfo(id);
         el.innerHTML = w
-            ? upPlakietka(id, false) + (upManager() ? ' <button type="button" class="up-cofnij" onclick="upCofnij(\'' + upEsc(id) + '\', \'\')">Cofnij</button>' : '')
+            ? upPlakietka(id, false) + ' <button type="button" class="up-cofnij" onclick="upCofnij(\'' + upEsc(id) + '\', \'\')">Cofnij</button>'
             : '<button type="button" class="up-wrecz up-wrecz-hero" onclick="upWrecz(\'' + upEsc(id) + '\', \'\')">' + upEsc(upStan.akcja.ikona) + ' Wręcz: ' + upEsc(upStan.akcja.nazwa) + '</button>';
     };
     if (upStan) rysuj(); else upWczytajStan(rysuj);
@@ -20583,7 +20583,7 @@ function upRenderuj() {
         + '<td>' + upLinkKlientki(x.id_klienta, x.nazwa) + (x.poza_lista ? '<span class="up-poza" title="Osoba bez aktywnego pakietu w dniu wręczenia">poza listą</span>' : '') + '</td>'
         + '<td>' + upEsc(x.kiedy) + '</td>'
         + '<td>' + upEsc(x.kto) + (x.notatka ? '<div class="up-mala">' + upEsc(x.notatka) + '</div>' : '') + '</td>'
-        + '<td style="text-align:right;">' + (mgr ? '<button type="button" class="up-cofnij" onclick="upCofnij(\'' + upEsc(x.id_klienta) + '\', \'\')">Cofnij</button>' : '') + '</td>'
+        + '<td style="text-align:right;"><button type="button" class="up-cofnij" onclick="upCofnij(\'' + upEsc(x.id_klienta) + '\', \'\')">Cofnij</button></td>'
         + '</tr>').join('')
         : '<tr><td colspan="4" style="text-align:center; color:#8c8fa1;">Jeszcze nikomu nie wręczono</td></tr>';
     upRenderujArchiwum(d.archiwum, document.getElementById('up-archiwum'));
