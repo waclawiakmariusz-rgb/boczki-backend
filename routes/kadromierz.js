@@ -110,8 +110,11 @@ function parsujKadromierz(wiersze) {
     if (!wynik.osoby.includes(pracownik)) wynik.osoby.push(pracownik);
   }
   if (!wynik.zmiany.length) { wynik.bledy.push('W pliku nie ma żadnej zmiany typu „Praca”.'); return wynik; }
-  if (miesiace.size > 1) { wynik.bledy.push('Plik obejmuje więcej niż jeden miesiąc (' + [...miesiace].sort().join(', ') + '). Wyeksportuj z Kadromierza jeden miesiąc.'); return wynik; }
-  wynik.miesiac = [...miesiace][0];
+  // 9.12.2026 (właściciel: „plik z innymi miesiącami to dobry pomysł, myślałem że już tak to działa”):
+  // jeden plik może obejmować kilka miesięcy; każdy z nich dostaje komplet dni, osobno liczony i osobno nadpisywany.
+  wynik.miesiace = [...miesiace].sort();
+  if (wynik.miesiace.length > 12) { wynik.bledy.push('Plik obejmuje ' + wynik.miesiace.length + ' miesięcy — to więcej, niż ma sens przy jednym imporcie. Wyeksportuj krótszy zakres.'); return wynik; }
+  wynik.miesiac = wynik.miesiace[0];
   wynik.zmiany.sort((a, b) => (a.data + a.od + a.pracownik).localeCompare(b.data + b.od + b.pracownik));
   return wynik;
 }
@@ -123,10 +126,15 @@ function dniMiesiaca(miesiac) {
   return Array.from({ length: ile }, (_, i) => `${miesiac}-${String(i + 1).padStart(2, '0')}`);
 }
 
+/** Wszystkie dni podanych miesięcy, po kolei. */
+function dniMiesiecy(miesiace) {
+  return [].concat(...[...new Set(miesiace)].sort().map(dniMiesiaca));
+}
+
 /** Zmiany jednej osoby → { 'YYYY-MM-DD': [{od, do}] } dla KAŻDEGO dnia miesiąca (pusta lista = dzień wolny). Nakładające się zmiany scalamy. */
 function planGrafiku(zmiany, miesiac) {
   const plan = {};
-  for (const d of dniMiesiaca(miesiac)) plan[d] = [];
+  for (const d of dniMiesiecy(Array.isArray(miesiac) ? miesiac : [miesiac])) plan[d] = [];
   for (const z of zmiany) if (plan[z.data]) plan[z.data].push({ od: z.od, do: z.do });
   for (const d of Object.keys(plan)) {
     const p = plan[d].sort((a, b) => a.od.localeCompare(b.od));
@@ -158,4 +166,4 @@ function sugerujMape(osobyKad, pracownicy, zapamietane) {
   });
 }
 
-module.exports = { czytajXlsx, parsujKadromierz, dniMiesiaca, planGrafiku, sugerujMape, rozpakujZip, bezOgonkow };
+module.exports = { czytajXlsx, parsujKadromierz, dniMiesiaca, dniMiesiecy, planGrafiku, sugerujMape, rozpakujZip, bezOgonkow };

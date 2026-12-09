@@ -69,3 +69,24 @@ ze stałym harmonogramem, czyli odpowiednik sytuacji z salonu). Przegląd: `prob
 
 **Do zapamiętania dla salonu:** import działa na jeden miesiąc. Po tym miesiącu wraca stały harmonogram tygodniowy, więc osoba, która
 odeszła z salonu, pojawi się znów w następnym miesiącu, dopóki nie zostanie wyłączona w Terminarz → Ustawienia → Zespół.
+
+---
+
+## Pięć zmian z 9.12.2026 (lista zaakceptowana przez właściciela)
+
+Po przeglądzie planów właściciel wybrał pięć rzeczy, wszystkie „lokalnie ze screenami”.
+
+| # | zamówienie | co zrobione |
+|---|---|---|
+| 1 | „ten plik z Kadromierza z innymi miesiącami to dobry pomysł, myślałem że już tak to działa” | parser przyjmuje plik obejmujący do 12 miesięcy (`parsujKadromierz` zwraca `miesiace`, nowa `dniMiesiecy`); akcje przyjmują `miesiace`, liczą plan dla wszystkich dni, kasują poprzedni import **osobno dla każdego miesiąca**, a miesiące nie muszą następować po sobie (`dniSet` zamiast zakresu — wizyta w miesiącu pominiętym nie jest liczona jako zagrożona); podgląd pokazuje osobną tabelę na każdy miesiąc |
+| 2 | „przypominajka ok, jeżeli ktoś korzysta z terminarza” | pasek nad kalendarzem (tylko manager): od 20. dnia miesiąca, tylko gdy bieżący miesiąc ma komplet dni z importu (≥ 25 wyjątków u jednej osoby), a kolejny jest pusty; przycisk prowadzi do karty importu. Salon, który nie wczytuje grafiku z pliku, nie zobaczy go nigdy |
+| 3 | „eksporty zawsze dobre” | `TRM.obsadaEksport()` + wpis `terminarz` w `public/eksport-excel.js`: arkusz **Obsada** (osoba, data, dzień, od, do, godziny, status, uwagi) i arkusz **Podsumowanie** (dni pracy, godziny). Eksport bierze to, co widać: ten sam zakres i ta sama lista osób; wpis w Dzienniku jak przy każdym eksporcie |
+| 4 | „ok, sprytne” | podgląd zwraca `wolni_poprzednio` — osoby, które w poprzednim miesiącu dostały z importu komplet dni wolnych. W liście osób spoza pliku dostają napis „drugi miesiąc bez grafiku” i przycisk „Wyłącz w zespole” (akcja `trm_zespol_zapisz`, z potwierdzeniem) |
+| 5 | „urlopy też w miesiącu powinny być” | komórka miesiąca pokazuje powód nieobecności zamiast godzin i jest żółta; **suma dni i godzin pod nazwiskiem nie liczy dni urlopu** — tak samo jak eksport, żeby obie liczby zawsze się zgadzały |
+
+Przy okazji: nazwy miesięcy w nagłówkach są teraz w mianowniku („styczeń 2027”), bo `MIES` trzyma dopełniacz do dat dziennych.
+
+**Testy:** `tests/kadromierz-wiele-miesiecy.test.js` (12 testów). Próba: `narzedzia/proby/kadromierz-2mce.json` z zasiewem
+`skrypty/kadromierz-2mce-zasiew.js` i sprzątaniem `skrypty/kadromierz-2mce-sprzatanie.js`. Plik przykładowy na dwa miesiące:
+`node narzedzia/kadromierz-przyklad.js 2027-01 2027-02` → `tests/fixtures/kadromierz-demo-2mce.xls`.
+Przegląd: `proby-wyniki/PRZEGLAD_kadromierz-piec-rzeczy_2026-12-09.html`.

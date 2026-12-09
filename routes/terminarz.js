@@ -1189,17 +1189,31 @@ module.exports = (db, opts = {}) => {
         const prac = await pracownicy(tenant);
         const mapaZap = await q(`SELECT nazwa_kadromierz, pracownik FROM Term_Kadromierz_Mapa WHERE tenant_id = ?`, [tenant]).catch(() => []);
         const osoby = KAD.sugerujMape(p.osoby, prac, mapaZap || []);
-        return { status: 'success', miesiac: p.miesiac, dni: KAD.dniMiesiaca(p.miesiac), zmiany: p.zmiany, osoby, pominiete: p.pominiete, pracownicy: prac, nazwa_pliku: String(d.nazwa_pliku || '').slice(0, 120) };
+        // 9.12.2026 (właściciel: „ok, sprytne”): kto już w poprzednim miesiącu dostał z importu same dni wolne.
+        // Jeśli ta sama osoba znowu nie ma zmian w pliku, to zwykle znaczy, że odeszła — i lepiej wyłączyć ją w zespole,
+        // bo wyjątki dzienne kończą się wraz z miesiącem i za chwilę wróci ze swoim stałym harmonogramem.
+        const poprz = (() => { const [r, m] = p.miesiac.split('-').map(Number); const dt = new Date(Date.UTC(r, m - 2, 1)); return dt.toISOString().slice(0, 7); })();
+        const dniPoprz = KAD.dniMiesiaca(poprz);
+        const stanPoprz = await q(`SELECT pracownik, COUNT(*) AS ile, SUM(od = '00:00' AND do_ = '00:00') AS wolne FROM Term_Grafik
+             WHERE tenant_id = ? AND od_daty IS NOT NULL AND do_daty IS NOT NULL AND od_daty = do_daty AND od_daty BETWEEN ? AND ? GROUP BY pracownik`,
+          [tenant, dniPoprz[0], dniPoprz[dniPoprz.length - 1]]).catch(() => []);
+        const wolniPoprzednio = (stanPoprz || []).filter(x => Number(x.ile) === dniPoprz.length && Number(x.wolne) === Number(x.ile)).map(x => normalizujNazwe(x.pracownik));
+        return { status: 'success', miesiac: p.miesiac, miesiace: p.miesiace, dni: KAD.dniMiesiecy(p.miesiace), zmiany: p.zmiany, osoby, pominiete: p.pominiete, pracownicy: prac, poprzedni_miesiac: poprz, wolni_poprzednio: wolniPoprzednio, nazwa_pliku: String(d.nazwa_pliku || '').slice(0, 120) };
       }
       case 'trm_kadromierz_zapisz': {
         wymagaj(r, ROLE_MANAGER_PLUS);
-        const miesiac = String(d.miesiac || '');
-        if (!/^\d{4}-\d{2}$/.test(miesiac)) throw new BladUzytkownika('Nieprawidłowy miesiąc importu.');
-        const zmiany = (Array.isArray(d.zmiany) ? d.zmiany : []).filter(z => z && RE_DATA.test(String(z.data || '')) && String(z.data).startsWith(miesiac) && RE_HHMM.test(z.od) && RE_HHMM.test(z.do) && z.od < z.do && String(z.pracownik || '').trim());
-        if (!zmiany.length) throw new BladUzytkownika('W pliku nie ma żadnej zmiany do zapisania w tym miesiącu.');
+        // 9.12.2026: plik może obejmować kilka miesięcy; starsze wywołania przysyłają samo `miesiac`.
+        const miesiace = [...new Set((Array.isArray(d.miesiace) && d.miesiace.length ? d.miesiace : [d.miesiac]).map(x => String(x || '')))].filter(x => /^\d{4}-\d{2}$/.test(x)).sort();
+        if (!miesiace.length) throw new BladUzytkownika('Nieprawidłowy miesiąc importu.');
+        if (miesiace.length > 12) throw new BladUzytkownika('Jeden import obejmuje najwyżej 12 miesięcy.');
+        const miesiac = miesiace[0];
+        const opisMiesiecy = miesiace.join(', ');
+        const zmiany = (Array.isArray(d.zmiany) ? d.zmiany : []).filter(z => z && RE_DATA.test(String(z.data || '')) && miesiace.includes(String(z.data).slice(0, 7)) && RE_HHMM.test(z.od) && RE_HHMM.test(z.do) && z.od < z.do && String(z.pracownik || '').trim());
+        if (!zmiany.length) throw new BladUzytkownika('W pliku nie ma żadnej zmiany do zapisania w tych miesiącach.');
         const mapa = (d.mapa && typeof d.mapa === 'object') ? d.mapa : {};
         const prac = await pracownicy(tenant);
-        const dni = KAD.dniMiesiaca(miesiac);
+        const dni = KAD.dniMiesiecy(miesiace);
+        const dniSet = new Set(dni);                           // miesiące z pliku nie muszą następować po sobie
         const od = dni[0], do_ = dni[dni.length - 1];
         const cfg = await wspolneCfg(tenant);
         const osobyKad = [...new Set(zmiany.map(z => String(z.pracownik).trim()))];
@@ -1217,7 +1231,7 @@ module.exports = (db, opts = {}) => {
           if (wybor && nowa) throw bladNieznanyPracownik(kto);
           if (zajete.has(kto)) throw new BladUzytkownika(`Dwie osoby z pliku wskazują tę samą osobę w Estelio: ${kto}. Popraw dopasowanie.`);
           zajete.add(kto);
-          const dniPlan = KAD.planGrafiku(zmiany.filter(z => String(z.pracownik).trim() === kad), miesiac);
+          const dniPlan = KAD.planGrafiku(zmiany.filter(z => String(z.pracownik).trim() === kad), miesiace);
           const wyjatki = [];
           for (const data of dni) {
             const dt = S.dzienTygodnia(data);
@@ -1225,8 +1239,8 @@ module.exports = (db, opts = {}) => {
             przedz.forEach(w => wyjatki.push({ pracownik: kto, dzien_tyg: dt, od: w.od, do: w.do, od_daty: data, do_daty: data }));
           }
           const dniPracy = Object.values(dniPlan).filter(x => x.length).length;
-          const grafikPodglad = [...cfg.grafik.filter(g => g.pracownik === kto && !(g.od_daty && g.do_daty && String(g.od_daty) === String(g.do_daty) && String(g.od_daty) >= od && String(g.od_daty) <= do_)), ...wyjatki];
-          const dotk = nowa ? [] : await wizytyDotkniete(tenant, kto, null, od, do_, (x) => { const data = String(x.start).slice(0, 10); return S.miesciSie(S.naMin(x.start), S.naMin(x.koniec), S.przedzialyZGrafiku(grafikPodglad, data)); });
+          const grafikPodglad = [...cfg.grafik.filter(g => g.pracownik === kto && !(g.od_daty && g.do_daty && String(g.od_daty) === String(g.do_daty) && dniSet.has(String(g.od_daty).slice(0, 10)))), ...wyjatki];
+          const dotk = nowa ? [] : await wizytyDotkniete(tenant, kto, null, od, do_, (x) => { const data = String(x.start).slice(0, 10); if (!dniSet.has(data)) return true; return S.miesciSie(S.naMin(x.start), S.naMin(x.koniec), S.przedzialyZGrafiku(grafikPodglad, data)); });
           plan.push({ kad, kto, nowa, wyjatki, dniPracy, dotk });
         }
         for (const kto of pozaPlikiem) {
@@ -1234,36 +1248,36 @@ module.exports = (db, opts = {}) => {
           if (!prac.includes(kto)) throw bladNieznanyPracownik(kto);
           zajete.add(kto);
           const wyjatki = dni.map(data => ({ pracownik: kto, dzien_tyg: S.dzienTygodnia(data), od: '00:00', do: '00:00', od_daty: data, do_daty: data }));
-          const grafikPodglad = [...cfg.grafik.filter(g => g.pracownik === kto && !(g.od_daty && g.do_daty && String(g.od_daty) === String(g.do_daty) && String(g.od_daty) >= od && String(g.od_daty) <= do_)), ...wyjatki];
-          const dotk = await wizytyDotkniete(tenant, kto, null, od, do_, (x) => { const data = String(x.start).slice(0, 10); return S.miesciSie(S.naMin(x.start), S.naMin(x.koniec), S.przedzialyZGrafiku(grafikPodglad, data)); });
+          const grafikPodglad = [...cfg.grafik.filter(g => g.pracownik === kto && !(g.od_daty && g.do_daty && String(g.od_daty) === String(g.do_daty) && dniSet.has(String(g.od_daty).slice(0, 10)))), ...wyjatki];
+          const dotk = await wizytyDotkniete(tenant, kto, null, od, do_, (x) => { const data = String(x.start).slice(0, 10); if (!dniSet.has(data)) return true; return S.miesciSie(S.naMin(x.start), S.naMin(x.koniec), S.przedzialyZGrafiku(grafikPodglad, data)); });
           plan.push({ kad: null, kto, nowa: false, wyjatki, dniPracy: 0, dotk, poza: true });
         }
         const dotknieteLacznie = plan.reduce((s, p) => s + p.dotk.length, 0);
         const podsumowanie = plan.map(p => ({ kadromierz: p.kad, kto: p.kto, nowa: p.nowa, poza_plikiem: !!p.poza, dni_pracy: p.dniPracy, dni_wolne: dni.length - p.dniPracy, dotkniete: p.dotk.length }));
         const noweOsoby = plan.filter(p => p.nowa).map(p => p.kto);
         const dotkniete = plan.flatMap(p => p.dotk);
-        if (d.podglad) return { status: 'success', podglad: true, miesiac, osoby: podsumowanie, nowe_osoby: noweOsoby, dotkniete };
+        if (d.podglad) return { status: 'success', podglad: true, miesiac, miesiace, osoby: podsumowanie, nowe_osoby: noweOsoby, dotkniete };
         if (dotknieteLacznie && !d.wymus) return { status: 'success', wymaga_decyzji: true, osoby: podsumowanie, nowe_osoby: noweOsoby, dotkniete, message: `Nowy grafik dotknie ${dotknieteLacznie} ${dotknieteLacznie === 1 ? 'wizyty' : 'wizyt'}. Zapis ich nie odwołuje — rozwiąż je osobno.` };
         const conn = await polacz();
         try {
           await begin(conn);
           for (const p of plan) {
             if (p.nowa) await qc(conn, `INSERT INTO Pracownicy (id, tenant_id, imie) VALUES (?, ?, ?)`, [crypto.randomUUID(), tenant, p.kto]);
-            await qc(conn, `DELETE FROM Term_Grafik WHERE tenant_id = ? AND pracownik = ? AND od_daty IS NOT NULL AND do_daty IS NOT NULL AND od_daty = do_daty AND od_daty BETWEEN ? AND ?`, [tenant, p.kto, od, do_]);
+            for (const mc of miesiace) { const dniMc = KAD.dniMiesiaca(mc); await qc(conn, `DELETE FROM Term_Grafik WHERE tenant_id = ? AND pracownik = ? AND od_daty IS NOT NULL AND do_daty IS NOT NULL AND od_daty = do_daty AND od_daty BETWEEN ? AND ?`, [tenant, p.kto, dniMc[0], dniMc[dniMc.length - 1]]); }
             for (const w of p.wyjatki) await qc(conn, `INSERT INTO Term_Grafik (tenant_id, pracownik, dzien_tyg, od, do_, od_daty, do_daty) VALUES (?, ?, ?, ?, ?, ?, ?)`, [tenant, w.pracownik, w.dzien_tyg, w.od, w.do, w.od_daty, w.do_daty]);
             if (p.kad) await qc(conn, `INSERT INTO Term_Kadromierz_Mapa (tenant_id, nazwa_kadromierz, pracownik) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE pracownik = VALUES(pracownik)`, [tenant, p.kad, p.kto]);
           }
           await commit(conn);
         } catch (e) { await rollback(conn); throw e; } finally { conn.release(); }
-        zapiszLog(tenant, 'TERMINARZ: GRAFIK Z KADROMIERZA', imie, `Użytkownik ${imie} wczytał grafik z Kadromierza na ${miesiac}: ${plan.map(p => `${p.kto} (${p.dniPracy} dni pracy, ${dni.length - p.dniPracy} wolnych${p.nowa ? ', nowa osoba w zespole' : ''}${p.poza ? ', nieobecna w pliku — cały miesiąc wolny' : ''})`).join('; ')}. Wizyt poza nową dostępnością: ${dotknieteLacznie}.`);
+        zapiszLog(tenant, 'TERMINARZ: GRAFIK Z KADROMIERZA', imie, `Użytkownik ${imie} wczytał grafik z Kadromierza na ${opisMiesiecy}: ${plan.map(p => `${p.kto} (${p.dniPracy} dni pracy, ${dni.length - p.dniPracy} wolnych${p.nowa ? ', nowa osoba w zespole' : ''}${p.poza ? (miesiace.length > 1 ? ', nieobecna w pliku — wszystkie dni wolne' : ', nieobecna w pliku — cały miesiąc wolny') : ''})`).join('; ')}. Wizyt poza nową dostępnością: ${dotknieteLacznie}.`);
         for (const p of plan) {
           if (!p.dotk.length) continue;
           const najwczesniej = p.dotk.map(x => x.start).sort()[0];
-          await sprawaUpsert(tenant, { typ: 'E18', rezerwacja_id: null, tytul: `Grafik z Kadromierza ${p.kto} (${miesiac}) — ${p.dotk.length} ${p.dotk.length === 1 ? 'wizyta' : 'wizyt'} poza nową dostępnością`, opis: 'Grafik z pliku zapisano mimo wpływu na istniejące wizyty.',
-            dane: { zrodlo: 'kadromierz', kto: p.kto, miesiac, dotkniete: p.dotk.map(x => ({ rezerwacja_id: x.rezerwacja_id, pozycja_id: x.id, pracownik: x.pracownik, start: x.start, koniec: x.koniec, klient_nazwa: x.klient_nazwa, kategoria: x.kategoria + (x.wariant ? ' / ' + x.wariant : ''), rozwiazana: false })) },
-            priorytet: priorytetDlaCzasu(cfg.terazStr, najwczesniej), powiazany_czas: najwczesniej, klucz: `E18:kadromierz:${p.kto}:${miesiac}`, kto: imie });
+          await sprawaUpsert(tenant, { typ: 'E18', rezerwacja_id: null, tytul: `Grafik z Kadromierza ${p.kto} (${opisMiesiecy}) — ${p.dotk.length} ${p.dotk.length === 1 ? 'wizyta' : 'wizyt'} poza nową dostępnością`, opis: 'Grafik z pliku zapisano mimo wpływu na istniejące wizyty.',
+            dane: { zrodlo: 'kadromierz', kto: p.kto, miesiac, miesiace, dotkniete: p.dotk.map(x => ({ rezerwacja_id: x.rezerwacja_id, pozycja_id: x.id, pracownik: x.pracownik, start: x.start, koniec: x.koniec, klient_nazwa: x.klient_nazwa, kategoria: x.kategoria + (x.wariant ? ' / ' + x.wariant : ''), rozwiazana: false })) },
+            priorytet: priorytetDlaCzasu(cfg.terazStr, najwczesniej), powiazany_czas: najwczesniej, klucz: `E18:kadromierz:${p.kto}:${miesiace.join('_')}`, kto: imie });
         }
-        return { status: 'success', miesiac, osoby: podsumowanie, nowe_osoby: noweOsoby, dotkniete: dotknieteLacznie, grafik: await grafik(tenant), pracownicy: await pracownicy(tenant), message: `Zapisano grafik na ${miesiac} dla ${plan.length} ${plan.length === 1 ? 'osoby' : 'osób'}.` };
+        return { status: 'success', miesiac, miesiace, osoby: podsumowanie, nowe_osoby: noweOsoby, dotkniete: dotknieteLacznie, grafik: await grafik(tenant), pracownicy: await pracownicy(tenant), message: `Zapisano grafik na ${opisMiesiecy} dla ${plan.length} ${plan.length === 1 ? 'osoby' : 'osób'}.` };
       }
       // ───────── konfiguracja (manager+) ─────────
       case 'trm_ustawienia_zapisz': {

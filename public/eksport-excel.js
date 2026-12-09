@@ -389,6 +389,11 @@
         wiersze: lista.map((r) => [String(r[1] || ''), String(r[2] || ''), liczba(r[3]), String(r[5] || 'szt.'), liczba(r[4]), status(r[3], r[4]), dataPLz(r[6]), dataPLz(r[11])]),
       }] };
     },
+    // Terminarz → Ustawienia → Grafik zespołu: obsada z ekranu (9.12.2026, właściciel: „eksporty zawsze dobre”).
+    // Moduł terminarza sam przygotowuje arkusze, bo tylko on wie, który zakres i którzy ludzie są teraz pokazani.
+    terminarz: function () {
+      try { return (global.TRM && typeof global.TRM.obsadaEksport === 'function') ? global.TRM.obsadaEksport() : null; } catch (e) { return null; }
+    },
     // Magazyn → Inwentaryzacja: karty .inv-row (plakietka kategorii, nazwa, suma partii)
     inwentaryzacja: function (sekcja) {
       const karty = Array.from(sekcja.querySelectorAll('#lista-inv .inv-row')).filter(widoczny);

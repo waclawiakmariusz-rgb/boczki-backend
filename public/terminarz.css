@@ -989,3 +989,8 @@ body.dark-mode .trm .trm-hist-chip.on { color:#f3d9e2; }
 .trm-kad-poza-lista { display:flex; flex-wrap:wrap; gap:6px 16px; margin:8px 0 6px; }
 .trm-kad-poza-lista label { display:inline-flex; align-items:center; gap:6px; font-weight:600; text-transform:none; letter-spacing:normal; font-size:14px; }
 .trm-kad-poza-lista input { width:18px; height:18px; }
+.trm-kad-mc { font-weight:700; margin:14px 0 2px; color:var(--t-acc); }
+.trm-obsada.mies .kom .powod { font-size:9.5px; text-transform:uppercase; letter-spacing:.03em; line-height:1.1; display:block; }
+.trm-kad-poza-lista label.znowu { color:var(--t-warn-fg); }
+.trm-kad-poza-lista .znak { font-size:11px; font-weight:600; background:var(--t-warn-bg); color:var(--t-warn-fg); border-radius:6px; padding:2px 6px; text-transform:none; }
+.trm-pasek-grafik { background:var(--t-warn-bg); color:var(--t-warn-fg); border:1px solid var(--t-line); border-radius:10px; padding:8px 14px; margin:0 0 10px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:13.5px; }

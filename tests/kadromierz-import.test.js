@@ -51,11 +51,15 @@ describe('odczyt pliku z Kadromierza', () => {
         ]);
     });
 
-    test('złe pliki: nie-zip, brak kolumn, dwa miesiące', () => {
+    test('złe pliki: nie-zip, brak kolumn; plik z dwoma miesiącami jest przyjmowany (9.12.2026)', () => {
         expect(() => KAD.czytajXlsx(Buffer.from('to nie jest zip'))).toThrow(/zip/);
         expect(KAD.parsujKadromierz([['Imię', 'Godzina'], ['x', 'y']]).bledy[0]).toMatch(/nie ma kolumn Data/);
-        const dwa = KAD.parsujKadromierz([['Data', 'Pracownik', 'Start', 'Koniec', 'Typ zdarzenia'], ['2027-01-04', 'A', '08:00', '12:00', 'Praca'], ['2027-02-04', 'A', '08:00', '12:00', 'Praca']]);
-        expect(dwa.bledy[0]).toMatch(/więcej niż jeden miesiąc/);
+        const dwa = KAD.parsujKadromierz([['Data', 'Pracownik', 'Start', 'Koniec', 'Typ zdarzenia'], ['2027-02-04', 'A', '08:00', '12:00', 'Praca'], ['2027-01-04', 'A', '08:00', '12:00', 'Praca']]);
+        expect(dwa.bledy).toEqual([]);
+        expect(dwa.miesiace).toEqual(['2027-01', '2027-02']);
+        expect(dwa.miesiac).toBe('2027-01');
+        expect(KAD.dniMiesiecy(dwa.miesiace)).toHaveLength(31 + 28);
+        expect(Object.keys(KAD.planGrafiku(dwa.zmiany, dwa.miesiace))).toHaveLength(59);
         const xlsx = KAD.parsujKadromierz(KAD.czytajXlsx(zbudujXlsx([['Data', 'Pracownik', 'Start', 'Koniec'], ['2027-03-01', 'Ewa Nowak', '09:00', '17:00']])));
         expect(xlsx.miesiac).toBe('2027-03');
         expect(xlsx.zmiany).toEqual([{ data: '2027-03-01', pracownik: 'Ewa Nowak', od: '09:00', do: '17:00' }]);
