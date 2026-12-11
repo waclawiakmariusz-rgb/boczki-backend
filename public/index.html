@@ -9747,7 +9747,16 @@ ANALIZA MANAGER
                 </div>
             </div>
 
-            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:15px; margin-bottom:15px;">
+            <!-- 11.12.2026 (właściciel): sześć kafli zawsze w jednym rzędzie, mniejsze — przy 1440 px Booksy spadało do drugiej linii -->
+            <style>
+              #an_sum-kafle { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:10px; margin-bottom:15px; }
+              #an_sum-kafle .summary-card { padding:12px 14px !important; min-width:0 !important; }
+              #an_sum-kafle .summary-card .label { font-size:10px !important; letter-spacing:.06em !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+              #an_sum-kafle .summary-card .value { font-size:20px !important; margin-top:4px !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+              @media (max-width: 1100px) { #an_sum-kafle { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+              @media (max-width: 600px) { #an_sum-kafle { grid-template-columns:repeat(2, minmax(0, 1fr)); } #an_sum-kafle .summary-card .value { font-size:18px !important; } }
+            </style>
+            <div id="an_sum-kafle">
                 <div class="summary-card" style="background: #10b981;">
                     <div class="label">💵 GOTÓWKA</div>
                     <div class="value" id="an_sum-cash">0,00 zł</div>
