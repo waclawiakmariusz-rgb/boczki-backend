@@ -32,6 +32,7 @@ describe('an_get_vouchery — sprzedane i wykorzystane w zakresie dat', () => {
         const q1 = db.zap.find((z) => /bon = 1 AND data_wplaty BETWEEN/.test(z.sql));
         expect(q1.params).toEqual([T, '2026-12-11 00:00:00', '2026-12-11 23:59:59']);
         expect(q1.sql).toMatch(/COALESCE\(status, ''\) NOT IN \('USUNIĘTY', 'SCALONY'\)/);
+        expect(q1.sql).toMatch(/LOWER\(COALESCE\(metoda, ''\)\) NOT LIKE '%system%'/);   // reszta po częściowym użyciu to nie sprzedaż vouchera
         const q2 = db.zap.find((z) => /FIND_IN_SET/.test(z.sql));
         expect(q2.params).toEqual([T, '2026-12-11 00:00:00', '2026-12-11 23:59:59']);
         expect(q2.sql).toMatch(/LOWER\(s\.platnosc\) LIKE '%portfel%' OR LOWER\(s\.platnosc\) LIKE '%zadatek%'/);

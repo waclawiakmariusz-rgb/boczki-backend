@@ -54,3 +54,5 @@ D. Opcjonalnie: cena „1 zł” w cenniku endermologii pojedynczej — do uporz
 
 Testy: `tests/reszta-zadatku-i-dzien.test.js` (2). Próba: `narzedzia/proby/reszta-zadatku-dzien.json` (zasiew/sprzątanie
 `skrypty/reszta-zadatku-*.js`; sprzedaż z Portfela robiona przez API serwera testowego). Przegląd: `proby-wyniki/PRZEGLAD_reszta-zadatku_2026-12-11.html`.
+- Dopisek po pierwszej próbie: skoro reszta ma teraz `bon = 1` i dzisiejszą datę, liczenie voucherów (`policzVouchery`, wiersz w Dniu
+  i Miesiącu) musi pomijać wpisy z metodą „System” w „sprzedano” — reszta to nie sprzedaż vouchera. Dodane do zapytania i testu.

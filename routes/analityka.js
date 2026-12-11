@@ -43,11 +43,12 @@ module.exports = (db) => {
   // Vouchery (11.12.2026, właściciel: „ile kasy wydali kupując voucher, ile wykorzystano z vouchera”). Voucher = wpłata zadatku
   // ze znacznikiem bonu. Sprzedane = takie wpłaty w zakresie dat. Wykorzystane = sprzedaże opłacone z Portfela/Zadatku, w których
   // choć jeden użyty zadatek jest bonem (id_zadatku to lista po przecinku). Dopłaty Mix z portfela nie mają id zadatku — nie wchodzą.
+  // Reszta po częściowym użyciu i scalenie mają metodę „System” — to nie jest sprzedaż vouchera, więc nie wchodzą do „sprzedano”.
   function policzVouchery(tenant_id, od, do_, callback) {
     const pusty = { n: 0, suma: 0 };
     const odTs = String(od).slice(0, 10) + ' 00:00:00', doTs = String(do_).slice(0, 10) + ' 23:59:59';
     db.query(
-      `SELECT COUNT(*) AS n, COALESCE(SUM(kwota), 0) AS suma FROM Zadatki WHERE tenant_id = ? AND typ = 'WPŁATA' AND bon = 1 AND data_wplaty BETWEEN ? AND ? AND COALESCE(status, '') NOT IN ('USUNIĘTY', 'SCALONY')`,
+      `SELECT COUNT(*) AS n, COALESCE(SUM(kwota), 0) AS suma FROM Zadatki WHERE tenant_id = ? AND typ = 'WPŁATA' AND bon = 1 AND data_wplaty BETWEEN ? AND ? AND COALESCE(status, '') NOT IN ('USUNIĘTY', 'SCALONY') AND LOWER(COALESCE(metoda, '')) NOT LIKE '%system%'`,
       [tenant_id, odTs, doTs],
       (e1, r1) => {
         const sprzedane = (!e1 && r1 && r1[0]) ? { n: Number(r1[0].n) || 0, suma: parseAmount(r1[0].suma) } : pusty;
