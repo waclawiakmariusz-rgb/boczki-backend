@@ -41,6 +41,14 @@ function miesiac(db, tenant_id, mc, cb) {
   });
 }
 
+/** Kilka miesięcy naraz → { 'YYYY-MM': wynik jak z miesiac() } — raport miesiąca potrzebuje też miesiąca porównawczego. */
+function wieleMiesiecy(db, tenant_id, lista, cb) {
+  const mce = [...new Set((lista || []).filter(Boolean))];
+  const wynik = {};
+  const krok = (i) => { if (i >= mce.length) return cb(wynik); miesiac(db, tenant_id, mce[i], (w) => { wynik[mce[i]] = w; krok(i + 1); }); };
+  krok(0);
+}
+
 /** Rok → { '05': kwota, '06': kwota } tylko dla miesięcy z wpisem. */
 async function rokAsync(db, tenant_id, rok) {
   const rows = await zapytaj(db, `SELECT miesiac, SUM(kwota) AS suma FROM Analiza_Archiwum WHERE tenant_id = ? AND miesiac LIKE ? GROUP BY miesiac`, [tenant_id, String(rok).slice(0, 4) + '-%']).catch(() => []);
@@ -140,6 +148,7 @@ module.exports = (db) => {
 };
 
 module.exports.miesiac = miesiac;
+module.exports.wieleMiesiecy = wieleMiesiecy;
 module.exports.rokAsync = rokAsync;
 module.exports.miesiace = miesiace;
 module.exports.nazwaMiesiaca = nazwaMiesiaca;

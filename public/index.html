@@ -27666,7 +27666,10 @@ if (inputNazwaCheck) {
                 // Porównanie „do dziś" — gdy oglądamy bieżący miesiąc, backend uciął
                 // miesiąc porównawczy do tego samego dnia (month-to-date).
                 const cutoffLabel = data.compareCutoffDay ? ` (do ${data.compareCutoffDay}. dnia)` : '';
-                compareHtml = `<div style="color:${color}; font-weight:bold;">${icon} ${percent}% <span style="color:#6b7280; font-weight:normal;">vs ${compareMonth}${cutoffLabel}</span></div>`;
+                // miesiąc porównawczy może być wpisany ręcznie (archiwalny obrót); suma całego miesiąca nie daje się uciąć do dnia, więc mówimy to wprost
+                const ca = data.compareArchiwum;
+                const archLabel = ca ? (ca.caly_miesiac_mimo_ciecia ? ' · archiwalna suma całego miesiąca, bez ucięcia do dnia' : ca.tryb === 'miesiac' ? ' · archiwalna suma miesiąca' : ' · obrót archiwalny z dni') : '';
+                compareHtml = `<div style="color:${color}; font-weight:bold;">${icon} ${percent}% <span style="color:#6b7280; font-weight:normal;">vs ${compareMonth}${cutoffLabel}${archLabel}</span></div>`;
             }
 
             let costHtml = "";

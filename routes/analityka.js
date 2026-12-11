@@ -730,7 +730,8 @@ module.exports = (db) => {
 
                     // Archiwalny obrót (11.12.2026): salon wdrażający Estelio wpisuje w Analizie kwoty z poprzednich miesięcy — sumę
                     // miesiąca albo dni. Doliczają się do obrotu i do wykresu dziennego; bez form płatności, bez zabiegów i kosmetyków.
-                    ARCH.miesiac(db, tenant_id, targetMonth, (arch) => {
+                    ARCH.wieleMiesiecy(db, tenant_id, compareMonth ? [targetMonth, compareMonth] : [targetMonth], (archMapa) => {
+                    const arch = archMapa[targetMonth];
                     if (arch && arch.suma > 0) {
                       report.archiwum = { tryb: arch.tryb, suma: arch.suma, liczba_dni: Object.keys(arch.dni).length };
                       report.total += arch.suma;
@@ -739,6 +740,15 @@ module.exports = (db) => {
                         if (!report.daily[dz]) report.daily[dz] = { total: 0, count: 0, methods: { Gotówka: 0, Karta: 0, Blik: 0, Przelew: 0, MediRaty: 0, TubaPay: 0, Inne: 0 } };
                         report.daily[dz].total += kw;
                       }
+                    }
+                    // Miesiąc porównawczy też może być archiwalny (właściciel 11.12.2026: grudzień 2025 wpisany, a porównanie
+                    // pokazywało „Brak danych”). Dni liczymy do tego samego dnia co sprzedaż (month-to-date); sumy miesiąca nie da się
+                    // uciąć do dnia, więc wchodzi w całości — panel to dopisuje.
+                    const archC = compareMonth ? archMapa[compareMonth] : null;
+                    if (archC && archC.suma > 0) {
+                      if (archC.tryb === 'dni') { for (const [data, kw] of Object.entries(archC.dni)) { if (!compareCutoffDay || Number(data.slice(8, 10)) <= compareCutoffDay) report.compareTotal += kw; } }
+                      else report.compareTotal += archC.suma;
+                      report.compareArchiwum = { tryb: archC.tryb, suma: archC.suma, caly_miesiac_mimo_ciecia: !!(compareCutoffDay && archC.tryb === 'miesiac') };
                     }
                     report.profit = report.total - report.costs;
                     let worstList = [];
@@ -759,7 +769,7 @@ module.exports = (db) => {
                     delete report._tubaPayClients;
 
                     return res.json({ status: 'success', data: report });
-                    });   // koniec ARCH.miesiac
+                    });   // koniec ARCH.wieleMiesiecy
                   }
                 );
               }

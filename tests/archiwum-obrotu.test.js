@@ -148,6 +148,14 @@ describe('Analiza liczy archiwalne kwoty', () => {
         const r3 = (await request(appAn).post('/api/analityka').send({ action: 'an_get_monthly_details', tenant_id: T, month: '2026-04' })).body;
         expect(r3.data.total).toBe(0);
         expect(r3.data.archiwum).toBeUndefined();
+
+        // porównanie z miesiącem archiwalnym (11.12.2026: grudzień 2025 wpisany, a panel mówił „Brak danych do porównania”)
+        const r4 = (await request(appAn).post('/api/analityka').send({ action: 'an_get_monthly_details', tenant_id: T, month: '2026-06', compareMonth: '2026-05' })).body;
+        expect(r4.data.compareTotal).toBe(12300);
+        expect(r4.data.compareArchiwum).toEqual({ tryb: 'miesiac', suma: 12300, caly_miesiac_mimo_ciecia: false });
+        const r5 = (await request(appAn).post('/api/analityka').send({ action: 'an_get_monthly_details', tenant_id: T, month: '2026-05', compareMonth: '2026-06' })).body;
+        expect(r5.data.compareTotal).toBe(1830);
+        expect(r5.data.total).toBe(12300);
     });
 
     test('lista miesięcy: miesiące z archiwum dołączone do miesięcy ze sprzedaży, bez dubli, od najnowszego', async () => {
