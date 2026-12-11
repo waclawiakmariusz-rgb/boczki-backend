@@ -265,6 +265,29 @@ module.exports = (db) => {
     } else if (action === 'get_daily_summary' || action === 'an_get_daily_summary') {
       pobierzTransakcjeZDnia(tenant_id, d.date, (wynik) => res.json(wynik));
 
+    } else if (action === 'get_portfel_dnia' || action === 'an_get_portfel_dnia') {
+      // Analiza → Dzień (11.12.2026, decyzja właściciela po rozmowie z Ambasadą): zabiegi opłacone z Portfela mają być widoczne
+      // na liście dnia i przy osobie, która je wykonała, ale POZA sumą utargu — salon nie skasował tego dnia tych pieniędzy.
+      // Osobna akcja, bo z listy get_daily_summary korzysta też Pulpit (KPI) i zsumowałby je.
+      const dzien = String(d.date || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dzien)) return res.json({ status: 'error', message: 'Podaj dzień.' });
+      db.query(
+        `SELECT s.id, s.data_sprzedazy, s.klient, s.zabieg, s.sprzedawca, s.kwota, s.szczegoly, s.kategoria_produktu, s.id_zadatku,
+                EXISTS (SELECT 1 FROM Zadatki z WHERE z.tenant_id = s.tenant_id AND z.bon = 1 AND FIND_IN_SET(z.id COLLATE utf8mb4_unicode_ci, REPLACE(COALESCE(s.id_zadatku, ''), ' ', '') COLLATE utf8mb4_unicode_ci)) AS z_vouchera
+         FROM Sprzedaz s WHERE s.tenant_id = ? AND DATE(s.data_sprzedazy) = ? AND COALESCE(s.status, '') != 'USUNIĘTY' AND LOWER(s.platnosc) LIKE '%portfel%'
+         ORDER BY s.data_sprzedazy DESC`,
+        [tenant_id, dzien],
+        (err, rows) => {
+          if (err) return res.json({ status: 'success', date: dzien, pozycje: [] });
+          const pozycje = (rows || []).map(r => ({
+            id: r.id, timestamp: new Date(r.data_sprzedazy).getTime(), godzina: String(r.data_sprzedazy).slice(11, 16), klient: r.klient || '',
+            zabieg: r.zabieg || '', sprzedawca: r.sprzedawca || '', kwota: parseAmount(r.kwota), szczegoly: r.szczegoly || '', kategoria_produktu: r.kategoria_produktu || null,
+            z_vouchera: !!Number(r.z_vouchera),
+          }));
+          return res.json({ status: 'success', date: dzien, pozycje });
+        }
+      );
+
     } else if (action === 'get_vouchery' || action === 'an_get_vouchery') {
       // Podsumowanie Dnia (i inne widoki): vouchery sprzedane / wykorzystane w zakresie dat (od–do włącznie, domyślnie jeden dzień)
       const od = d.od || d.date, do_ = d.do || d.date;

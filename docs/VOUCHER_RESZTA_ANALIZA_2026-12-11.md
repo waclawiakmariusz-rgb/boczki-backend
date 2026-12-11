@@ -56,3 +56,16 @@ Testy: `tests/reszta-zadatku-i-dzien.test.js` (2). Próba: `narzedzia/proby/resz
 `skrypty/reszta-zadatku-*.js`; sprzedaż z Portfela robiona przez API serwera testowego). Przegląd: `proby-wyniki/PRZEGLAD_reszta-zadatku_2026-12-11.html`.
 - Dopisek po pierwszej próbie: skoro reszta ma teraz `bon = 1` i dzisiejszą datę, liczenie voucherów (`policzVouchery`, wiersz w Dniu
   i Miesiącu) musi pomijać wpisy z metodą „System” w „sprzedano” — reszta to nie sprzedaż vouchera. Dodane do zapytania i testu.
+
+## Punkt 3 zrobiony lokalnie 11.12 (decyzja właściciela: „imię i nazwisko klientki na zestawieniu dziennym bez podliczania do sumy utargu”)
+
+- Nowa akcja `an_get_portfel_dnia` (POST, `date`) w `routes/analityka.js`: sprzedaże dnia z płatnością Portfel + `z_vouchera` (EXISTS po
+  `id_zadatku` i `bon = 1`). **Osobno od `get_daily_summary`**, bo z tej listy korzysta też Pulpit (KPI) i zsumowałby zabiegi z Portfela.
+- Panel, Analiza → Dzień: `Promise.all` listy dnia i portfela; wiersze z Portfela wplecione chronologicznie po `data-ts` (szare, kwota
+  z dopiskiem „poza utargiem”, płatność „💼 Portfel · z vouchera / z zadatku”, sprzedawca); chip „N z portfela / vouchera · X zł poza
+  utargiem”; w „Utargu według osób” osoba dostaje pozycję „z portfela / vouchera” **poza „razem”** i poza procentem utargu (osoba tylko
+  z portfelem: „razem 0,00 zł”, podpis „tylko zabiegi z portfela”). Suma dnia, kafle i liczniki płatności bez zmian.
+- Dopłaty Mix z portfela (Platnosci) nadal pominięte — nie mają zabiegu ani osoby.
+
+Testy: +1 w `tests/reszta-zadatku-i-dzien.test.js` (akcja) + wpięcie panelu; próba `reszta-zadatku-dzien.json` sprawdza wiersz,
+chip i pozycję przy Marcie. Przegląd zaktualizowany.

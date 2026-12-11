@@ -62,7 +62,7 @@ describe('wpięcie: serwer i panel', () => {
     const INDEX = fs.readFileSync(path.join(KORZEN, 'public', 'index.html'), 'utf8');
 
     test('akcja zarejestrowana w dyspozytorze POST; Dzień i Miesiąc rysują wiersz o voucherach', () => {
-        expect(SERVER).toContain("'get_full_audit', 'an_get_full_audit', 'get_vouchery', 'an_get_vouchery'];");
+        expect(SERVER).toContain("'get_full_audit', 'an_get_full_audit', 'get_vouchery', 'an_get_vouchery', 'get_portfel_dnia', 'an_get_portfel_dnia'];");
         expect(INDEX).toContain('<div id="an_sum-vouchery" class="an-vouchery-wiersz"></div>');
         expect(INDEX).toContain("action: 'an_get_vouchery', od: data, do: data");
         expect(INDEX).toContain('an_zaladujVoucheryDnia(selectedDate);');

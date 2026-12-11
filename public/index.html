@@ -27014,13 +27014,14 @@ if (inputNazwaCheck) {
                 dateInput.value = selectedDate;
             }
 
-            fetch(API_URL, {
-                method: "POST",
-                body: JSON.stringify({ action: 'get_daily_summary', date: selectedDate })
-            })
-            .then(r => r.json())
-            .then(data => {
-                an_generujNowaTabele(data);
+            // Dzień (11.12.2026, decyzja właściciela): obok listy transakcji pobieramy osobno zabiegi opłacone z Portfela —
+            // mają być widoczne z nazwiskiem klientki i osobą wykonującą, ale POZA sumą utargu (salon nie skasował ich tego dnia)
+            Promise.all([
+                fetch(API_URL, { method: "POST", body: JSON.stringify({ action: 'get_daily_summary', date: selectedDate }) }).then(r => r.json()),
+                fetch(API_URL, { method: "POST", body: JSON.stringify({ action: 'an_get_portfel_dnia', date: selectedDate }) }).then(r => r.json()).catch(() => null),
+            ])
+            .then(([data, portfel]) => {
+                an_generujNowaTabele(data, (portfel && portfel.status === 'success' && Array.isArray(portfel.pozycje)) ? portfel.pozycje : []);
                 an_zaladujVoucheryDnia(selectedDate);
             })
             .catch(err => {
@@ -27029,17 +27030,20 @@ if (inputNazwaCheck) {
             });
         }
 
-        function an_generujNowaTabele(lista) {
+        function an_generujNowaTabele(lista, portfel) {
             const tbody = document.getElementById('an_podsumowanie-lista');
             tbody.innerHTML = "";
             let counts = { gotowka: 0, karta: 0, przelew: 0, mediraty: 0, tubapay: 0, booksy: 0, zadatek: 0 };
             let total = 0, gotowka = 0, karta = 0, przelew = 0, mediraty = 0, tubapay = 0, inne = 0, booksySum = 0;
+            lista = Array.isArray(lista) ? lista : [];
+            portfel = Array.isArray(portfel) ? portfel : [];   // zabiegi opłacone z Portfela — pokazujemy, nie sumujemy
 
-            if (!lista || lista.length === 0) {
+            if (!lista.length && !portfel.length) {
                 tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:30px; color:#94a3b8; font-weight:500;">Brak transakcji w tym dniu.</td></tr>';
                 const infoDiv = document.getElementById('an_payment-counts-info');
                 if(infoDiv) infoDiv.innerHTML = "";
                 an_updateSummaryTiles(0,0,0,0,0,0,0);
+                an_utargWedlugOsob([], 0, []);
                 return;
             }
 
@@ -27094,7 +27098,7 @@ if (inputNazwaCheck) {
                 if(metoda === 'mix') { paymentDisplay = `<span style="text-transform:uppercase; font-size:10px; font-weight:bold; background:#e2e8f0; color:#475569; padding:4px 8px; border-radius:12px;">Mix</span>`; }
 
                 tbody.innerHTML += `
-                    <tr style="border-bottom: 1px solid #f1f5f9; height: 50px;" class="${rowClass}">
+                    <tr style="border-bottom: 1px solid #f1f5f9; height: 50px;" class="${rowClass}" data-ts="${Number(r.timestamp) || 0}">
                         <td style="padding: 10px; color: #64748b;">${godzinaZBazy(r.godzina)}</td>
                         <td style="padding: 10px; font-weight: 500; color: #334155;">${r.klient}</td>
                         <td style="padding: 10px;">${nameHtml}</td>
@@ -27103,6 +27107,26 @@ if (inputNazwaCheck) {
                         <td style="padding: 10px; color: #64748b; font-size: 12px;">${r.sprzedawca}</td>
                     </tr>
                 `;
+            });
+
+            // zabiegi opłacone z Portfela (11.12.2026): wiersze chronologicznie między resztą, szare, z dopiskiem „poza utargiem”;
+            // nie wchodzą do sumy, kafli ani liczników płatności — pieniądze policzono przy wpłacie zadatku lub vouchera
+            portfel.forEach(p => {
+                const kwotaP = parseFloat(p.kwota) || 0;
+                const tr = document.createElement('tr');
+                tr.className = 'portfel-row';
+                tr.setAttribute('data-ts', String(Number(p.timestamp) || 0));
+                tr.style.cssText = 'border-bottom:1px solid #f1f5f9; height:50px; background:#fafafa;';
+                const zrodlo = p.z_vouchera ? 'z vouchera' : 'z zadatku';
+                tr.innerHTML = `<td style="padding:10px; color:#94a3b8;">${godzinaZBazy(p.godzina)}</td>
+                    <td style="padding:10px; font-weight:500; color:#64748b;">${escHtml(p.klient)}</td>
+                    <td style="padding:10px; color:#64748b;">${escHtml(p.zabieg)}${p.szczegoly ? ` <span style="color:#94a3b8;">(${escHtml(p.szczegoly)})</span>` : ''}</td>
+                    <td style="padding:10px; font-weight:600; color:#94a3b8;">${an_formatPLN(kwotaP)} <span style="font-size:10px; font-weight:500;">poza utargiem</span></td>
+                    <td style="padding:10px;"><span style="font-weight:600; font-size:12px; color:#9d2f5c;"><span style="margin-right:4px;">💼</span>Portfel · ${zrodlo}</span></td>
+                    <td style="padding:10px; color:#64748b; font-size:12px;">${escHtml(p.sprzedawca || '-')}</td>`;
+                const ts = Number(p.timestamp) || 0;
+                const przed = Array.from(tbody.querySelectorAll('tr')).find(x => Number(x.getAttribute('data-ts') || 0) < ts);
+                if (przed) tbody.insertBefore(tr, przed); else tbody.appendChild(tr);
             });
 
             let countersHtml = "";
@@ -27127,10 +27151,20 @@ if (inputNazwaCheck) {
                 }
             });
 
+            if (portfel.length) {
+                const sumaP = portfel.reduce((s, p) => s + (parseFloat(p.kwota) || 0), 0);
+                countersHtml += `
+                        <div style="display: inline-flex; align-items: center; background: #fafafa; border: 1px dashed #cbd5e1; padding: 6px 12px; border-radius: 20px;">
+                            <span style="margin-right: 6px; font-size: 14px;">💼</span>
+                            <span style="font-weight: 700; color: #64748b; margin-right: 4px; font-size: 13px;">${portfel.length}</span>
+                            <span style="font-size: 12px; color: #64748b;">z portfela / vouchera · ${an_formatPLN(sumaP)} poza utargiem</span>
+                        </div>`;
+            }
+
             const infoDiv = document.getElementById('an_payment-counts-info');
             if(infoDiv) infoDiv.innerHTML = countersHtml;
             an_updateSummaryTiles(total, gotowka, karta, przelew, mediraty, tubapay, booksySum);
-            an_utargWedlugOsob(lista, total);
+            an_utargWedlugOsob(lista, total, portfel);
         }
 
         // 2026-10-19 (prośba Karoliny z Ambasady Urody): ile z utargu dnia zrobiła każda osoba.
@@ -27138,10 +27172,12 @@ if (inputNazwaCheck) {
         // miesięczny: przy kilku sprzedawcach kwota dzieli się po równo (Analiza → Pracownik).
         // Dopłaty Mix nie mają w bazie sprzedawcy — doklejamy je do paragonu po numerze (baseId).
         // Blok NIE zmienia niczego w module Sprzedaż ani w panelu Magdy.
-        function an_utargWedlugOsob(lista, utargDnia) {
+        function an_utargWedlugOsob(lista, utargDnia, portfel) {
             const box = document.getElementById('an_utarg-osoby');
             if (!box) return;
-            if (!lista || !lista.length) { box.innerHTML = ""; return; }
+            lista = Array.isArray(lista) ? lista : [];
+            portfel = Array.isArray(portfel) ? portfel : [];   // zabiegi z Portfela: przy osobie, ale poza „razem” i procentem utargu
+            if (!lista.length && !portfel.length) { box.innerHTML = ""; return; }
 
             // paragon → sprzedawca, żeby dopłaty Mix trafiły do właściwej osoby
             const sprzedawcaParagonu = {};
@@ -27152,7 +27188,7 @@ if (inputNazwaCheck) {
 
             const osoby = {};
             const dodaj = (imie, pole, kwota) => {
-                if (!osoby[imie]) osoby[imie] = { zabiegi: 0, kosmetyki: 0, zadatki: 0, razem: 0, paragony: new Set() };
+                if (!osoby[imie]) osoby[imie] = { zabiegi: 0, kosmetyki: 0, zadatki: 0, portfel: 0, razem: 0, paragony: new Set() };
                 osoby[imie][pole] += kwota;
                 osoby[imie].razem += kwota;
             };
@@ -27180,7 +27216,20 @@ if (inputNazwaCheck) {
                 });
             });
 
-            const pozycje = Object.entries(osoby).sort((a, b) => b[1].razem - a[1].razem);
+            // zabiegi opłacone z Portfela (11.12.2026, prośba Ambasady): przypisane do osoby, która je wykonała,
+            // ale poza „razem” i poza procentem utargu — salon nie skasował tych pieniędzy tego dnia
+            portfel.forEach(p => {
+                const kwota = parseFloat(p.kwota) || 0;
+                if (!kwota) return;
+                const imiona = String(p.sprzedawca || '').split(',').map(x => x.trim()).filter(Boolean);
+                const lista_osob = imiona.length ? imiona : ['Nieprzypisane'];
+                lista_osob.forEach(imie => {
+                    if (!osoby[imie]) osoby[imie] = { zabiegi: 0, kosmetyki: 0, zadatki: 0, portfel: 0, razem: 0, paragony: new Set() };
+                    osoby[imie].portfel += kwota / lista_osob.length;
+                });
+            });
+
+            const pozycje = Object.entries(osoby).sort((a, b) => b[1].razem - a[1].razem || b[1].portfel - a[1].portfel);
             if (!pozycje.length) { box.innerHTML = ""; return; }
 
             const zl = (v) => v.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' zł';
@@ -27198,8 +27247,9 @@ if (inputNazwaCheck) {
                         ${o.kosmetyki ? `<div style="display:flex; justify-content:space-between;"><span>kosmetyki</span><span>${zl(o.kosmetyki)}</span></div>` : ''}
                         ${o.zadatki ? `<div style="display:flex; justify-content:space-between;"><span>zadatki</span><span>${zl(o.zadatki)}</span></div>` : ''}
                         <div style="display:flex; justify-content:space-between; border-top:1px solid #f1f5f9; margin-top:6px; padding-top:6px; font-weight:700; color:#0f172a;"><span>razem</span><span>${zl(o.razem)}</span></div>
+                        ${o.portfel ? `<div style="display:flex; justify-content:space-between; color:#9d2f5c; margin-top:4px;"><span>💼 z portfela / vouchera <span style="font-size:10px; color:#94a3b8;">poza utargiem</span></span><span>${zl(o.portfel)}</span></div>` : ''}
                     </div>
-                    <div style="font-size:11px; color:#94a3b8; margin-top:8px;">${o.paragony.size} ${o.paragony.size === 1 ? 'paragon' : (o.paragony.size < 5 ? 'paragony' : 'paragonów')}</div>
+                    <div style="font-size:11px; color:#94a3b8; margin-top:8px;">${o.paragony.size ? `${o.paragony.size} ${o.paragony.size === 1 ? 'paragon' : (o.paragony.size < 5 ? 'paragony' : 'paragonów')}` : 'tylko zabiegi z portfela'}</div>
                 </div>`;
             });
 

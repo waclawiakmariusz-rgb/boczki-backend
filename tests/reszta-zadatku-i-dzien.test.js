@@ -56,8 +56,29 @@ describe('1. Podsumowanie Dnia pomija zadatki „System”', () => {
             { id: '202612111119518-1', data_sprzedazy: '2026-12-11 12:19:51', klient: 'Anna Nowak', zabieg: 'endermologia', sprzedawca: 'Iza', kwota: '170.00', platnosc: 'Portfel', szczegoly: '', kategoria_produktu: null, status: 'AKTYWNY' },
             { id: '202612111400000-1', data_sprzedazy: '2026-12-11 14:00:00', klient: 'Ewa Kot', zabieg: 'Masaż', sprzedawca: 'Ola', kwota: '250.00', platnosc: 'Karta', szczegoly: '', kategoria_produktu: null, status: 'AKTYWNY' },
         ]],
+        // osobna akcja dla Dnia: zabiegi opłacone z Portfela (z_vouchera liczone w SQL przez EXISTS po id_zadatku)
+        [/FROM Sprzedaz s WHERE s\.tenant_id = \? AND DATE\(s\.data_sprzedazy\) = \?/, [
+            { id: '202612111119518-1', data_sprzedazy: '2026-12-11 12:19:51', klient: 'Anna Nowak', zabieg: 'endermologia', sprzedawca: 'Iza', kwota: '170.00', szczegoly: 'pojedynczy zabieg', kategoria_produktu: null, id_zadatku: 'DEP-V', z_vouchera: 1 },
+            { id: '202612111500000-1', data_sprzedazy: '2026-12-11 15:00:00', klient: 'Ewa Kot', zabieg: 'Masaż', sprzedawca: 'Ola', kwota: '100.00', szczegoly: '', kategoria_produktu: null, id_zadatku: 'DEP-Z', z_vouchera: 0 },
+        ]],
     ]);
     const app = (() => { const a = express(); a.use(express.json()); a.use('/api', require('../routes/analityka')(db)); return a; })();
+
+    test('3. an_get_portfel_dnia: zabiegi z Portfela z osobą wykonującą i znacznikiem, czy to voucher — osobno od listy dnia', async () => {
+        db.zap.length = 0;
+        const { body } = await request(app).post('/api/analityka').send({ action: 'an_get_portfel_dnia', tenant_id: T, date: '2026-12-11' });
+        expect(body.status).toBe('success');
+        expect(body.pozycje.map((p) => [p.godzina, p.klient, p.zabieg, p.sprzedawca, p.kwota, p.z_vouchera])).toEqual([
+            ['12:19', 'Anna Nowak', 'endermologia', 'Iza', 170, true],
+            ['15:00', 'Ewa Kot', 'Masaż', 'Ola', 100, false],
+        ]);
+        const q = db.zap.find((z) => /FROM Sprzedaz s WHERE/.test(z.sql));
+        expect(q.sql).toMatch(/LOWER\(s\.platnosc\) LIKE '%portfel%'/);
+        expect(q.sql).toMatch(/z\.bon = 1 AND FIND_IN_SET/);
+        expect(q.params).toEqual([T, '2026-12-11']);
+        const zly = (await request(app).post('/api/analityka').send({ action: 'an_get_portfel_dnia', tenant_id: T, date: 'dziś' })).body;
+        expect(zly.status).toBe('error');
+    });
 
     test('reszta i scalenie (System) znikają z listy dnia; zwykła wpłata i sprzedaż kartą zostają; Portfel nadal pomijany', async () => {
         const { body } = await request(app).post('/api/analityka').send({ action: 'an_get_daily_summary', tenant_id: T, date: '2026-12-11' });
@@ -68,5 +89,28 @@ describe('1. Podsumowanie Dnia pomija zadatki „System”', () => {
         expect(body.some((r) => Number(r.kwota) === 1530 || Number(r.kwota) === 400)).toBe(false);
         expect(body.some((r) => String(r.platnosc).toLowerCase().includes('portfel'))).toBe(false);
         expect(body).toHaveLength(2);
+    });
+});
+
+describe('panel: zabiegi z Portfela widoczne w Dniu, ale poza sumą utargu', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const INDEX = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+    const SERVER = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+
+    test('serwer rejestruje akcję; Dzień pobiera ją obok listy; wiersze poza utargiem; osoba dostaje pozycję „z portfela” poza „razem”', () => {
+        expect(SERVER).toContain("'get_portfel_dnia', 'an_get_portfel_dnia'];");
+        expect(INDEX).toContain("fetch(API_URL, { method: \"POST\", body: JSON.stringify({ action: 'an_get_portfel_dnia', date: selectedDate }) })");
+        expect(INDEX).toContain('function an_generujNowaTabele(lista, portfel) {');
+        expect(INDEX).toContain("tr.className = 'portfel-row';");
+        expect(INDEX).toContain('poza utargiem</span></td>');
+        expect(INDEX).toContain("const zrodlo = p.z_vouchera ? 'z vouchera' : 'z zadatku';");
+        expect(INDEX).toContain('an_utargWedlugOsob(lista, total, portfel);');
+        expect(INDEX).toContain('function an_utargWedlugOsob(lista, utargDnia, portfel) {');
+        expect(INDEX).toContain('osoby[imie].portfel += kwota / lista_osob.length;');
+        expect(INDEX).toContain('💼 z portfela / vouchera <span style="font-size:10px; color:#94a3b8;">poza utargiem</span>');
+        // suma utargu i kafle liczone wyłącznie z listy dnia — portfel nigdy nie trafia do total
+        expect(INDEX).toMatch(/if \(czyLiczyc\) \{\s*total \+= kwota;/);
+        expect(INDEX).not.toMatch(/total \+= kwotaP/);
     });
 });
