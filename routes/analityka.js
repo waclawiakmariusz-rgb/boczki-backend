@@ -40,6 +40,29 @@ module.exports = (db) => {
   const qA = (sql, params) => new Promise((resolve) => db.query(sql, params, (e, r) => resolve(e ? [] : (r || []))));
 
   // Helper: pobierz koszty danego miesiąca
+  // Vouchery (11.12.2026, właściciel: „ile kasy wydali kupując voucher, ile wykorzystano z vouchera”). Voucher = wpłata zadatku
+  // ze znacznikiem bonu. Sprzedane = takie wpłaty w zakresie dat. Wykorzystane = sprzedaże opłacone z Portfela/Zadatku, w których
+  // choć jeden użyty zadatek jest bonem (id_zadatku to lista po przecinku). Dopłaty Mix z portfela nie mają id zadatku — nie wchodzą.
+  function policzVouchery(tenant_id, od, do_, callback) {
+    const pusty = { n: 0, suma: 0 };
+    const odTs = String(od).slice(0, 10) + ' 00:00:00', doTs = String(do_).slice(0, 10) + ' 23:59:59';
+    db.query(
+      `SELECT COUNT(*) AS n, COALESCE(SUM(kwota), 0) AS suma FROM Zadatki WHERE tenant_id = ? AND typ = 'WPŁATA' AND bon = 1 AND data_wplaty BETWEEN ? AND ? AND COALESCE(status, '') NOT IN ('USUNIĘTY', 'SCALONY')`,
+      [tenant_id, odTs, doTs],
+      (e1, r1) => {
+        const sprzedane = (!e1 && r1 && r1[0]) ? { n: Number(r1[0].n) || 0, suma: parseAmount(r1[0].suma) } : pusty;
+        db.query(
+          `SELECT COUNT(*) AS n, COALESCE(SUM(s.kwota), 0) AS suma FROM Sprzedaz s WHERE s.tenant_id = ? AND s.data_sprzedazy BETWEEN ? AND ? AND COALESCE(s.status, '') != 'USUNIĘTY' AND (LOWER(s.platnosc) LIKE '%portfel%' OR LOWER(s.platnosc) LIKE '%zadatek%') AND COALESCE(s.id_zadatku, '') != '' AND EXISTS (SELECT 1 FROM Zadatki z WHERE z.tenant_id = s.tenant_id AND z.bon = 1 AND FIND_IN_SET(z.id COLLATE utf8mb4_unicode_ci, REPLACE(s.id_zadatku, ' ', '') COLLATE utf8mb4_unicode_ci))`,
+          [tenant_id, odTs, doTs],
+          (e2, r2) => {
+            const wykorzystane = (!e2 && r2 && r2[0]) ? { n: Number(r2[0].n) || 0, suma: parseAmount(r2[0].suma) } : pusty;
+            callback({ sprzedane, wykorzystane });
+          }
+        );
+      }
+    );
+  }
+
   function pobierzKoszt(tenant_id, miesiac, callback) {
     db.query(
       `SELECT kwota FROM Koszty WHERE tenant_id = ? AND DATE_FORMAT(data_kosztu, '%Y-%m') = ? LIMIT 1`,
@@ -236,6 +259,12 @@ module.exports = (db) => {
 
     } else if (action === 'get_daily_summary' || action === 'an_get_daily_summary') {
       pobierzTransakcjeZDnia(tenant_id, d.date, (wynik) => res.json(wynik));
+
+    } else if (action === 'get_vouchery' || action === 'an_get_vouchery') {
+      // Podsumowanie Dnia (i inne widoki): vouchery sprzedane / wykorzystane w zakresie dat (od–do włącznie, domyślnie jeden dzień)
+      const od = d.od || d.date, do_ = d.do || d.date;
+      if (!od || !do_) return res.json({ status: 'error', message: 'Podaj zakres dat.' });
+      policzVouchery(tenant_id, od, do_, (v) => res.json({ status: 'success', od: String(od).slice(0, 10), do: String(do_).slice(0, 10), ...v }));
 
     } else if (action === 'save_monthly_cost' || action === 'an_save_monthly_cost') {
       const targetMonth = d.month;
@@ -731,6 +760,10 @@ module.exports = (db) => {
                     // Archiwalny obrót (11.12.2026): salon wdrażający Estelio wpisuje w Analizie kwoty z poprzednich miesięcy — sumę
                     // miesiąca albo dni. Doliczają się do obrotu i do wykresu dziennego; bez form płatności, bez zabiegów i kosmetyków.
                     ARCH.wieleMiesiecy(db, tenant_id, compareMonth ? [targetMonth, compareMonth] : [targetMonth], (archMapa) => {
+                    // vouchery w miesiącu (11.12.2026): ile sprzedano i ile z nich wykorzystano — to samo liczenie co w Dniu
+                    const [ry, rm] = String(targetMonth).split('-').map(Number);
+                    policzVouchery(tenant_id, targetMonth + '-01', targetMonth + '-' + String(new Date(ry, rm, 0).getDate()).padStart(2, '0'), (vouchery) => {
+                    report.vouchery = vouchery;
                     const arch = archMapa[targetMonth];
                     if (arch && arch.suma > 0) {
                       report.archiwum = { tryb: arch.tryb, suma: arch.suma, liczba_dni: Object.keys(arch.dni).length };
@@ -769,6 +802,7 @@ module.exports = (db) => {
                     delete report._tubaPayClients;
 
                     return res.json({ status: 'success', data: report });
+                    });   // koniec policzVouchery
                     });   // koniec ARCH.wieleMiesiecy
                   }
                 );

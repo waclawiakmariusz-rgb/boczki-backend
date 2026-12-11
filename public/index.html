@@ -9775,6 +9775,17 @@ ANALIZA MANAGER
             </div>
 
             <div id="an_payment-counts-info" style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;"></div>
+            <!-- Vouchery (11.12.2026): ile sprzedano voucherów i ile z voucherów wykorzystano — osobne zapytanie, bo lista dnia pomija płatności z Portfela -->
+            <style>
+              .an-vouchery-wiersz { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:-8px 0 20px; }
+              .an-vouchery-chip { display:inline-flex; align-items:center; gap:4px; background:#fdf0f5; border:1px solid #f5c6d8; color:#9d2f5c; border-radius:20px; padding:6px 12px; font-size:12.5px; }
+              .an-vouchery-chip b { color:#7a1f47; }
+              .an-vouchery-pusto { font-size:12.5px; color:#8c8fa1; }
+              #an_rep-vouchery .an-vouchery-chip { margin-top:6px; }
+              body.dark-mode .an-vouchery-chip { background:#3b2a36; border-color:#5a3a4a; color:#ffb3d1; }
+              body.dark-mode .an-vouchery-chip b { color:#ffd1e3; }
+            </style>
+            <div id="an_sum-vouchery" class="an-vouchery-wiersz"></div>
 
             <!-- 2026-10-19, prośba Karoliny (Ambasada Urody): w podsumowaniu dnia ma być widać,
                  ile z utargu zrobiła każda osoba. Liczone wyłącznie tutaj, z danych tego widoku —
@@ -9825,6 +9836,7 @@ ANALIZA MANAGER
                     <div class="anm-eyebrow">Całkowity Przychód</div>
                     <div class="anm-hero-value" id="an_rep-total">0,00 zł</div>
                     <div id="an_rep-archiwum" class="an-arch-mini"></div>
+                    <div id="an_rep-vouchery"></div>
                     <div id="an_rep-compare-text" class="anm-hero-note"></div>
                 </div>
             </div>
@@ -26966,6 +26978,25 @@ if (inputNazwaCheck) {
             }).catch(() => alert('Nie udało się skopiować.'));
         }
 
+        // Vouchery w Podsumowaniu Dnia (11.12.2026, właściciel: „ile kasy wydali kupując voucher, ile wykorzystano z vouchera”).
+        // Osobne zapytanie, bo lista transakcji dnia pomija płatności z Portfela; voucher to wpłata zadatku ze znacznikiem bonu.
+        function an_zaladujVoucheryDnia(data) {
+            const box = document.getElementById('an_sum-vouchery'); if (!box) return;
+            box.innerHTML = '';
+            fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'an_get_vouchery', od: data, do: data }) })
+            .then(r => r.json())
+            .then(v => { if (v && v.status === 'success') box.innerHTML = an_voucheryHtml(v, 'tego dnia'); })
+            .catch(() => {});
+        }
+        function an_voucheryHtml(v, okres) {
+            const s = (v && v.sprzedane) || { n: 0, suma: 0 }, w = (v && v.wykorzystane) || { n: 0, suma: 0 };
+            if (!s.n && !w.n) return `<span class="an-vouchery-pusto">🎁 Vouchery ${okres}: nie sprzedano ani nie wykorzystano żadnego.</span>`;
+            const l = (n, jeden, kilka, duzo) => n === 1 ? jeden : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? kilka : duzo;
+            return `<span class="an-vouchery-chip"><b>🎁 Vouchery ${okres}</b></span>`
+                + `<span class="an-vouchery-chip">sprzedano <b>${s.n}</b> ${l(s.n, 'voucher', 'vouchery', 'voucherów')} za <b>${an_formatPLN(s.suma)}</b></span>`
+                + `<span class="an-vouchery-chip">wykorzystano z voucherów <b>${an_formatPLN(w.suma)}</b> (${w.n} ${l(w.n, 'płatność', 'płatności', 'płatności')})</span>`;
+        }
+
         function an_zaladujPodsumowanieDnia() {
             const dateInput = document.getElementById('an_podsumowanie-data');
             let selectedDate = dateInput.value;
@@ -26981,6 +27012,7 @@ if (inputNazwaCheck) {
             .then(r => r.json())
             .then(data => {
                 an_generujNowaTabele(data);
+                an_zaladujVoucheryDnia(selectedDate);
             })
             .catch(err => {
                 console.error(err);
@@ -27673,6 +27705,9 @@ if (inputNazwaCheck) {
             // archiwalny obrót wpisany ręcznie (11.12.2026) — wliczony w sumę, więc musi być widać, skąd się wziął
             const archEl = document.getElementById('an_rep-archiwum');
             if (archEl) archEl.textContent = data.archiwum && data.archiwum.suma > 0 ? `w tym obrót archiwalny ${an_formatPLN(data.archiwum.suma)} (${data.archiwum.tryb === 'dni' ? 'rozpisany na ' + data.archiwum.liczba_dni + ' dni' : 'suma miesiąca wpisana ręcznie'})` : '';
+            // vouchery w miesiącu (11.12.2026): sprzedane i wykorzystane — to samo liczenie co w Podsumowaniu Dnia
+            const vEl = document.getElementById('an_rep-vouchery');
+            if (vEl) vEl.innerHTML = data.vouchery ? an_voucheryHtml(data.vouchery, 'w tym miesiącu') : '';
 
             const compElem = document.getElementById('an_rep-compare-text');
             let compareHtml = '<div style="color:#9ca3af; font-size:12px;">Brak danych do porównania</div>';
