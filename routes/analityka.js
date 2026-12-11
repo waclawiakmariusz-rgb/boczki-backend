@@ -5,6 +5,7 @@
 const express = require('express');
 const router = express.Router();
 const { randomUUID } = require('crypto');
+const ARCH = require('./archiwum-obrotu');   // archiwalny obrót wpisany ręcznie (11.12.2026) — dolicza się do Miesiąca i Roku
 
 module.exports = (db) => {
 
@@ -63,8 +64,12 @@ module.exports = (db) => {
         `SELECT DATE_FORMAT(data_sprzedazy, '%Y-%m') as m FROM Sprzedaz WHERE tenant_id = ? AND data_sprzedazy IS NOT NULL GROUP BY m ORDER BY m DESC`,
         [tenant_id],
         (err, rows) => {
-          if (err) return res.json({ status: 'success', months: [] });
-          return res.json({ status: 'success', months: (rows || []).map(r => r.m) });
+          const zeSprzedazy = err ? [] : (rows || []).map(r => r.m);
+          // miesiące z archiwalnym obrotem też muszą być na liście — inaczej wpisany ręcznie maj nie da się otworzyć w Analizie → Miesiąc
+          ARCH.miesiace(db, tenant_id, (archMc) => {
+            const months = [...new Set([...zeSprzedazy, ...archMc])].sort().reverse();
+            return res.json({ status: 'success', months });
+          });
         }
       );
 
@@ -220,8 +225,12 @@ module.exports = (db) => {
         `SELECT DATE_FORMAT(data_sprzedazy, '%Y-%m') as m FROM Sprzedaz WHERE tenant_id = ? AND data_sprzedazy IS NOT NULL GROUP BY m ORDER BY m DESC`,
         [tenant_id],
         (err, rows) => {
-          if (err) return res.json({ status: 'success', months: [] });
-          return res.json({ status: 'success', months: (rows || []).map(r => r.m) });
+          const zeSprzedazy = err ? [] : (rows || []).map(r => r.m);
+          // miesiące z archiwalnym obrotem też muszą być na liście — inaczej wpisany ręcznie maj nie da się otworzyć w Analizie → Miesiąc
+          ARCH.miesiace(db, tenant_id, (archMc) => {
+            const months = [...new Set([...zeSprzedazy, ...archMc])].sort().reverse();
+            return res.json({ status: 'success', months });
+          });
         }
       );
 
@@ -719,6 +728,18 @@ module.exports = (db) => {
                       if (compareMonth && m === compareMonth && !isMixZadatek && (!compareCutoffDay || dateObj.getDate() <= compareCutoffDay)) report.compareTotal += amount;
                     });
 
+                    // Archiwalny obrót (11.12.2026): salon wdrażający Estelio wpisuje w Analizie kwoty z poprzednich miesięcy — sumę
+                    // miesiąca albo dni. Doliczają się do obrotu i do wykresu dziennego; bez form płatności, bez zabiegów i kosmetyków.
+                    ARCH.miesiac(db, tenant_id, targetMonth, (arch) => {
+                    if (arch && arch.suma > 0) {
+                      report.archiwum = { tryb: arch.tryb, suma: arch.suma, liczba_dni: Object.keys(arch.dni).length };
+                      report.total += arch.suma;
+                      for (const [data, kw] of Object.entries(arch.dni)) {
+                        const dz = data.slice(8, 10);   // klucze report.daily to sam numer dnia ('05'), jak przy sprzedaży
+                        if (!report.daily[dz]) report.daily[dz] = { total: 0, count: 0, methods: { Gotówka: 0, Karta: 0, Blik: 0, Przelew: 0, MediRaty: 0, TubaPay: 0, Inne: 0 } };
+                        report.daily[dz].total += kw;
+                      }
+                    }
                     report.profit = report.total - report.costs;
                     let worstList = [];
                     ALL_SERVICES.forEach(service => {
@@ -738,6 +759,7 @@ module.exports = (db) => {
                     delete report._tubaPayClients;
 
                     return res.json({ status: 'success', data: report });
+                    });   // koniec ARCH.miesiac
                   }
                 );
               }
@@ -787,6 +809,18 @@ module.exports = (db) => {
                     for (const r of zPay) { const p = String(r.metoda || '').toLowerCase(); if (p === 'mix' || pomin(p, ['ręczne', 'reczne', 'system'])) continue; payments[classifyPayment(p)] += parseAmount(r.total); }
                     summary.payments = payments;
                     summary.paymentsTotal = Object.values(payments).reduce((a, b) => a + b, 0);
+                    // Archiwalny obrót (11.12.2026): wpisane ręcznie kwoty z miesięcy sprzed Estelio wchodzą do obrotu i zysku miesiąca,
+                    // ale NIE do form płatności (salon podał samą kwotę). Każdy miesiąc dostaje pole `arch`, żeby panel mógł to dopisać.
+                    const arch = await ARCH.rokAsync(db, tenant_id, selectedYear);
+                    summary.archiwum = arch; summary.archiwumTotal = 0;
+                    for (const m of Object.keys(arch)) {
+                      if (!summary.months[m]) continue;
+                      summary.months[m].arch = arch[m];
+                      summary.months[m].rev += arch[m];
+                      summary.months[m].profit = summary.months[m].rev - summary.months[m].cost;
+                      summary.totalRevenue += arch[m]; summary.archiwumTotal += arch[m];
+                    }
+                    summary.totalProfit = summary.totalRevenue - summary.totalCosts;
                     return res.json({ status: 'success', data: summary });
                   })();
                 }

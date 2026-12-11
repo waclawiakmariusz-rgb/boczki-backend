@@ -4331,6 +4331,7 @@ body:has(#an_view-yearly[style*="display: block"])              .an_tab[data-vie
 body:has(#an_view-treatment-analysis[style*="display: block"])  .an_tab[data-view="treatment_analysis"],
 body:has(#an_view-bi[style*="display: block"])                  .an_tab[data-view="bi"],
 body:has(#an_view-costs[style*="display: block"])               .an_tab[data-view="costs"],
+body:has(#an_view-archiwum[style*="display: block"])            .an_tab[data-view="archiwum"],
 body:has(#an_view-zadania[style*="display: block"])             .an_tab[data-view="zadania"] {
     background: #7c3aed;
     color: white;
@@ -4347,6 +4348,7 @@ body:has(#an_view-treatment-analysis[style*="display: block"]) #an_tabs,
 body:has(#an_view-bi[style*="display: block"]) #an_tabs,
 body:has(#an_view-costs[style*="display: block"]) #an_tabs,
 body:has(#an_view-akcje-upominkowe[style*="display: block"]) #an_tabs,
+body:has(#an_view-archiwum[style*="display: block"]) #an_tabs,
 body:has(#an_view-zadania[style*="display: block"]) #an_tabs {
     display: flex;
 }
@@ -4814,6 +4816,7 @@ body.dark-mode body:has(#an_view-monthly-report[style*="display: block"])      .
 body.dark-mode body:has(#an_view-yearly[style*="display: block"])              .an_tab[data-view="yearly"],
 body.dark-mode body:has(#an_view-treatment-analysis[style*="display: block"])  .an_tab[data-view="treatment_analysis"],
 body.dark-mode body:has(#an_view-bi[style*="display: block"])                  .an_tab[data-view="bi"],
+body.dark-mode body:has(#an_view-archiwum[style*="display: block"])            .an_tab[data-view="archiwum"],
 body.dark-mode body:has(#an_view-costs[style*="display: block"])               .an_tab[data-view="costs"] {
     background: #7c3aed !important;
     color: #fff !important;
@@ -9576,6 +9579,7 @@ ANALIZA MANAGER
     <button class="an_tab" onclick="an_goTo('costs')"              data-view="costs">💰 Koszty</button>
     <button class="an_tab" onclick="an_goTo('bi')"                 data-view="bi">🧠 BI</button>
     <button class="an_tab" onclick="an_goTo('akcje_upominkowe')"   data-view="akcje_upominkowe">🎁 Upominki</button>
+    <button class="an_tab" onclick="an_goTo('archiwum')"           data-view="archiwum">🗂 Dodaj archiwalne</button>
 </div>
 
 <div id="an_view-dashboard" style="display:none;">
@@ -9813,6 +9817,7 @@ ANALIZA MANAGER
                 <div class="anm-hero-meta">
                     <div class="anm-eyebrow">Całkowity Przychód</div>
                     <div class="anm-hero-value" id="an_rep-total">0,00 zł</div>
+                    <div id="an_rep-archiwum" class="an-arch-mini"></div>
                     <div id="an_rep-compare-text" class="anm-hero-note"></div>
                 </div>
             </div>
@@ -10894,6 +10899,70 @@ ANALIZA MANAGER
       }
     </style>
     <div id="an_up-tresc"><div class="an-up-info">Wczytuję…</div></div>
+</div>
+
+<div id="an_view-archiwum" style="display:none; padding-bottom:50px;">
+    <div class="header-flex" style="margin-bottom:20px;">
+        <h2>Archiwalny obrót</h2><span class="pk-slot" data-pomoc="analiza.archiwum" data-pomoc-nazwa="Archiwalny obrót"></span>
+        <button type="button" class="bd-btn-mini" onclick="an_archZaladuj()" title="Wczytaj ponownie">Odśwież</button>
+    </div>
+    <style>
+      /* Archiwalny obrót (11.12.2026): salon wdrażający Estelio wpisuje sumę miesiąca albo kwoty na dni */
+      #an_view-archiwum .an-arch-intro { font-size:14.5px; color:#475569; line-height:1.6; margin-bottom:18px; max-width:900px; }
+      #an_view-archiwum .an-arch-dwie { display:grid; grid-template-columns:minmax(0, 1.7fr) minmax(0, 1fr); gap:20px; align-items:start; }
+      #an_view-archiwum .an-arch-karta { padding:18px 20px; min-width:0; }
+      #an_view-archiwum .an-arch-karta * { box-sizing:border-box; }
+      #an_view-archiwum .an-arch-sekcja { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#8c8fa1; font-weight:700; margin-bottom:8px; }
+      #an_view-archiwum input[type=month] { font-size:16px; padding:9px 12px; border:1px solid #d1d5db; border-radius:10px; width:100%; max-width:260px; background:#fff; }
+      #an_view-archiwum .an-arch-suma-wrap { display:flex; align-items:center; gap:8px; max-width:260px; }
+      #an_view-archiwum .an-arch-suma-wrap input { font-size:20px; font-weight:700; padding:9px 12px; border:1px solid #d1d5db; border-radius:10px; width:100%; text-align:right; background:#fff; }
+      #an_view-archiwum .an-arch-suma-wrap input.z-dni { background:#f0fdf4; border-color:#86efac; color:#166534; }
+      #an_view-archiwum .an-arch-mala { font-size:12.5px; color:#8c8fa1; margin-top:6px; line-height:1.5; }
+      #an_view-archiwum .an-arch-dni { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:6px; }
+      #an_view-archiwum .an-arch-dzien { display:flex; flex-direction:column; gap:4px; border:1px solid #eee6ea; border-radius:10px; padding:6px; background:#fff; min-width:0; }
+      #an_view-archiwum .an-arch-dzien.weekend { background:#fdf0f5; }
+      #an_view-archiwum .an-arch-d { display:flex; justify-content:space-between; align-items:baseline; font-size:11px; color:#8c8fa1; }
+      #an_view-archiwum .an-arch-d b { font-size:14px; color:#1f2430; }
+      #an_view-archiwum .an-arch-dzien input { width:100%; font-size:14px; padding:6px; border:1px solid #e5e7eb; border-radius:8px; text-align:right; min-width:0; background:#fff; }
+      #an_view-archiwum .an-arch-dzien input:not(:placeholder-shown) { background:#f0fdf4; border-color:#86efac; font-weight:700; }
+      #an_view-archiwum .an-arch-stopka { display:flex; gap:10px; align-items:center; margin-top:14px; flex-wrap:wrap; }
+      #an_view-archiwum .an-arch-tabela-karta { overflow-x:auto; }
+      #an_view-archiwum .an-arch-tabela { width:100%; min-width:0 !important; table-layout:fixed; border-collapse:collapse; }
+      #an_view-archiwum .an-arch-tabela th:nth-child(1) { width:48%; }
+      #an_view-archiwum .an-arch-tabela th:nth-child(3) { width:72px; }
+      #an_view-archiwum .an-arch-tabela th { text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:#7a8092; padding:6px 8px; border-bottom:1px dashed #e9e4e7; white-space:nowrap; }
+      #an_view-archiwum .an-arch-tabela td { padding:10px 8px; border-bottom:1px solid #f3eef0; font-size:14px; color:#1f2430; vertical-align:middle; }
+      #an_view-archiwum .an-arch-razem { margin-top:12px; font-size:14px; color:#475569; }
+      .an-arch-mini { font-size:12px; color:#8c8fa1; font-weight:400; }
+      body.dark-mode #an_view-archiwum .an-arch-dzien, body.dark-mode #an_view-archiwum .an-arch-dzien input, body.dark-mode #an_view-archiwum input[type=month], body.dark-mode #an_view-archiwum .an-arch-suma-wrap input { background:#2a3042; border-color:#3b4256; color:#e2e8f0; }
+      body.dark-mode #an_view-archiwum .an-arch-dzien.weekend { background:#3b2a36; }
+      body.dark-mode #an_view-archiwum .an-arch-d b, body.dark-mode #an_view-archiwum .an-arch-tabela td { color:#e2e8f0; }
+      body.dark-mode #an_view-archiwum .an-arch-intro, body.dark-mode #an_view-archiwum .an-arch-razem { color:#cbd5e1; }
+      @media (max-width: 760px) {
+        #an_view-archiwum .an-arch-dwie { grid-template-columns:minmax(0, 1fr); }
+        #an_view-archiwum .an-arch-dni { grid-template-columns:repeat(3, minmax(0, 1fr)); }   /* 3 w rzędzie: kwota „1 380,00” musi być czytelna */
+        #an_view-archiwum input[type=month], #an_view-archiwum .an-arch-suma-wrap { max-width:none; }
+        #an_view-archiwum .an-arch-dzien input { font-size:16px; }
+      }
+    </style>
+    <div class="an-arch-intro">Dla salonu, który przenosi się do Estelio i chce mieć w Analizie obrót z wcześniejszych miesięcy. Wpisz jedną kwotę za cały miesiąc albo kwoty na poszczególne dni. Kwoty doliczają się do obrotu w widokach Miesiąc i Rok. Bez form płatności i bez podziału na zabiegi czy kosmetyki, liczy się sama kwota.</div>
+    <div class="an-arch-dwie">
+      <div class="card an-arch-karta">
+        <div class="an-arch-sekcja">Miesiąc</div>
+        <input type="month" id="an_arch-miesiac" onchange="an_archWybierzMiesiac()">
+        <div class="an-arch-sekcja" style="margin-top:16px">Suma z całego miesiąca</div>
+        <div class="an-arch-suma-wrap"><input type="number" id="an_arch-suma" inputmode="decimal" min="0" step="0.01" placeholder="0,00" oninput="an_archPrzelicz()"><span>zł</span></div>
+        <div id="an_arch-suma-info" class="an-arch-mala"></div>
+        <div class="an-arch-sekcja" style="margin-top:16px">Albo dni tego miesiąca</div>
+        <div id="an_arch-dni" class="an-arch-dni"></div>
+        <div class="an-arch-stopka"><button type="button" class="btn-primary" style="width:auto;" id="an_arch-zapisz" onclick="an_archZapisz()">Zapisz</button><button type="button" class="bd-btn-mini" onclick="an_archWyczysc()">Wyczyść dni</button></div>
+        <div id="an_arch-komunikat" class="an-arch-mala"></div>
+      </div>
+      <div class="card an-arch-karta">
+        <div class="an-arch-sekcja">Wpisane miesiące</div>
+        <div id="an_arch-lista"><div class="an-arch-mala">Wczytuję…</div></div>
+      </div>
+    </div>
 </div>
 
 <div id="an_view-zadania" style="display:none; padding-bottom:50px;">
@@ -17777,7 +17846,7 @@ function pokaz(id, b) {
     // B) Ukrywamy Analizę
     const analizaViews = [
         'an_view-dashboard', 'an_view-summary', 'an_view-monthly-report', 
-        'an_view-yearly', 'an_view-akcje-upominkowe', 'an_view-treatment-analysis', 'an_view-bi', 'an_view-costs',
+        'an_view-yearly', 'an_view-akcje-upominkowe', 'an_view-archiwum', 'an_view-treatment-analysis', 'an_view-bi', 'an_view-costs',
         'an_view-zadania'
     ];
     analizaViews.forEach(viewId => {
@@ -17898,6 +17967,7 @@ function pokaz(id, b) {
     if (id === 'costs') an_loadCostsView();
     if (id === 'yearly') an_initYearSelect();
     if (id === 'akcje_upominkowe') an_upZaladuj();
+    if (id === 'archiwum') an_archZaladuj();
     if (id === 'zadania') zd_init();
 
     console.log("✅ [NAWIGACJA] Widok przełączony pomyślnie.");
@@ -17917,7 +17987,7 @@ function pokaz(id, b) {
     // recepcja musi widzieć stan kosmetyków przed sprzedażą.
     const __ANALIZA_RESTRICTED = new Set([
         'summary', 'monthly_report', 'dashboard',
-        'yearly', 'costs', 'treatment_analysis', 'bi', 'zadania', 'akcje_upominkowe',
+        'yearly', 'costs', 'treatment_analysis', 'bi', 'zadania', 'akcje_upominkowe', 'archiwum',
         'analiza-konsultacji', 'odprawa',
         'widok-pracownicy-targety', 'widok-targety'
     ]);
@@ -17940,7 +18010,7 @@ function pokaz(id, b) {
     
     const analizaViews = [
         'an_view-dashboard', 'an_view-summary', 'an_view-monthly-report', 
-        'an_view-yearly', 'an_view-akcje-upominkowe', 'an_view-treatment-analysis', 'an_view-bi', 'an_view-costs',
+        'an_view-yearly', 'an_view-akcje-upominkowe', 'an_view-archiwum', 'an_view-treatment-analysis', 'an_view-bi', 'an_view-costs',
         'an_view-zadania'
     ];
     analizaViews.forEach(viewId => {
@@ -18037,6 +18107,7 @@ if (id === 'kon_raportowanie' || id === 'kon_admin-panel' || id === 'kon_histori
     if (id === 'costs') an_loadCostsView();
     if (id === 'yearly') an_initYearSelect();
     if (id === 'akcje_upominkowe') an_upZaladuj();
+    if (id === 'archiwum') an_archZaladuj();
     if (id === 'zadania') zd_init();
 // 🟢 NOWOŚĆ: Wybudzenie Analizy Konsultacji PRO
     if (id === 'analiza-konsultacji') {
@@ -18181,7 +18252,7 @@ function pokaz(id, b) {
     // recepcja musi widzieć stan kosmetyków przed sprzedażą.
     const __ANALIZA_RESTRICTED = new Set([
         'summary', 'monthly_report', 'dashboard',
-        'yearly', 'audyt', 'costs', 'treatment_analysis', 'bi', 'zadania', 'akcje_upominkowe',
+        'yearly', 'audyt', 'costs', 'treatment_analysis', 'bi', 'zadania', 'akcje_upominkowe', 'archiwum',
         'analiza-konsultacji', 'odprawa',
         'widok-pracownicy-targety', 'widok-targety'
     ]);
@@ -18207,7 +18278,7 @@ function pokaz(id, b) {
 
     const analizaViews = [
         'an_view-dashboard', 'an_view-summary', 'an_view-monthly-report',
-        'an_view-yearly', 'an_view-akcje-upominkowe', 'an_view-audyt', 'an_view-treatment-analysis', 'an_view-bi', 'an_view-costs',
+        'an_view-yearly', 'an_view-akcje-upominkowe', 'an_view-archiwum', 'an_view-audyt', 'an_view-treatment-analysis', 'an_view-bi', 'an_view-costs',
         'an_view-zadania'
     ];
     analizaViews.forEach(viewId => {
@@ -18316,6 +18387,7 @@ function pokaz(id, b) {
     if (id === 'costs') an_loadCostsView();
     if (id === 'yearly') an_initYearSelect();
     if (id === 'akcje_upominkowe') an_upZaladuj();
+    if (id === 'archiwum') an_archZaladuj();
     if (id === 'audyt') an_audytInit();
     if (id === 'zadania') zd_init();
     if (id === 'analiza-konsultacji') {
@@ -27185,7 +27257,7 @@ if (inputNazwaCheck) {
                 tbody.innerHTML += `
                     <tr style="border-bottom:1px solid #eee; height:45px;">
                         <td style="padding:10px; font-weight:bold;">${monthNames[index]}</td>
-                        <td style="padding:10px; text-align:right;">${an_formatPLN(mData.rev)}</td>
+                        <td style="padding:10px; text-align:right;">${an_formatPLN(mData.rev)}${mData.arch > 0 ? `<div class="an-arch-mini">w tym archiwalne ${an_formatPLN(mData.arch)}</div>` : ''}</td>
                         <td style="padding:10px; text-align:right; color:#b91c1c;">${an_formatPLN(mData.cost)}</td>
                         <td style="padding:10px; text-align:right; font-weight:bold; color:${profitColor};">${an_formatPLN(mData.profit)}</td>
                     </tr>
@@ -27580,6 +27652,9 @@ if (inputNazwaCheck) {
             let profit = revenue - costs;
 
             document.getElementById('an_rep-total').innerText = an_formatPLN(revenue);
+            // archiwalny obrót wpisany ręcznie (11.12.2026) — wliczony w sumę, więc musi być widać, skąd się wziął
+            const archEl = document.getElementById('an_rep-archiwum');
+            if (archEl) archEl.textContent = data.archiwum && data.archiwum.suma > 0 ? `w tym obrót archiwalny ${an_formatPLN(data.archiwum.suma)} (${data.archiwum.tryb === 'dni' ? 'rozpisany na ' + data.archiwum.liczba_dni + ' dni' : 'suma miesiąca wpisana ręcznie'})` : '';
 
             const compElem = document.getElementById('an_rep-compare-text');
             let compareHtml = '<div style="color:#9ca3af; font-size:12px;">Brak danych do porównania</div>';
@@ -28131,6 +28206,99 @@ if (inputNazwaCheck) {
                 box.innerHTML = an_upHtml(d);
             } catch (e) { box.innerHTML = '<div class="an-up-info">Błąd połączenia. Spróbuj ponownie.</div>'; }
         }
+
+        // ===== ARCHIWALNY OBRÓT (11.12.2026, właściciel: „wpisywanie archiwalnego obrotu dziennego i miesięcznego dla salonów, które
+        // dopiero wdrażają Estelio”). Miesiąc → jedna suma ALBO kwoty na dni; gdy są dni, suma liczy się z nich i pole sumy jest tylko do odczytu. =====
+        let anArch = { miesiace: [], biezacy: '' };
+        const AN_ARCH_MIESIACE = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
+        const AN_ARCH_DNI = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
+        function an_archEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+        function an_archNazwa(mc) { return mc && mc.length >= 7 ? AN_ARCH_MIESIACE[Number(mc.slice(5, 7)) - 1] + ' ' + mc.slice(0, 4) : ''; }
+        function an_archDniWMiesiacu(mc) { const r = Number(mc.slice(0, 4)), m = Number(mc.slice(5, 7)); return new Date(r, m, 0).getDate(); }
+        function an_archKwota(v) { const n = Math.round((parseFloat(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.')) || 0) * 100) / 100; return n > 0 && isFinite(n) ? n : 0; }   // „1 234,50” → 1234.5
+        async function an_archZaladuj() {
+            const lista = document.getElementById('an_arch-lista'); if (!lista) return;
+            lista.innerHTML = '<div class="an-arch-mala">Wczytuję…</div>';
+            try {
+                const r = await fetch(API_URL + '?action=arch_lista&user_log=' + encodeURIComponent(typeof currentUser !== 'undefined' ? currentUser : ''));
+                const d = await r.json();
+                if (!d || d.status !== 'success') { lista.innerHTML = '<div class="an-arch-mala">' + an_archEsc((d && d.message) || 'Nie udało się wczytać.') + '</div>'; return; }
+                anArch = { miesiace: d.miesiace || [], biezacy: d.biezacy || '' };
+                const pole = document.getElementById('an_arch-miesiac');
+                if (pole) {
+                    if (anArch.biezacy) pole.max = anArch.biezacy;
+                    if (!pole.value) { const b = anArch.biezacy ? new Date(Number(anArch.biezacy.slice(0, 4)), Number(anArch.biezacy.slice(5, 7)) - 2, 1) : new Date(); pole.value = `${b.getFullYear()}-${String(b.getMonth() + 1).padStart(2, '0')}`; }   // domyślnie poprzedni miesiąc
+                }
+                an_archWybierzMiesiac();
+                an_archRysujListe();
+            } catch (e) { lista.innerHTML = '<div class="an-arch-mala">Błąd połączenia. Spróbuj ponownie.</div>'; }
+        }
+        function an_archWybierzMiesiac() {
+            const mc = (document.getElementById('an_arch-miesiac') || {}).value || '';
+            const zapis = anArch.miesiace.find(m => m.miesiac === mc);
+            an_archRysujDni(mc, zapis ? zapis.dni : {});
+            const suma = document.getElementById('an_arch-suma');
+            if (suma) suma.value = zapis && zapis.tryb === 'miesiac' && zapis.suma > 0 ? Number(zapis.suma).toFixed(2) : '';
+            const kom = document.getElementById('an_arch-komunikat');
+            if (kom) kom.textContent = zapis ? `Ten miesiąc ma już wpis: ${an_formatPLN(zapis.suma)} (${zapis.tryb === 'dni' ? 'z ' + zapis.liczba_dni + ' dni' : 'suma miesiąca'}). Zapis zastąpi go w całości.` : '';
+            an_archPrzelicz();
+        }
+        function an_archRysujDni(mc, dni) {
+            const box = document.getElementById('an_arch-dni'); if (!box) return;
+            if (!mc) { box.innerHTML = ''; return; }
+            const ile = an_archDniWMiesiacu(mc); let h = '';
+            for (let d = 1; d <= ile; d++) {
+                const dow = new Date(Number(mc.slice(0, 4)), Number(mc.slice(5, 7)) - 1, d).getDay();
+                const kw = dni && dni[d] ? Number(dni[d]) : 0;
+                const v = kw > 0 ? (Number.isInteger(kw) ? String(kw) : kw.toFixed(2)) : '';   // „450”, ale „620.50” — bez zbędnych groszy w wąskim polu
+                h += `<label class="an-arch-dzien ${dow === 0 || dow === 6 ? 'weekend' : ''}"><span class="an-arch-d"><b>${d}</b><small>${AN_ARCH_DNI[dow]}</small></span><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" data-dzien="${d}" value="${v}" oninput="an_archPrzelicz()"></label>`;
+            }
+            box.innerHTML = h;
+        }
+        function an_archZbierzDni() { const dni = {}; document.querySelectorAll('#an_arch-dni input[data-dzien]').forEach(i => { const k = an_archKwota(i.value); if (k > 0) dni[i.dataset.dzien] = k; }); return dni; }
+        function an_archPrzelicz() {
+            const dni = an_archZbierzDni(); const n = Object.keys(dni).length;
+            const suma = document.getElementById('an_arch-suma'), info = document.getElementById('an_arch-suma-info'); if (!suma) return;
+            if (n) {
+                const s = Object.values(dni).reduce((a, b) => a + b, 0);
+                suma.value = s.toFixed(2); suma.readOnly = true; suma.classList.add('z-dni');
+                if (info) info.textContent = `Suma liczona z ${n} ${n === 1 ? 'dnia' : 'dni'}. Wyczyść dni, żeby wpisać jedną kwotę za cały miesiąc.`;
+            } else {
+                suma.readOnly = false; suma.classList.remove('z-dni');
+                if (info) info.textContent = 'Wpisz jedną kwotę za cały miesiąc albo rozpisz dni poniżej, wtedy suma policzy się sama.';
+            }
+        }
+        function an_archWyczysc() { document.querySelectorAll('#an_arch-dni input[data-dzien]').forEach(i => { i.value = ''; }); an_archPrzelicz(); }
+        async function an_archZapisz() {
+            const mc = (document.getElementById('an_arch-miesiac') || {}).value || '';
+            if (!mc) return alert('Wybierz miesiąc.');
+            const dni = an_archZbierzDni(); const suma = an_archKwota(document.getElementById('an_arch-suma').value);
+            if (!Object.keys(dni).length && !suma) {
+                const z = anArch.miesiace.find(m => m.miesiac === mc);
+                if (!z) return alert('Wpisz kwotę za miesiąc albo rozpisz dni.');
+                if (!confirm(`Usunąć archiwalny obrót za ${an_archNazwa(mc)}?`)) return;
+            }
+            const btn = document.getElementById('an_arch-zapisz'); if (btn) { btn.disabled = true; btn.textContent = 'Zapisuję…'; }
+            try {
+                const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'arch_zapisz', user_log: typeof currentUser !== 'undefined' ? currentUser : '', miesiac: mc, suma, dni }) });
+                const d = await r.json();
+                if (!d || d.status !== 'success') { alert((d && d.message) || 'Nie udało się zapisać.'); return; }
+                await an_archZaladuj();
+                const kom = document.getElementById('an_arch-komunikat'); if (kom) kom.textContent = d.message;
+            } catch (e) { alert('Błąd połączenia. Spróbuj ponownie.'); }
+            finally { if (btn) { btn.disabled = false; btn.textContent = 'Zapisz'; } }
+        }
+        function an_archRysujListe() {
+            const box = document.getElementById('an_arch-lista'); if (!box) return;
+            if (!anArch.miesiace.length) { box.innerHTML = '<div class="an-arch-mala">Jeszcze nic nie wpisano. Zacznij od miesiąca po lewej.</div>'; return; }
+            const razem = anArch.miesiace.reduce((s, m) => s + (Number(m.suma) || 0), 0);
+            const n = anArch.miesiace.length;
+            // trzy kolumny (reguła „jak Apple”): miesiąc z podpisem kto i kiedy, kwota z podpisem jak liczona, przycisk
+            box.innerHTML = `<div class="an-arch-tabela-karta"><table class="an-arch-tabela"><thead><tr><th>Miesiąc</th><th style="text-align:right">Kwota</th><th></th></tr></thead><tbody>` +
+                anArch.miesiace.map(m => `<tr><td><b>${an_archEsc(an_archNazwa(m.miesiac))}</b><div class="an-arch-mala" style="margin-top:2px">${an_archEsc(m.zmienil)} · ${an_archEsc(m.zmieniono)}</div></td><td style="text-align:right"><b>${an_formatPLN(m.suma)}</b><div class="an-arch-mala" style="margin-top:2px">${m.tryb === 'dni' ? 'z ' + m.liczba_dni + ' dni' : 'suma miesiąca'}</div></td><td style="text-align:right"><button type="button" class="bd-btn-mini" onclick="an_archEdytuj('${an_archEsc(m.miesiac)}')">Zmień</button></td></tr>`).join('') +
+                `</tbody></table></div><div class="an-arch-razem">Razem archiwalne: <b>${an_formatPLN(razem)}</b> · ${n} ${n === 1 ? 'miesiąc' : n < 5 ? 'miesiące' : 'miesięcy'}</div>`;
+        }
+        function an_archEdytuj(mc) { const pole = document.getElementById('an_arch-miesiac'); if (pole) { pole.value = mc; pole.scrollIntoView({ block: 'center', behavior: 'smooth' }); } an_archWybierzMiesiac(); }
 
         function an_goTo(viewId) {
             document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
@@ -29779,7 +29947,7 @@ if (inputNazwaCheck) {
         (function() {
             const anViews = [
                 'an_view-dashboard','an_view-summary','an_view-monthly-report',
-                'an_view-costs','an_view-yearly','an_view-treatment-analysis','an_view-bi',
+                'an_view-costs','an_view-yearly','an_view-archiwum','an_view-treatment-analysis','an_view-bi',
                 'an_view-zadania'
             ];
             const obs = new MutationObserver(mutations => {

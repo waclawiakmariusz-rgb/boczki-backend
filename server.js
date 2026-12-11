@@ -307,6 +307,7 @@ const klienciRoutes    = require('./routes/klienci')(db);
 const rodoRoutes       = require('./routes/rodo')(db);
 const urodzinyRoutes   = require('./routes/urodziny')(db);
 const upominkiRoutes   = require('./routes/upominki')(db);
+const archiwumRoutes   = require('./routes/archiwum-obrotu')(db);   // Analiza → Dodaj archiwalne (11.12.2026)
 const retencjaRoutes   = require('./routes/retencja')(db);
 const analitykaRoutes  = require('./routes/analityka')(db);
 const konsultacjeRoutes = require('./routes/konsultacje')(db);
@@ -425,6 +426,7 @@ app.use('/api', klienciRoutes);
 app.use('/api', rodoRoutes);
 app.use('/api', urodzinyRoutes);
 app.use('/api', upominkiRoutes);
+app.use('/api', archiwumRoutes);
 app.use('/api', retencjaRoutes);
 app.use('/api', analitykaRoutes);
 app.use('/api', konsultacjeRoutes);
@@ -513,6 +515,7 @@ app.get('/api', (req, res) => {
         'up_stan': '/api/upominki?action=up_stan&tenant_id=' + tenant_id,
         'up_lista': '/api/upominki?action=up_lista&tenant_id=' + tenant_id + '&user_log=' + encodeURIComponent(req.query.user_log || ''),
         'up_analiza': '/api/upominki?action=up_analiza&tenant_id=' + tenant_id + '&user_log=' + encodeURIComponent(req.query.user_log || ''),
+        'arch_lista': '/api/archiwum?action=arch_lista&tenant_id=' + tenant_id + '&user_log=' + encodeURIComponent(req.query.user_log || ''),
         'sales_history': '/api/sprzedaz?action=sales_history&tenant_id=' + tenant_id,
         'full_sales_history': '/api/sprzedaz?action=full_sales_history&tenant_id=' + tenant_id,
         'sales_dictionary': '/api/sprzedaz?action=sales_dictionary&tenant_id=' + tenant_id,
@@ -657,6 +660,7 @@ app.post('/api', async (req, res) => {
     const rodoActions = ['save_rodo', 'update_consents'];
     const urodzinyActions = ['add_birthday', 'edit_birthday', 'update_birthday_status', 'update_birthday_comment', 'update_birthday_field', 'add_birthday_contact', 'delete_birthday_contact'];
     const upominkiActions = ['up_wrecz', 'up_cofnij', 'up_akcja_nowa', 'up_akcja_zakoncz', 'up_ukryj_wydatki'];
+    const archiwumActions = ['arch_zapisz'];
     const retencjaActions = ['save_retention'];
     const analitykaActions = ['get_months', 'an_get_months', 'get_daily_summary', 'an_get_daily_summary', 'get_monthly_details', 'an_get_monthly_details', 'save_monthly_cost', 'an_save_monthly_cost', 'get_costs_list', 'an_get_costs_list', 'get_stats', 'an_get_stats', 'get_yearly_summary', 'an_get_yearly_summary', 'get_treatment_analysis', 'an_get_treatment_analysis', 'get_bi_data', 'an_get_bi_data', 'get_full_audit', 'an_get_full_audit'];
     const konsultacjeActions = ['kon_save_result', 'kon_update_result', 'kon_set_status', 'kon_add_consultant', 'kon_delete_consultant', 'kon_save_settings', 'kon_save_campaign', 'kon_toggle_campaign', 'akon_get_months', 'akon_get_stats', 'akon_get_daily_summary', 'akon_get_monthly_details', 'akon_get_monthly_list', 'akon_get_ad_report', 'odp_getReportData'];
@@ -700,6 +704,9 @@ app.post('/api', async (req, res) => {
     } else if (upominkiActions.includes(action)) {
         req.url = '/upominki';
         return upominkiRoutes(req, res, () => {});
+    } else if (archiwumActions.includes(action)) {
+        req.url = '/archiwum';
+        return archiwumRoutes(req, res, () => {});
     } else if (retencjaActions.includes(action)) {
         req.url = '/retencja';
         return retencjaRoutes(req, res, () => {});
