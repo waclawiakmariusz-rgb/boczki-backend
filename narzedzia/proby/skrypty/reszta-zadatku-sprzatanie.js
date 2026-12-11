@@ -11,7 +11,7 @@ const T = 'demo-test';
   const c = await mysql.createConnection({ host: process.env.DB_HOST, port: process.env.DB_PORT, user: process.env.DB_USER, password: process.env.DB_PASSWORD, database: process.env.DB_NAME });
   const q = (s, p = []) => c.query(s, p).then(([r]) => r).catch(() => ({ affectedRows: 0 }));
   const w = {};
-  w.zadatki = (await q(`DELETE FROM Zadatki WHERE tenant_id = ? AND (id = 'PROBA-R-VOUCHER' OR (id_klienta = '1006' AND cel LIKE 'Reszta z: próba voucher%'))`, [T])).affectedRows;
+  w.zadatki = (await q(`DELETE FROM Zadatki WHERE tenant_id = ? AND (id IN ('PROBA-R-VOUCHER', 'PROBA-R-ZADATEK') OR (id_klienta = '1006' AND cel LIKE 'Reszta z: próba %'))`, [T])).affectedRows;
   w.sprzedaz = (await q(`DELETE FROM Sprzedaz WHERE tenant_id = ? AND id_klienta = '1006' AND szczegoly = 'próba reszta'`, [T])).affectedRows;
   w.dziennik = (await q(`DELETE FROM Logi WHERE tenant_id = ? AND DATE(data_zdarzenia) = CURDATE() AND akcja IN ('UŻYCIE ZADATKU', 'MULTI-SPRZEDAŻ') AND opis LIKE '%Anna Nowak%'`, [T])).affectedRows;
   console.log('sprzątanie:', JSON.stringify(w));

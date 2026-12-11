@@ -107,10 +107,36 @@ describe('panel: zabiegi z Portfela widoczne w Dniu, ale poza sumą utargu', () 
         expect(INDEX).toContain("const zrodlo = p.z_vouchera ? 'z vouchera' : 'z zadatku';");
         expect(INDEX).toContain('an_utargWedlugOsob(lista, total, portfel);');
         expect(INDEX).toContain('function an_utargWedlugOsob(lista, utargDnia, portfel) {');
-        expect(INDEX).toContain('osoby[imie].portfel += kwota / lista_osob.length;');
-        expect(INDEX).toContain('💼 z portfela / vouchera <span style="font-size:10px; color:#94a3b8;">poza utargiem</span>');
+        expect(INDEX).toContain("osoby[imie][p.z_vouchera ? 'zVouchera' : 'zZadatku'] += czescP;");
+        expect(INDEX).toContain('💼 z zadatku <span style="font-size:10px; color:#94a3b8;">poza utargiem</span>');
+        expect(INDEX).toContain('🎁 z vouchera <span style="font-size:10px; color:#94a3b8;">poza utargiem</span>');
+        expect(INDEX).not.toContain('z portfela / vouchera');
         // suma utargu i kafle liczone wyłącznie z listy dnia — portfel nigdy nie trafia do total
         expect(INDEX).toMatch(/if \(czyLiczyc\) \{\s*total \+= kwota;/);
         expect(INDEX).not.toMatch(/total \+= kwotaP/);
+    });
+
+    // 11.12.2026, właściciel: „z zadatku (czyli wcześniej z portfela) x zł, z vouchera y zł” — dwie osobne pozycje zamiast jednej
+    test('karta osoby: „z zadatku” i „z vouchera” osobno, obie poza „razem” i poza procentem utargu (funkcja wycięta z index.html)', () => {
+        const wytnij = (naglowek) => { const s = INDEX.indexOf(naglowek); if (s < 0) throw new Error('brak ' + naglowek); let i = INDEX.indexOf('{', s), g = 0; for (; i < INDEX.length; i++) { if (INDEX[i] === '{') g++; else if (INDEX[i] === '}') { g--; if (g === 0) return INDEX.slice(s, i + 1); } } throw new Error('koniec ' + naglowek); };
+        const box = { innerHTML: '' };
+        const dokument = { getElementById: (id) => (id === 'an_utarg-osoby' ? box : null) };
+        const f = new Function('document', 'escHtml', wytnij('function an_utargWedlugOsob(lista, utargDnia, portfel) {') + '; return an_utargWedlugOsob;')(dokument, (x) => String(x));
+        f([{ typ_rekordu: 'sprzedaz', baseId: 'P1', sprzedawca: 'Ola', kwota: '250', platnosc: 'Karta', zabieg: 'Masaż', kategoria_produktu: null }], 250,
+          [{ kwota: '170', sprzedawca: 'Iza', z_vouchera: true }, { kwota: '100', sprzedawca: 'Ola', z_vouchera: false }, { kwota: '50', sprzedawca: 'Ola', z_vouchera: true }]);
+        const karty = box.innerHTML.split('<strong style="font-size:15px; color:#0f172a;">').slice(1).map((k) => k.replace(/\s/g, ''));
+        const ola = karty.find((k) => k.startsWith('Ola')), iza = karty.find((k) => k.startsWith('Iza'));
+        expect(ola).toContain('razem</span><span>250,00zł');                        // 100 z zadatku i 50 z vouchera nie weszły do „razem”
+        expect(ola).toContain('💼zzadatku<spanstyle="font-size:10px;color:#94a3b8;">pozautargiem</span></span><span>100,00zł');
+        expect(ola).toContain('🎁zvouchera<spanstyle="font-size:10px;color:#94a3b8;">pozautargiem</span></span><span>50,00zł');
+        expect(ola).toContain('100%utargu');
+        expect(ola).toContain('1paragon');
+        expect(iza).toContain('razem</span><span>0,00zł');
+        expect(iza).toContain('🎁zvouchera<spanstyle="font-size:10px;color:#94a3b8;">pozautargiem</span></span><span>170,00zł');
+        expect(iza).not.toContain('💼zzadatku');                                    // podpis „tylko zabiegi z zadatku lub vouchera” to nie pozycja
+        expect(iza).toContain('0%utargu');
+        expect(iza).toContain('tylkozabiegizzadatkulubvouchera');
+        expect(box.innerHTML).not.toContain('Uwaga: suma osób');                   // suma osób = utarg dnia, bo portfel nie liczy się do „razem”
+        expect(box.innerHTML).not.toContain('z portfela / vouchera');
     });
 });

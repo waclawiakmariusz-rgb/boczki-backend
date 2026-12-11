@@ -69,3 +69,16 @@ Testy: `tests/reszta-zadatku-i-dzien.test.js` (2). Próba: `narzedzia/proby/resz
 
 Testy: +1 w `tests/reszta-zadatku-i-dzien.test.js` (akcja) + wpięcie panelu; próba `reszta-zadatku-dzien.json` sprawdza wiersz,
 chip i pozycję przy Marcie. Przegląd zaktualizowany.
+
+## Dopisek 11.12 ~17:40 (właściciel: „z zadatku (czyli wcześniej z portfela) x zł, z vouchera y zł”) — lokalnie, po pushu ab25c0d na dev
+
+Jedna pozycja „z portfela / vouchera” rozdzielona na dwie, wszędzie w Podsumowaniu Dnia:
+- karta osoby: „💼 z zadatku … poza utargiem” i „🎁 z vouchera … poza utargiem”, każda tylko gdy niezerowa, obie poza „razem”
+  i poza procentem utargu (pola `zZadatku`, `zVouchera` obok `portfel`); podpis osoby bez paragonów: „tylko zabiegi z zadatku lub vouchera”;
+- chipy pod kaflami: osobno „N z zadatku · X zł poza utargiem” i „N z vouchera · Y zł poza utargiem”;
+- wiersz listy: ikona 💼 przy „Portfel · z zadatku”, 🎁 przy „Portfel · z vouchera” (napis był już wcześniej).
+Źródło = `z_vouchera` z akcji `an_get_portfel_dnia` (czy w użytych zadatkach był bon). Serwer bez zmian.
+
+Testy: nowy test funkcjonalny karty osoby (funkcja wycięta z index.html, atrapa `document`) + zaktualizowane asercje; próba
+`reszta-zadatku-dzien.json` robi teraz dwie sprzedaże z Portfela (170 zł z vouchera · Marta, 100 zł ze zwykłego zadatku 300 zł · Ola)
+i sprawdza karty Marty i Oli osobno; zasiew/sprzątanie obejmują drugi zadatek `PROBA-R-ZADATEK`. 108/1624, próba 0 FAIL, 3 zrzuty.
