@@ -774,8 +774,10 @@ module.exports = (db) => {
             }));
 
             const zakoncz = () => {
-              zapiszLog(tenant_id, 'WPŁATA ZADATKU', pracownik, `Klient: ${d.klient} | Kwota: ${d.kwota} zł | Metoda: ${d.metoda} | Obsługa: ${sprzedawcyStr}`);
-              return res.json({ status: 'success', message: 'Zadatek przyjęty pomyślnie!' });
+              // Voucher (11.12.2026): ten sam zapis co zadatek (wiersz w Zadatki z bon = 1); różni się tylko opisem w Dzienniku i komunikatem
+              const voucher = !!d.voucher;
+              zapiszLog(tenant_id, 'WPŁATA ZADATKU', pracownik, `Klient: ${d.klient} | Kwota: ${d.kwota} zł | Metoda: ${d.metoda} | Obsługa: ${sprzedawcyStr}${voucher ? ' | Voucher (bon podarunkowy)' : ''}`);
+              return res.json({ status: 'success', message: voucher ? 'Voucher zapisany pomyślnie!' : 'Zadatek przyjęty pomyślnie!' });
             };
 
             // Mix split — sekwencyjnie, żeby nie tracić wpisów przy przerwaniu połączenia
