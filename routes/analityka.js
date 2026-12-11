@@ -143,6 +143,10 @@ module.exports = (db) => {
       [tenant_id, dataStr],
       (err1, zadatki) => {
         (zadatki || []).forEach(row => {
+          // 11.12.2026 (Ambasada, voucher 1700 zł): reszta zadatku po częściowym użyciu i scalenie zadatków są zapisywane z metodą
+          // „System” i dzisiejszą datą. To nie jest wpłata tego dnia — Miesiąc, Rok i Pracownik już je pomijają, Dzień pokazywał je
+          // jako „+ Wpłata Zadatku (System)” i „Nieprzypisane” w utargu według osób.
+          if (String(row.metoda || '').toLowerCase().includes('system')) return;
           wynik.push({
             typ_rekordu: 'zadatek',
             timestamp: new Date(row.data_wplaty).getTime(),

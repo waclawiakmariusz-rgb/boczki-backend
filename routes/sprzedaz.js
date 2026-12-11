@@ -351,7 +351,8 @@ module.exports = (db) => {
       whereIdJawne = ` OR id IN (${dozwoloneId.map(() => '?').join(',')})`;
       params.push(...dozwoloneId);
     }
-    const zadatekQ = `SELECT id, klient, kwota, cel FROM Zadatki WHERE tenant_id = ? AND typ = 'WPŁATA' AND (status = 'AKTYWNY' OR status IS NULL) AND (${whereKlient}${whereIdJawne}) ORDER BY data_wplaty ASC`;
+    // 11.12.2026: reszta po częściowym użyciu ma dziedziczyć znacznik bonu i obsługę — inaczej voucher po pierwszym zabiegu przestawał być voucherem
+    const zadatekQ = `SELECT id, klient, kwota, cel, pracownicy, bon FROM Zadatki WHERE tenant_id = ? AND typ = 'WPŁATA' AND (status = 'AKTYWNY' OR status IS NULL) AND (${whereKlient}${whereIdJawne}) ORDER BY data_wplaty ASC`;
     db.query(
       zadatekQ,
       params,
@@ -379,8 +380,8 @@ module.exports = (db) => {
                 return callback && callback();
               }
               db.query(
-                `INSERT INTO Zadatki (id, tenant_id, id_klienta, data_wplaty, klient, typ, kwota, metoda, cel, status) VALUES (?, ?, ?, NOW(), ?, 'WPŁATA', ?, 'System', ?, 'AKTYWNY')`,
-                [idReszty, tenant_id, klientId || '', klientNazwa, reszta, 'Reszta z: ' + row.cel],
+                `INSERT INTO Zadatki (id, tenant_id, id_klienta, data_wplaty, klient, typ, kwota, metoda, cel, status, pracownicy, bon) VALUES (?, ?, ?, NOW(), ?, 'WPŁATA', ?, 'System', ?, 'AKTYWNY', ?, ?)`,
+                [idReszty, tenant_id, klientId || '', klientNazwa, reszta, 'Reszta z: ' + row.cel, row.pracownicy || null, row.bon ? 1 : 0],
                 (errIns) => {
                   if (errIns) {
                     console.error('[rozliczZadatek] INSERT reszta failed:', errIns.message);
