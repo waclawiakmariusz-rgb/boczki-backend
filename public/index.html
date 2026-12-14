@@ -6120,6 +6120,17 @@ body.dark-mode #tgt-modal .btn-icon:hover { color: #f490b3 !important; }
         </div>
     </div>
 
+    <!-- Ustalenia z Estelio (14.12.2026): pytania od twórcy Estelio, każde z własnym polem; „Wyślij” działa dopiero po uzupełnieniu
+         wszystkich odpowiedzi; szkic zapisuje się na serwerze. Tylko manager/admin — dla recepcji karta zostaje ukryta. -->
+    <div class="card" id="us-karta" style="display:none; border-left:4px solid #3b82f6;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <h3 style="margin:0;">📋 Ustalenia z Estelio</h3>
+            <span id="us-podsumowanie" style="font-size:13px; color:#64748b;"></span>
+        </div>
+        <p style="color:#64748b; font-size:13px; margin:6px 0 12px;">Pytania od twórcy Estelio, potrzebne do ustawienia systemu dla Waszego salonu. Każde pytanie ma własne pole, szkic zapisuje się sam, a wysyłka działa po uzupełnieniu wszystkich odpowiedzi.</p>
+        <div id="us-lista"></div>
+    </div>
+
     <div class="card" id="tk-formularz" style="display:none;">
         <h3 style="margin-top:0;">Nowe zgłoszenie</h3>
         <p class="tk-wstep" style="color:#64748b; font-size:13px; margin:0 0 12px;">Błąd, prośba o zmianę, pytanie — opisz własnymi słowami, jak na kartce dla koleżanki. Nazwa salonu, Twoje imię oraz data i godzina dopisują się same. Zrzut ekranu możesz wkleić (Ctrl+V) prosto do opisu.</p>
@@ -6162,6 +6173,21 @@ body.dark-mode #tgt-modal .btn-icon:hover { color: #f490b3 !important; }
         </div>
         <div id="tk-podsumowanie" style="font-size:13px; color:#64748b; margin-bottom:10px;"></div>
         <div id="tk-lista">Ładowanie...</div>
+    </div>
+</div>
+
+<!-- Ustalenia z Estelio — okno z pytaniami (14.12.2026). Pełna szerokość na telefonie, do 820 px na komputerze. -->
+<div id="us-okno" onclick="if(event.target===this) us_zamknij()" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,.6); z-index:10060; align-items:flex-start; justify-content:center; overflow:auto; padding:16px 10px;">
+    <div style="background:#fff; border-radius:16px; width:100%; max-width:820px; box-shadow:0 20px 60px rgba(0,0,0,.25); margin:auto;">
+        <div style="position:sticky; top:0; background:#fff; border-bottom:1px solid #e2e8f0; padding:14px 18px; border-radius:16px 16px 0 0; z-index:1;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+                <div style="min-width:0;"><div id="us-okno-tytul" style="font-size:17px; font-weight:700; color:#0f172a;"></div><div id="us-okno-postep" style="font-size:13px; color:#475569; margin-top:4px;"></div></div>
+                <button onclick="us_zamknij()" style="border:0; background:#f1f5f9; color:#0f172a; border-radius:8px; width:32px; height:32px; cursor:pointer; font-size:16px; flex:0 0 auto;" title="Zamknij">✕</button>
+            </div>
+            <div style="height:6px; background:#e2e8f0; border-radius:3px; margin-top:10px; overflow:hidden;"><div id="us-okno-pasek-wypelnienie" style="height:100%; width:0; background:linear-gradient(90deg,#60a5fa,#2563eb); transition:width .3s;"></div></div>
+        </div>
+        <div id="us-okno-tresc" style="padding:14px 18px;"></div>
+        <div id="us-okno-stopka" style="position:sticky; bottom:0; background:#fff; border-top:1px solid #e2e8f0; padding:12px 18px; border-radius:0 0 16px 16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;"></div>
     </div>
 </div>
 
@@ -8337,6 +8363,12 @@ document.addEventListener('DOMContentLoaded', () => {
        niezauważone. Nad paskiem Klubu — pierwsze, co widać po wejściu na Pulpit. -->
   <div id="ds-tickety-bar" style="display:none; background:linear-gradient(135deg,#fffbeb,#fef3c7); border:1px solid #fde68a; border-radius:14px; padding:12px 16px; margin-bottom:16px; font-size:14px; cursor:pointer;" onclick="pokaz('tickety',null); if(typeof tk_init==='function') tk_init();" title="Otwórz Zgłoszenia">
     <span style="font-weight:700; color:#92400e;">🎫 Zgłoszenia</span><span id="ds-tickety-content" style="color:#b45309;"></span>
+  </div>
+
+  <!-- Ustalenia z Estelio (14.12.2026): lista pytań od twórcy Estelio z wymaganą odpowiedzią na każde — tylko manager/admin,
+       recepcja tego paska nie widzi. Klik otwiera Zgłoszenia i od razu pierwszą czekającą listę. -->
+  <div id="ds-ustalenia-bar" style="display:none; background:linear-gradient(135deg,#eff6ff,#dbeafe); border:1px solid #bfdbfe; border-radius:14px; padding:12px 16px; margin-bottom:16px; font-size:14px; cursor:pointer;" onclick="window.__us_otworzPierwsza = true; pokaz('tickety',null);" title="Otwórz Ustalenia z Estelio">
+    <span style="font-weight:700; color:#1e40af;">📋 Ustalenia z Estelio</span><span id="ds-ustalenia-content" style="color:#1d4ed8;"></span>
   </div>
 
   <div id="ds-klub-bar" style="display:none; background:linear-gradient(135deg,#faf5ff,#f3e8ff); border:1px solid #e9d5ff; border-radius:14px; padding:12px 16px; margin-bottom:16px; font-size:14px; cursor:pointer;" onclick="pokaz('klub-admin',null); if(typeof klubadm_init==='function') klubadm_init();" title="Otwórz panel Klubu">
@@ -14452,6 +14484,25 @@ function zaladujPulpit() {
             }).catch(() => {});
     }, 800);
 
+    // ── Pasek Ustaleń z Estelio (14.12.2026): lista pytań czeka na odpowiedź — tylko manager/admin, jedno COUNT ──
+    setTimeout(() => {
+        const bar = document.getElementById('ds-ustalenia-bar');
+        if (!bar) return;
+        if (!['admin', 'megaadmin', 'manager', 'właściciel', 'wlasciciel'].includes(rola)) { bar.style.display = 'none'; return; }
+        fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'us_licznik', rola: rolaRaw, pracownik: imie }) })
+            .then(r => r.json())
+            .then(d => {
+                const content = document.getElementById('ds-ustalenia-content');
+                const n = (d && d.status === 'success') ? (Number(d.liczba) || 0) : 0;
+                if (n > 0 && content) {
+                    content.innerHTML = ` &nbsp;<b>${n}</b> ${n === 1 ? 'lista pytań czeka' : n < 5 ? 'listy pytań czekają' : 'list pytań czeka'} na odpowiedź — kliknij, aby wypełnić`;
+                    bar.style.display = 'block';
+                } else {
+                    bar.style.display = 'none';
+                }
+            }).catch(() => {});
+    }, 900);
+
     // ── Pasek Klubu: co czeka na obsługę — defer 800ms, 3 zapytania COUNT ──
     // Bez tego zgłoszenia o konto leżały niezauważone (widoczne tylko w sekcji Klub),
     // a klientka czekała na aktywację, której nikt nie wysłał.
@@ -17967,6 +18018,7 @@ function pokaz(id, b) {
     if (id === 'do-sprawdzenia') ladujDoSprawdzenia();
     if (id === 'booksy-dzis') ladujBooksyDzis();
     if (id === 'tickety' && typeof tk_init === 'function') tk_init();
+    if (id === 'tickety' && typeof us_init === 'function') us_init();   // Ustalenia z Estelio (14.12.2026)
     if (id === 'terminarz' && typeof trm_otworz === 'function') trm_otworz();
     if (id === 'klient-profil') {
         const widokListy = document.getElementById('widok-listy-klientow');
@@ -18102,6 +18154,7 @@ function pokaz(id, b) {
     if (id === 'do-sprawdzenia') ladujDoSprawdzenia();
     if (id === 'booksy-dzis') ladujBooksyDzis();
     if (id === 'tickety' && typeof tk_init === 'function') tk_init();
+    if (id === 'tickety' && typeof us_init === 'function') us_init();   // Ustalenia z Estelio (14.12.2026)
     if (id === 'terminarz' && typeof trm_otworz === 'function') trm_otworz();
     if (id === 'klient-profil') {
         const widokListy = document.getElementById('widok-listy-klientow');
@@ -18373,6 +18426,7 @@ function pokaz(id, b) {
     if (id === 'do-sprawdzenia') ladujDoSprawdzenia();
     if (id === 'booksy-dzis') ladujBooksyDzis();
     if (id === 'tickety' && typeof tk_init === 'function') tk_init();
+    if (id === 'tickety' && typeof us_init === 'function') us_init();   // Ustalenia z Estelio (14.12.2026)
     if (id === 'terminarz' && typeof trm_otworz === 'function') trm_otworz();
     if (id === 'klient-profil') {
         const widokListy = document.getElementById('widok-listy-klientow');
@@ -22957,6 +23011,203 @@ window.__smsBaza = { lista: [], zgoda: 'sms' };
 // Backend: routes/tickety.js (akcje tk_* przez dispatcher POST /api, upload multipart
 // /api/tickety/zalacznik). Sekcja: #tickety (Administracja → Zgłoszenia).
 // ═══════════════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
+// USTALENIA Z ESTELIO (14.12.2026) — lista pytań od twórcy Estelio z wymaganą odpowiedzią na każde.
+// Serwer: routes/ustalenia.js (akcje us_lista, us_licznik, us_szkic, us_wyslij). Reguła „których odpowiedzi brakuje”
+// jest tu i na serwerze ta sama: panel nie włącza przycisku, serwer i tak odrzuca wysyłkę z brakami.
+// Widzi tylko manager/admin (rola z localStorage, serwer sprawdza ją drugi raz). Szkic zapisuje się sam, 1,5 s po zmianie.
+// ══════════════════════════════════════════════════════════════
+let us_dane = [];
+let us_biezace = null;          // otwarta lista pytań
+let us_odp = {};                // odpowiedzi w oknie: { [id]: { wybor, szczegoly } }
+let us_szkicTimer = null;
+let us_szkicOstatni = '';
+const US_ROLE = ['admin', 'megaadmin', 'manager', 'właściciel', 'wlasciciel'];
+const US_STATUS = { wyslane: ['🆕 Czeka na odpowiedź', '#dbeafe', '#1e40af'], w_toku: ['✏️ Szkic w toku', '#fef3c7', '#92400e'], odpowiedziane: ['✅ Wysłane do Estelio', '#dcfce7', '#166534'], zamkniete: ['📁 Zamknięte', '#f1f5f9', '#334155'] };
+const US_POTW = { tak: 'Tak, tak ma działać', inaczej: 'Inaczej' };
+
+function us_kto() { return typeof tk_kto === 'function' ? tk_kto() : { pracownik: '', rola: '', tenant_id: '' }; }
+function us_mozeWidziec() { return US_ROLE.includes(String(us_kto().rola || '').toLowerCase().trim()); }
+function us_wymaganeSzczegoly(p, wybor) {
+    const gdy = p.szczegoly_gdy || 'nigdy';
+    if (gdy === 'zawsze') return true;
+    if (gdy === 'nigdy') return false;
+    return String(wybor == null ? '' : wybor).trim().toLowerCase() === gdy;
+}
+function us_brakujace(pytania, odp) {
+    const o = odp && typeof odp === 'object' ? odp : {};
+    return (pytania || []).filter(p => {
+        const a = o[p.id] && typeof o[p.id] === 'object' ? o[p.id] : {};
+        if (p.rodzaj !== 'tekst' && !(p.opcje || []).includes(a.wybor)) return true;
+        return us_wymaganeSzczegoly(p, a.wybor) && String(a.szczegoly || '').trim().length < 2;
+    }).map(p => p.id);
+}
+function us_init(otworzPierwsza) {
+    const karta = document.getElementById('us-karta'); if (!karta) return;
+    const auto = otworzPierwsza === true || window.__us_otworzPierwsza === true;
+    window.__us_otworzPierwsza = false;
+    if (!us_mozeWidziec()) { karta.style.display = 'none'; return; }
+    karta.style.display = 'block';
+    const k = us_kto();
+    fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'us_lista', rola: k.rola, pracownik: k.pracownik }) })
+        .then(r => r.json())
+        .then(d => {
+            us_dane = (d && d.status === 'success' && Array.isArray(d.data)) ? d.data : [];
+            us_render();
+            if (auto) { const o = us_dane.find(u => u.status === 'wyslane' || u.status === 'w_toku'); if (o) us_otworz(o.id); }
+        })
+        .catch(() => { const l = document.getElementById('us-lista'); if (l) l.innerHTML = '<span style="color:#dc2626;">Nie udało się pobrać ustaleń. Odśwież stronę.</span>'; });
+}
+function us_render() {
+    const lista = document.getElementById('us-lista'); const pods = document.getElementById('us-podsumowanie'); if (!lista) return;
+    const otwarte = us_dane.filter(u => u.status === 'wyslane' || u.status === 'w_toku').length;
+    if (pods) pods.textContent = us_dane.length ? (otwarte ? `${otwarte} ${otwarte === 1 ? 'lista czeka' : 'listy czekają'} na odpowiedź` : 'Wszystko odpowiedziane') : '';
+    if (!us_dane.length) { lista.innerHTML = '<div style="color:#94a3b8; font-size:13px;">Estelio nie wysłało jeszcze żadnych pytań do Waszego salonu.</div>'; return; }
+    lista.innerHTML = us_dane.map(u => {
+        const st = US_STATUS[u.status] || [u.status, '#f1f5f9', '#334155'];
+        const razem = (u.pytania || []).length; const brak = Array.isArray(u.brakujace) ? u.brakujace.length : razem; const uzup = razem - brak;
+        const otw = u.status === 'wyslane' || u.status === 'w_toku';
+        return `<div style="border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px; margin-bottom:10px; display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap; background:${otw ? '#f8fbff' : '#fff'};">
+            <div style="min-width:220px; flex:1;">
+                <div style="font-weight:700; color:#0f172a;">${escHtml(u.tytul)}</div>
+                <div style="font-size:12px; color:#64748b; margin-top:3px;">${razem} ${razem === 1 ? 'pytanie' : razem < 5 ? 'pytania' : 'pytań'} · ${otw ? `uzupełniono ${uzup} z ${razem}` : (u.odpowiedzial ? `odpowiedział(a) ${escHtml(u.odpowiedzial)} · ${tk_data(u.data_odpowiedzi)}` : 'bez odpowiedzi')} · od Estelio ${tk_data(u.data_utworzenia)}</div>
+            </div>
+            <span style="background:${st[1]}; color:${st[2]}; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; white-space:nowrap;">${st[0]}</span>
+            <button class="btn-primary" onclick="us_otworz(${Number(u.id)})" style="width:auto; flex:0 0 auto; padding:10px 18px; ${otw ? '' : 'background:#64748b;'}">${otw ? (uzup ? '✏️ Dokończ' : '✏️ Odpowiedz') : '👁️ Zobacz odpowiedzi'}</button>
+        </div>`;
+    }).join('');
+}
+function us_otworz(id) {
+    const u = us_dane.find(x => Number(x.id) === Number(id)); if (!u) return;
+    us_biezace = u; us_odp = JSON.parse(JSON.stringify(u.odpowiedzi || {})); us_szkicOstatni = JSON.stringify(us_odp);
+    const okno = document.getElementById('us-okno'); if (!okno) return;
+    document.getElementById('us-okno-tytul').textContent = u.tytul;
+    us_renderOkno();
+    okno.style.display = 'flex';
+}
+function us_zamknij() {
+    if (us_szkicTimer) { clearTimeout(us_szkicTimer); us_szkicTimer = null; us_zapiszSzkic(true); }
+    const okno = document.getElementById('us-okno'); if (okno) okno.style.display = 'none';
+    us_biezace = null;
+}
+function us_tylkoOdczyt() { return !us_biezace || !(us_biezace.status === 'wyslane' || us_biezace.status === 'w_toku'); }
+function us_renderOkno() {
+    const u = us_biezace; if (!u) return;
+    const tresc = document.getElementById('us-okno-tresc'); const stopka = document.getElementById('us-okno-stopka'); if (!tresc || !stopka) return;
+    const ro = us_tylkoOdczyt();
+    const pyt = u.pytania || [];
+    const brak = us_brakujace(pyt, us_odp); const brakSet = new Set(brak);
+    const uzup = pyt.length - brak.length;
+    document.getElementById('us-okno-postep').textContent = ro
+        ? `Wysłane do Estelio ${u.odpowiedzial ? 'przez ' + u.odpowiedzial + ' ' : ''}${tk_data(u.data_odpowiedzi)}`
+        : `Uzupełniono ${uzup} z ${pyt.length}${brak.length ? ' · brakuje ' + brak.length : ' · wszystko gotowe, można wysłać'}`;
+    document.getElementById('us-okno-pasek-wypelnienie').style.width = pyt.length ? Math.round(uzup / pyt.length * 100) + '%' : '0';
+    let html = u.wstep ? `<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px 14px; font-size:13.5px; color:#334155; white-space:pre-line; margin-bottom:14px;">${escHtml(u.wstep)}</div>` : '';
+    html += pyt.map(p => {
+        const a = us_odp[p.id] || {};
+        const brakuje = brakSet.has(p.id);
+        const wym = us_wymaganeSzczegoly(p, a.wybor);
+        const opcje = (p.opcje || []).map(o => {
+            const akt = a.wybor === o;
+            const etyk = p.rodzaj === 'potwierdzenie' ? (US_POTW[o] || o) : o;
+            if (ro) return akt ? `<span style="display:inline-block; padding:6px 12px; border-radius:999px; background:#dbeafe; color:#1e40af; font-weight:600; font-size:13px;">${escHtml(etyk)}</span>` : '';
+            return `<button type="button" class="us-opcja" data-pyt="${escHtml(p.id)}" data-wartosc="${escHtml(o)}" onclick="us_ustawWybor(this.dataset.pyt, this.dataset.wartosc)" style="padding:7px 14px; border-radius:999px; border:1px solid ${akt ? '#2563eb' : '#cbd5e1'}; background:${akt ? '#2563eb' : '#fff'}; color:${akt ? '#fff' : '#334155'}; font-size:13px; font-weight:600; cursor:pointer;">${escHtml(etyk)}</button>`;
+        }).join(' ');
+        const pokazSzczegoly = p.rodzaj === 'tekst' || wym || p.szczegoly_gdy === 'nigdy' || !!(a.szczegoly && String(a.szczegoly).trim());
+        const etykSzcz = escHtml(p.szczegoly_etykieta || 'Szczegóły') + (wym ? ' <span style="color:#dc2626; font-weight:600;">(wymagane)</span>' : ' <span style="color:#94a3b8;">(opcjonalnie)</span>');
+        const szcz = !pokazSzczegoly ? '' : (ro
+            ? `<div style="margin-top:8px; font-size:13.5px; color:#0f172a; white-space:pre-line;">${a.szczegoly ? escHtml(a.szczegoly) : '<span style="color:#94a3b8;">—</span>'}</div>`
+            : `<label style="display:block; font-size:12.5px; color:#475569; margin-top:10px; text-transform:none; letter-spacing:0; font-weight:600;">${etykSzcz}</label><textarea class="form-control us-szczegoly" data-pyt="${escHtml(p.id)}" rows="3" maxlength="5000" style="margin-top:4px; width:100%; box-sizing:border-box; font-weight:400;" oninput="us_ustawSzczegoly(this.dataset.pyt, this.value)" placeholder="Wpisz odpowiedź…">${escHtml(a.szczegoly || '')}</textarea>`);
+        return `<div id="us-p-${escHtml(p.id)}" class="us-pytanie" style="border:1px solid ${brakuje && !ro ? '#fbbf24' : '#e2e8f0'}; border-left:4px solid ${ro ? '#94a3b8' : brakuje ? '#f59e0b' : '#22c55e'}; border-radius:12px; padding:12px 14px; margin-bottom:10px; background:#fff;">
+            <div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start;">
+                <div style="font-weight:700; color:#0f172a;">${p.nr}. ${escHtml(p.tytul)}</div>
+                ${ro ? '' : `<span class="us-stan" style="font-size:11px; font-weight:600; color:${brakuje ? '#b45309' : '#15803d'}; white-space:nowrap;">${brakuje ? 'do uzupełnienia' : '✓ gotowe'}</span>`}
+            </div>
+            ${p.tresc ? `<div style="font-size:13.5px; color:#334155; margin-top:4px; white-space:pre-line;">${escHtml(p.tresc)}</div>` : ''}
+            ${opcje ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">${opcje}</div>` : ''}
+            ${szcz}
+        </div>`;
+    }).join('');
+    tresc.innerHTML = html;
+    stopka.innerHTML = ro
+        ? `<span style="font-size:13px; color:#64748b;">Te odpowiedzi są już u twórcy Estelio. Jeśli coś się zmieniło, dopisz to w zgłoszeniu.</span><span style="flex:1;"></span><button class="btn-primary" onclick="us_zamknij()" style="width:auto; flex:0 0 auto; padding:10px 18px; background:#64748b;">Zamknij</button>`
+        : `<span id="us-okno-szkic" style="font-size:12.5px; color:#64748b;">Szkic zapisuje się sam</span><span style="flex:1;"></span>
+           <button class="btn-primary" onclick="us_zapiszSzkic(false)" style="width:auto; flex:0 0 auto; padding:10px 16px; background:#94a3b8;">💾 Zapisz szkic</button>
+           <button class="btn-primary" id="us-btn-wyslij" onclick="us_wyslij()" ${brak.length ? 'disabled' : ''} style="width:auto; flex:0 0 auto; padding:10px 16px; ${brak.length ? 'opacity:.5; cursor:not-allowed;' : ''}" title="${brak.length ? 'Uzupełnij jeszcze ' + brak.length : 'Wyślij odpowiedzi do Estelio'}">📨 Wyślij odpowiedzi${brak.length ? ` (brakuje ${brak.length})` : ''}</button>`;
+}
+function us_odswiezNaglowek() {
+    const u = us_biezace; if (!u || us_tylkoOdczyt()) return;
+    const pyt = u.pytania || []; const brak = us_brakujace(pyt, us_odp); const set = new Set(brak); const uzup = pyt.length - brak.length;
+    const post = document.getElementById('us-okno-postep'); if (post) post.textContent = `Uzupełniono ${uzup} z ${pyt.length}${brak.length ? ' · brakuje ' + brak.length : ' · wszystko gotowe, można wysłać'}`;
+    const pasek = document.getElementById('us-okno-pasek-wypelnienie'); if (pasek) pasek.style.width = pyt.length ? Math.round(uzup / pyt.length * 100) + '%' : '0';
+    pyt.forEach(p => {
+        const el = document.getElementById('us-p-' + p.id); if (!el) return;
+        const b = set.has(p.id);
+        el.style.borderColor = b ? '#fbbf24' : '#e2e8f0'; el.style.borderLeftColor = b ? '#f59e0b' : '#22c55e';
+        const st = el.querySelector('.us-stan'); if (st) { st.textContent = b ? 'do uzupełnienia' : '✓ gotowe'; st.style.color = b ? '#b45309' : '#15803d'; }
+    });
+    const btn = document.getElementById('us-btn-wyslij');
+    if (btn) { btn.disabled = brak.length > 0; btn.style.opacity = brak.length ? '.5' : ''; btn.style.cursor = brak.length ? 'not-allowed' : ''; btn.textContent = '📨 Wyślij odpowiedzi' + (brak.length ? ` (brakuje ${brak.length})` : ''); btn.title = brak.length ? 'Uzupełnij jeszcze ' + brak.length : 'Wyślij odpowiedzi do Estelio'; }
+}
+function us_ustawWybor(id, wartosc) {
+    if (us_tylkoOdczyt()) return;
+    us_odp[id] = { ...(us_odp[id] || { szczegoly: '' }), wybor: wartosc };
+    us_renderOkno();       // zmiana wyboru może odsłonić albo schować pole szczegółów
+    us_zaplanujSzkic();
+}
+function us_ustawSzczegoly(id, tekst) {
+    if (us_tylkoOdczyt()) return;
+    us_odp[id] = { ...(us_odp[id] || { wybor: null }), szczegoly: tekst };
+    us_odswiezNaglowek();  // bez przerysowania okna — pole zachowuje kursor
+    us_zaplanujSzkic();
+}
+function us_zaplanujSzkic() {
+    if (us_szkicTimer) clearTimeout(us_szkicTimer);
+    us_szkicTimer = setTimeout(() => { us_szkicTimer = null; us_zapiszSzkic(true); }, 1500);
+}
+async function us_zapiszSzkic(cicho) {
+    const u = us_biezace; if (!u || us_tylkoOdczyt()) return;
+    const teraz = JSON.stringify(us_odp);
+    if (cicho && teraz === us_szkicOstatni) return;
+    const info = document.getElementById('us-okno-szkic'); if (info) { info.textContent = 'Zapisuję szkic…'; info.style.color = '#64748b'; }
+    try {
+        const k = us_kto();
+        const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'us_szkic', id: u.id, odpowiedzi: us_odp, rola: k.rola, pracownik: k.pracownik }) });
+        const d = await r.json();
+        if (d.status !== 'success') throw new Error(d.message || 'błąd zapisu');
+        us_szkicOstatni = teraz; u.status = 'w_toku'; u.odpowiedzi = JSON.parse(teraz); u.brakujace = Array.isArray(d.brakujace) ? d.brakujace : u.brakujace;
+        if (info) { info.textContent = 'Szkic zapisany ' + new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }); info.style.color = '#16a34a'; }
+        us_render();
+    } catch (e) {
+        if (info) { info.textContent = 'Nie udało się zapisać szkicu — sprawdź połączenie.'; info.style.color = '#dc2626'; }
+    }
+}
+async function us_wyslij() {
+    const u = us_biezace; if (!u || us_tylkoOdczyt()) return;
+    const brak = us_brakujace(u.pytania || [], us_odp);
+    if (brak.length) { us_odswiezNaglowek(); const el = document.getElementById('us-p-' + brak[0]); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    if (!confirm('Wysłać odpowiedzi do Estelio? Po wysłaniu nie da się ich już zmienić w tym oknie.')) return;
+    const btn = document.getElementById('us-btn-wyslij'); if (btn) { btn.disabled = true; btn.textContent = 'Wysyłam…'; }
+    if (us_szkicTimer) { clearTimeout(us_szkicTimer); us_szkicTimer = null; }
+    try {
+        const k = us_kto();
+        const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'us_wyslij', id: u.id, odpowiedzi: us_odp, rola: k.rola, pracownik: k.pracownik }) });
+        const d = await r.json();
+        if (d.status !== 'success') {
+            if (d.code === 'BRAKI') us_odswiezNaglowek();
+            alert(d.message || 'Nie udało się wysłać odpowiedzi.');
+            if (btn) { btn.disabled = false; btn.textContent = '📨 Wyślij odpowiedzi'; }
+            return;
+        }
+        u.status = 'odpowiedziane'; u.odpowiedzi = JSON.parse(JSON.stringify(us_odp)); u.odpowiedzial = k.pracownik; u.data_odpowiedzi = new Date(); u.brakujace = [];
+        us_renderOkno(); us_render();
+        const bar = document.getElementById('ds-ustalenia-bar'); if (bar && !us_dane.some(x => x.status === 'wyslane' || x.status === 'w_toku')) bar.style.display = 'none';
+    } catch (e) {
+        alert('Nie udało się wysłać odpowiedzi. Spróbuj ponownie.');
+        if (btn) { btn.disabled = false; btn.textContent = '📨 Wyślij odpowiedzi'; }
+    }
+}
+
 let tk_dane = [];
 let tk_aktywnyFiltr = 'aktywne';
 let tk_plikiDoWyslania = [];

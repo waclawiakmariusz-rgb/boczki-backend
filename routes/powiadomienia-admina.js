@@ -36,19 +36,27 @@ function tresc(rodzaj, t, env = process.env) {
   const k = konfiguracja(env);
   const salon = t.nazwa_salonu || t.tenant_id || '';
   const dopisek = rodzaj === 'dopisek';
-  const temat = dopisek
+  // 'ustalenia' (14.12.2026): salon wypełnił listę pytań z routes/ustalenia.js — każde pytanie z odpowiedzią w osobnym wierszu
+  const ustalenia = rodzaj === 'ustalenia';
+  const temat = ustalenia
+    ? `[Estelio] Ustalenia #${t.id} wypełnione: ${t.tytul} — ${salon}`
+    : dopisek
     ? `[Estelio] Komentarz do zgłoszenia #${t.id}: ${t.tytul} — ${salon}${t.otwarte_ponownie ? ' (otwarte ponownie)' : ''}`
     : `[Estelio] ${rodzaj === 'ponownie' ? 'Ponownie: ' : 'Nowe '}zgłoszenie #${t.id} [${t.pilnosc || 'normalna'}]: ${t.tytul} — ${salon}`;
   const wiersze = [
     ['Salon', `${salon}${t.tenant_id && t.tenant_id !== salon ? ` (${t.tenant_id})` : ''}`],
-    [dopisek ? 'Napisał(a)' : 'Zgłasza', `${t.pracownik || '—'}${t.rola ? ` · ${t.rola}` : ''}`],
+    [ustalenia ? 'Odpowiedział(a)' : dopisek ? 'Napisał(a)' : 'Zgłasza', `${t.pracownik || '—'}${t.rola ? ` · ${t.rola}` : ''}`],
   ];
-  if (!dopisek) wiersze.push(['Kategoria', KAT[t.kategoria] || t.kategoria || 'inne'], ['Pilność', t.pilnosc || 'normalna']);
-  wiersze.push([dopisek ? 'Treść komentarza' : 'Opis', t.opis || '']);
+  if (ustalenia) (Array.isArray(t.pozycje) ? t.pozycje : []).forEach((p) => wiersze.push([`${p.nr}. ${p.tytul}`, p.odpowiedz || '(bez odpowiedzi)']));
+  else {
+    if (!dopisek) wiersze.push(['Kategoria', KAT[t.kategoria] || t.kategoria || 'inne'], ['Pilność', t.pilnosc || 'normalna']);
+    wiersze.push([dopisek ? 'Treść komentarza' : 'Opis', t.opis || '']);
+  }
+  const naglowek = ustalenia ? 'Ustalenia wypełnione' : dopisek ? 'Komentarz do zgłoszenia' : (rodzaj === 'ponownie' ? 'Zgłoszenie (wysłane ponownie)' : 'Nowe zgłoszenie');
   const html = `<!DOCTYPE html><html lang="pl"><body style="margin:0; padding:24px; background:#f6f7f9; font-family:Arial, sans-serif; color:#1f2937;">
   <div style="max-width:600px; margin:0 auto; background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:24px;">
-    <p style="margin:0 0 6px; font-size:12px; color:#6b7280; letter-spacing:1px; text-transform:uppercase;">Estelio · zgłoszenia salonów</p>
-    <h2 style="margin:0 0 16px; font-size:18px;">${dopisek ? 'Komentarz do zgłoszenia' : (rodzaj === 'ponownie' ? 'Zgłoszenie (wysłane ponownie)' : 'Nowe zgłoszenie')} #${esc(t.id)} · ${esc(t.tytul)}</h2>
+    <p style="margin:0 0 6px; font-size:12px; color:#6b7280; letter-spacing:1px; text-transform:uppercase;">${ustalenia ? 'Estelio · ustalenia z salonem' : 'Estelio · zgłoszenia salonów'}</p>
+    <h2 style="margin:0 0 16px; font-size:18px;">${naglowek} #${esc(t.id)} · ${esc(t.tytul)}</h2>
     <table style="width:100%; border-collapse:collapse; font-size:14px;">
       ${wiersze.map(([a, b]) => `<tr><td style="padding:7px 0; color:#6b7280; width:140px; vertical-align:top; border-bottom:1px solid #f3f4f6;">${a}:</td><td style="padding:7px 0; border-bottom:1px solid #f3f4f6; white-space:pre-line;">${esc(b)}</td></tr>`).join('')}
     </table>

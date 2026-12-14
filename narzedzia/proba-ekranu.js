@@ -167,6 +167,20 @@ const getJson = u => new Promise((res, rej) => (u.startsWith('https') ? https : 
     v = await post({ action: 'verify_pin', tenant_id: S.login, imie: S.pracownik, pin: S.pin }, { 'x-session-token': l.session_token });
     if (!v || !v.session_token) throw new Error('PIN nie przyjęty: ' + JSON.stringify(v).slice(0, 200));
   }
+  // Panel admina (admin.html, 14.12.2026): "adminLogin": true loguje hasłem ADMIN_TOKEN z .env.test (TYLKO środowisko testowe)
+  // i podkłada token sesji admina do sessionStorage, dokładnie tak, jak robi to formularz logowania w admin.html.
+  // Zwykle razem z "bezLogowania": true i "strona": "/admin.html".
+  let tokenAdmina = null;
+  if (scenariusz.adminLogin === true) {
+    if (SRODOWISKO !== 'test') throw new Error('adminLogin działa wyłącznie na środowisku testowym.');
+    const envTest = fs.readFileSync(path.join(__dirname, '..', '.env.test'), 'utf8');
+    const m = envTest.match(/^ADMIN_TOKEN=(.*)$/m);
+    const haslo = m ? m[1].trim().replace(/^['"]|['"]$/g, '') : '';
+    if (!haslo) throw new Error('Brak ADMIN_TOKEN w .env.test.');
+    const a = await fetch(ENV.baza + '/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ haslo }) }).then(r => r.json());
+    if (!a || a.status !== 'success' || !a.token) throw new Error('Logowanie admina nie powiodło się: ' + JSON.stringify(a).slice(0, 200));
+    tokenAdmina = a.token;
+  }
 
   // ─── Chrome + CDP ─────────────────────────────────────────────────────────
   const [w0, h0] = (scenariusz.kroki.find(k => k.viewport) || { viewport: [1663, 946] }).viewport;
@@ -187,6 +201,7 @@ const getJson = u => new Promise((res, rej) => (u.startsWith('https') ? https : 
   await send('Page.enable'); await send('Runtime.enable');
   await send('Page.navigate', { url: ENV.baza + (scenariusz.strona || '/index.html') }); await sleep(2000);
   if (!BEZ_LOGOWANIA) await ev(`localStorage.setItem('boczki_tenant_id', ${q(S.login)}); localStorage.setItem('boczki_session_token', ${q(v.session_token)}); localStorage.setItem('boczki_user', ${q(S.login)}); localStorage.setItem('boczki_pracownik_imie', ${q(S.pracownik)}); localStorage.setItem('boczki_pracownik_rola', ${q(SRODOWISKO === 'test' && scenariusz.rola ? scenariusz.rola : ENV.rola)}); localStorage.setItem('boczki_features', ${q(JSON.stringify(Array.isArray(v.features) ? v.features : ['terminarz','rap_module','konsultacje']))});`);
+  if (tokenAdmina) await ev(`sessionStorage.setItem('boczki_admin_token', ${q(tokenAdmina)})`);
   if (scenariusz.dataSymulowana) {
     // Zegar strony przesunięty na wskazaną chwilę (np. "2026-11-16T08:52:00") — grupy „Na dziś”, etykiety terminów i podpowiedzi
     // dat w formularzach liczą się od niej. Serwer i baza zostają przy prawdziwym zegarze (znaczniki czasu zapisów są prawdziwe).

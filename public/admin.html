@@ -453,6 +453,7 @@ input:focus, select:focus, textarea:focus { background: #fff; border-color: var(
     <div class="nav-group">
       <div class="nav-group-title">Wsparcie</div>
       <button class="nav-item tab-btn" data-tab="tab-tickety" onclick="showTab('tab-tickety')"><span class="ico">🎫</span><span class="lbl">Tickety</span><span id="badge-tickety" class="nav-badge" style="display:none;">0</span></button>
+      <button class="nav-item tab-btn" data-tab="tab-ustalenia" onclick="showTab('tab-ustalenia')"><span class="ico">📋</span><span class="lbl">Ustalenia</span><span id="badge-ustalenia" class="nav-badge" style="display:none;"></span></button>
       <button class="nav-item tab-btn" data-tab="tab-raport-salonu" onclick="showTab('tab-raport-salonu'); rs_init();"><span class="ico">📋</span><span class="lbl">Raport salonu</span></button>
       <button class="nav-item tab-btn" data-tab="tab-kb" onclick="showTab('tab-kb')"><span class="ico">💬</span><span class="lbl">Baza wiedzy Esti</span></button>
       <button class="nav-item tab-btn" data-tab="tab-pomoc" onclick="showTab('tab-pomoc'); pomoc_init();"><span class="ico">📚</span><span class="lbl">Pomoc i dokumenty</span></button>
@@ -825,6 +826,23 @@ input:focus, select:focus, textarea:focus { background: #fff; border-color: var(
       <!-- Stan kanału powiadomień + dziennik (Maile_admin_log, 2026-10-26) -->
       <div id="tk-adm-dziennik" data-otwarty="0"></div>
       <div id="tk-adm-content"><div class="loading">Ładowanie zgłoszeń…</div></div>
+    </div>
+
+    <!-- Tab: Ustalenia z salonami (14.12.2026) — lista pytań z wymaganą odpowiedzią na każde (routes/ustalenia.js) -->
+    <div id="tab-ustalenia" class="tab-panel">
+      <div class="toolbar" style="justify-content:flex-end;">
+        <select id="us-adm-status" onchange="renderUstalenia()">
+          <option value="otwarte">Czekające i szkice</option>
+          <option value="odpowiedziane">Odpowiedziane</option>
+          <option value="zamkniete">Zamknięte</option>
+          <option value="">Wszystkie</option>
+        </select>
+        <select id="us-adm-salon" onchange="renderUstalenia()"><option value="">Wszystkie salony</option></select>
+        <button class="btn-secondary" onclick="zaladujUstalenia()">🔄 Odśwież</button>
+        <button class="btn-primary" style="width:auto;" onclick="usAdmNowa()">➕ Nowa lista pytań</button>
+      </div>
+      <div id="us-adm-form" class="zgl-card" style="display:none;"></div>
+      <div id="us-adm-content"><div class="loading">Ładowanie ustaleń…</div></div>
     </div>
 
     <!-- Tab: Zgłoszenia od klientów -->
@@ -1238,6 +1256,7 @@ function adminLogin() {
     zaladujSalony();
     zaladujZgloszenia();
     zaladujTickety(true);   // tylko licznik nowych ticketów na zakładce
+    zaladujUstalenia(true); // licznik odpowiedzianych ustaleń (14.12.2026)
     initWizard();
   })
   .catch(() => { errEl.style.display = 'block'; errEl.textContent = 'Błąd połączenia z serwerem.'; });
@@ -1472,6 +1491,7 @@ window.addEventListener('load', () => {
     zaladujSalony();
     zaladujZgloszenia();
     zaladujTickety(true);   // tylko licznik nowych ticketów na zakładce
+    zaladujUstalenia(true); // licznik odpowiedzianych ustaleń (14.12.2026)
     initWizard();
   }
 });
@@ -1589,6 +1609,7 @@ const TAB_INFO = {
   'tab-salony':        ['Salony', 'Wszystkie konta klientów: status, licencje, dane kontaktowe, eksport CSV.'],
   'tab-zgloszenia':    ['Zamówienia', 'Zamówienia dostępu złożone przez stronę zamow.html — wysyłka linków rejestracyjnych i ich statusy.'],
   'tab-tickety':       ['Tickety', 'Zgłoszenia salonów wysłane z panelu Estelio (błędy, prośby, pytania) oraz rozmowa z salonem.'],
+  'tab-ustalenia':     ['Ustalenia', 'Listy pytań do salonów z wymaganą odpowiedzią na każde: szablony, szkice w salonie, gotowe odpowiedzi do skopiowania.'],
   'tab-raport-salonu': ['Raport salonu', 'Co salon robi w systemie: dziennik zdarzeń, lista kontrolna wdrożenia, podejrzane dane, ślady we wszystkich tabelach. Tylko odczyt, generowany na kliknięcie.'],
   'tab-linki':         ['Linki rejestracji', 'Ręczne generowanie jednorazowych linków do założenia salonu.'],
   'tab-vouchery':      ['Vouchery', 'Kody rabatowe i okresy próbne dla klientów kupujących dostęp.'],
@@ -1612,6 +1633,7 @@ function showTab(id) {
   if (id === 'tab-salony') zaladujSalony();
   if (id === 'tab-zgloszenia') zaladujZgloszenia();
   if (id === 'tab-tickety') zaladujTickety();
+  if (id === 'tab-ustalenia') zaladujUstalenia();
   if (id === 'tab-linki') zaladujTokeny();
   if (id === 'tab-vouchery') zaladujVouchery();
   if (id === 'tab-kb') kb_init();
@@ -2760,6 +2782,182 @@ function aktywujSalon() {
 // ═══════════════════════════════════════════════
 // VOUCHERY
 // ═══════════════════════════════════════════════
+// ═══════════════════════════════════════════════
+// USTALENIA Z SALONAMI (14.12.2026) — routes/ustalenia.js. Lista pytań z wymaganą odpowiedzią na każde:
+// tworzenie z szablonu albo ręcznie, podgląd szkicu salonu, odpowiedzi do skopiowania, zamykanie.
+// ═══════════════════════════════════════════════
+let _ustaleniaAll = [];
+let _usSalony = null;
+let _usSzablony = null;
+let _usPytania = [];   // edytor nowej listy
+const US_A_ST = { wyslane: ['🆕 Czeka na salon', '#dbeafe', '#1e40af'], w_toku: ['✏️ Szkic w salonie', '#fef3c7', '#92400e'], odpowiedziane: ['✅ Odpowiedziane', '#dcfce7', '#166534'], zamkniete: ['📁 Zamknięte', '#f1f5f9', '#334155'] };
+const US_A_RODZAJ = { tak_nie: 'Tak / Nie', wybor: 'Wybór z listy', tekst: 'Tekst', potwierdzenie: 'Potwierdzenie założenia' };
+const US_A_GDY = { tak: 'przy „Tak”', nie: 'przy „Nie”', zawsze: 'zawsze', nigdy: 'nigdy (uwagi opcjonalne)' };
+const US_POTW = { tak: 'Tak, tak ma działać', inaczej: 'Inaczej' };
+
+function zaladujUstalenia(tylkoLicznik) {
+  const cont = document.getElementById('us-adm-content');
+  if (!tylkoLicznik && cont) cont.innerHTML = '<div class="loading">Ładowanie ustaleń…</div>';
+  fetch(`${API}/admin/ustalenia`, { headers: { 'X-Admin-Token': adminToken } }).then(r => r.json())
+    .then(d => {
+      _ustaleniaAll = d.status === 'success' && Array.isArray(d.data) ? d.data : [];
+      const nowe = _ustaleniaAll.filter(u => u.status === 'odpowiedziane').length;
+      const badge = document.getElementById('badge-ustalenia');
+      if (badge) { badge.style.display = nowe ? 'inline' : 'none'; badge.textContent = nowe; }
+      if (tylkoLicznik) return;
+      const sel = document.getElementById('us-adm-salon');
+      if (sel) {
+        const biez = sel.value;
+        const salony = [...new Map(_ustaleniaAll.map(u => [u.tenant_id, u.nazwa_salonu || u.tenant_id])).entries()].sort((a, b) => String(a[1]).localeCompare(String(b[1]), 'pl'));
+        sel.innerHTML = '<option value="">Wszystkie salony</option>' + salony.map(([id, n]) => `<option value="${tkEsc(id)}">${tkEsc(n)}</option>`).join('');
+        sel.value = biez;
+      }
+      renderUstalenia();
+    })
+    .catch(() => { if (cont && !tylkoLicznik) cont.innerHTML = '<div class="alert alert-error">Błąd ładowania ustaleń.</div>'; });
+}
+function usOdpTekst(p, a) {
+  const o = a && typeof a === 'object' ? a : {};
+  const wybor = o.wybor == null ? '' : String(o.wybor);
+  const etykieta = p.rodzaj === 'potwierdzenie' ? (US_POTW[wybor] || wybor) : wybor;
+  const szcz = String(o.szczegoly || '').trim();
+  if (!etykieta && !szcz) return '(bez odpowiedzi)';
+  if (!etykieta) return szcz;
+  return szcz ? `${etykieta} — ${szcz}` : etykieta;
+}
+function renderUstalenia() {
+  const cont = document.getElementById('us-adm-content'); if (!cont) return;
+  const fs = document.getElementById('us-adm-status').value;
+  const fsal = document.getElementById('us-adm-salon').value;
+  let lista = _ustaleniaAll;
+  if (fs === 'otwarte') lista = lista.filter(u => u.status === 'wyslane' || u.status === 'w_toku');
+  else if (fs) lista = lista.filter(u => u.status === fs);
+  if (fsal) lista = lista.filter(u => u.tenant_id === fsal);
+  if (!lista.length) { cont.innerHTML = '<div class="empty-state"><div class="icon">📋</div><p>Brak list pytań w tym widoku.</p></div>'; return; }
+  cont.innerHTML = lista.map(u => {
+    const st = US_A_ST[u.status] || [u.status, '#f1f5f9', '#334155'];
+    const pyt = u.pytania || []; const brak = Array.isArray(u.brakujace) ? u.brakujace.length : 0; const uzup = pyt.length - brak;
+    const otwarte = u.status === 'wyslane' || u.status === 'w_toku';
+    return `
+      <div class="zgl-card" id="us-adm-card-${u.id}" style="border-left:4px solid ${otwarte ? '#3b82f6' : u.status === 'odpowiedziane' ? '#22c55e' : '#94a3b8'};">
+        <div class="zgl-header">
+          <div>
+            <div class="zgl-name">#${u.id} · ${tkEsc(u.tytul)}</div>
+            <div class="zgl-salon">🏪 ${tkEsc(u.nazwa_salonu || u.tenant_id)} <span class="tk-small">(${tkEsc(u.tenant_id)})</span></div>
+          </div>
+          <span class="pill" style="background:${st[1]}; color:${st[2]};">${st[0]}</span>
+        </div>
+        <div class="zgl-meta">
+          📨 wysłano ${tkData(u.data_utworzenia)} · ${pyt.length} ${pyt.length === 1 ? 'pytanie' : pyt.length < 5 ? 'pytania' : 'pytań'}${otwarte ? ` · uzupełniono ${uzup} z ${pyt.length}${u.szkic_kto ? ` (szkic: ${tkEsc(u.szkic_kto)}, ${tkData(u.data_szkicu)})` : ''}` : ''}${u.odpowiedzial ? ` · odpowiedział(a) <strong>${tkEsc(u.odpowiedzial)}</strong>${u.odpowiedzial_rola ? ` (${tkEsc(u.odpowiedzial_rola)})` : ''} ${tkData(u.data_odpowiedzi)}` : ''}
+        </div>
+        <div class="tk-row" style="margin:8px 0;">
+          <button class="btn-sm" onclick="usAdmPokaz(${u.id})">👁️ ${otwarte ? 'Pytania i szkic' : 'Odpowiedzi'}</button>
+          ${u.status === 'odpowiedziane' || u.status === 'zamkniete' ? `<button class="btn-sm" onclick="usAdmKopiuj(${u.id})">📋 Kopiuj jako tekst</button>` : ''}
+          ${u.status === 'odpowiedziane' ? `<button class="btn-sm" onclick="usAdmStatus(${u.id}, 'zamkniete')">✅ Zamknij</button>` : ''}
+          <span id="us-adm-msg-${u.id}" class="tk-small"></span>
+        </div>
+        <div id="us-adm-szcz-${u.id}" style="display:none;"></div>
+      </div>`;
+  }).join('');
+}
+function usAdmPokaz(id) {
+  const u = _ustaleniaAll.find(x => Number(x.id) === Number(id)); const box = document.getElementById(`us-adm-szcz-${id}`); if (!u || !box) return;
+  if (box.style.display === 'block') { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  const odp = u.odpowiedzi || {};
+  box.innerHTML = `${u.wstep ? `<div class="zgl-msg" style="white-space:pre-line;">${tkEsc(u.wstep)}</div>` : ''}
+    <div class="table-wrap"><table class="table"><thead><tr><th style="width:40px;">Nr</th><th>Pytanie</th><th>Odpowiedź</th></tr></thead><tbody>
+    ${(u.pytania || []).map(p => { const t = usOdpTekst(p, odp[p.id]); const pusta = t === '(bez odpowiedzi)'; return `<tr><td>${p.nr}</td><td><strong>${tkEsc(p.tytul)}</strong>${p.tresc ? `<div class="tk-small" style="white-space:pre-line;">${tkEsc(p.tresc)}</div>` : ''}</td><td style="white-space:pre-line; color:${pusta ? '#b45309' : '#1f2937'};">${tkEsc(t)}</td></tr>`; }).join('')}
+    </tbody></table></div>`;
+}
+function usAdmTekst(u) {
+  return `${u.tytul} — ${u.nazwa_salonu || u.tenant_id}\nOdpowiedział(a): ${u.odpowiedzial || '—'}${u.data_odpowiedzi ? ' · ' + tkData(u.data_odpowiedzi) : ''}\n\n`
+    + (u.pytania || []).map(p => `${p.nr}. ${p.tytul}\n   ${usOdpTekst(p, (u.odpowiedzi || {})[p.id])}`).join('\n');
+}
+function usAdmKopiuj(id) {
+  const u = _ustaleniaAll.find(x => Number(x.id) === Number(id)); const msg = document.getElementById(`us-adm-msg-${id}`); if (!u) return;
+  const tekst = usAdmTekst(u);
+  const ok = () => { if (msg) { msg.textContent = 'Skopiowano do schowka.'; msg.style.color = '#16a34a'; } };
+  const zle = () => { if (msg) { msg.textContent = 'Nie udało się skopiować — zaznacz tekst ręcznie w podglądzie.'; msg.style.color = '#dc2626'; } };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(tekst).then(ok).catch(zle); else zle();
+}
+function usAdmStatus(id, status) {
+  const msg = document.getElementById(`us-adm-msg-${id}`); if (msg) { msg.textContent = 'Zapisuję…'; msg.style.color = 'var(--muted)'; }
+  fetch(`${API}/admin/ustalenia/status`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': adminToken }, body: JSON.stringify({ id, status }) })
+    .then(r => r.json())
+    .then(d => { if (d.status !== 'success') { if (msg) { msg.textContent = d.message || 'Błąd zapisu.'; msg.style.color = '#dc2626'; } return; } setTimeout(() => zaladujUstalenia(), 400); })
+    .catch(() => { if (msg) { msg.textContent = 'Błąd połączenia.'; msg.style.color = '#dc2626'; } });
+}
+async function usAdmNowa() {
+  const form = document.getElementById('us-adm-form'); if (!form) return;
+  if (form.style.display === 'block') { form.style.display = 'none'; return; }
+  form.style.display = 'block'; form.innerHTML = '<div class="loading">Ładowanie salonów i szablonów…</div>';
+  try {
+    if (!_usSalony) _usSalony = await fetch(`${API}/admin/salony`, { headers: { 'X-Admin-Token': adminToken } }).then(r => r.json());
+    if (!_usSzablony) _usSzablony = await fetch(`${API}/admin/ustalenia/szablony`, { headers: { 'X-Admin-Token': adminToken } }).then(r => r.json()).then(d => (d && d.data) || {});
+  } catch (e) { form.innerHTML = '<div class="alert alert-error">Nie udało się pobrać salonów albo szablonów.</div>'; return; }
+  const salony = (Array.isArray(_usSalony) ? _usSalony : []).filter(s => s.id_bazy).sort((a, b) => String(a.nazwa_salonu || a.id_bazy).localeCompare(String(b.nazwa_salonu || b.id_bazy), 'pl'));
+  _usPytania = [];
+  form.innerHTML = `
+    <h3 style="margin-top:0;">➕ Nowa lista pytań do salonu</h3>
+    <div class="form-group"><label>Salon</label><select id="us-n-salon">${salony.map(s => `<option value="${tkEsc(s.id_bazy)}" data-nazwa="${tkEsc(s.nazwa_salonu || '')}">${tkEsc(s.nazwa_salonu || s.id_bazy)} (${tkEsc(s.id_bazy)})</option>`).join('')}</select></div>
+    <div class="form-group"><label>Tytuł</label><input type="text" id="us-n-tytul" maxlength="200" placeholder="np. Prowizje od wykonanych zabiegów — ustalenia"></div>
+    <div class="form-group"><label>Wstęp (salon zobaczy go nad pytaniami)</label><textarea id="us-n-wstep" rows="3" maxlength="3000"></textarea></div>
+    <div class="tk-row" style="margin:6px 0 10px;">
+      ${Object.entries(_usSzablony).map(([k, sz]) => `<button class="btn-sm" onclick="usAdmSzablon('${tkEsc(k)}')">📄 Wczytaj szablon: ${tkEsc(sz.tytul)}</button>`).join('')}
+      <button class="btn-sm" onclick="usAdmDodajPytanie()">➕ Dodaj pytanie</button>
+    </div>
+    <div id="us-n-pytania"></div>
+    <div class="tk-row" style="margin-top:12px;">
+      <button class="btn-primary" style="width:auto;" onclick="usAdmWyslij()">📨 Wyślij do salonu</button>
+      <button class="btn-secondary" onclick="document.getElementById('us-adm-form').style.display='none'">Anuluj</button>
+      <span id="us-n-msg" class="tk-small"></span>
+    </div>`;
+  usAdmRenderPytania();
+}
+function usAdmSzablon(k) {
+  const sz = _usSzablony && _usSzablony[k]; if (!sz) return;
+  document.getElementById('us-n-tytul').value = sz.tytul || '';
+  document.getElementById('us-n-wstep').value = sz.wstep || '';
+  _usPytania = JSON.parse(JSON.stringify(sz.pytania || []));
+  usAdmRenderPytania();
+}
+function usAdmDodajPytanie() { _usPytania.push({ tytul: '', tresc: '', rodzaj: 'tak_nie', opcje: [], szczegoly_etykieta: 'Szczegóły', szczegoly_gdy: 'tak' }); usAdmRenderPytania(); }
+function usAdmUsunPytanie(i) { _usPytania.splice(i, 1); usAdmRenderPytania(); }
+function usAdmPrzesun(i, d) { const j = i + d; if (j < 0 || j >= _usPytania.length) return; [_usPytania[i], _usPytania[j]] = [_usPytania[j], _usPytania[i]]; usAdmRenderPytania(); }
+function usAdmPole(i, pole, v) {
+  if (!_usPytania[i]) return;
+  _usPytania[i][pole] = pole === 'opcje' ? String(v).split(/[;\n]/).map(x => x.trim()).filter(Boolean) : v;
+  if (pole === 'rodzaj') usAdmRenderPytania();
+}
+function usAdmRenderPytania() {
+  const box = document.getElementById('us-n-pytania'); if (!box) return;
+  if (!_usPytania.length) { box.innerHTML = '<div class="tk-small">Brak pytań — wczytaj szablon albo dodaj pytanie.</div>'; return; }
+  box.innerHTML = _usPytania.map((p, i) => `
+    <div style="border:1px solid #e5e7eb; border-radius:10px; padding:10px 12px; margin-bottom:8px; background:#fafafa;">
+      <div class="tk-row" style="justify-content:space-between;"><strong>Pytanie ${i + 1}</strong><span><button class="btn-sm" onclick="usAdmPrzesun(${i}, -1)" title="W górę">↑</button> <button class="btn-sm" onclick="usAdmPrzesun(${i}, 1)" title="W dół">↓</button> <button class="btn-sm" onclick="usAdmUsunPytanie(${i})" title="Usuń">✕</button></span></div>
+      <div class="form-group"><label>Tytuł</label><input type="text" maxlength="120" value="${tkEsc(p.tytul || '')}" oninput="usAdmPole(${i}, 'tytul', this.value)"></div>
+      <div class="form-group"><label>Treść pytania</label><textarea rows="2" maxlength="2000" oninput="usAdmPole(${i}, 'tresc', this.value)">${tkEsc(p.tresc || '')}</textarea></div>
+      <div class="tk-row" style="align-items:flex-end;">
+        <div class="form-group" style="flex:1; min-width:180px; margin:0;"><label>Rodzaj odpowiedzi</label><select onchange="usAdmPole(${i}, 'rodzaj', this.value)">${Object.entries(US_A_RODZAJ).map(([k, n]) => `<option value="${k}" ${p.rodzaj === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+        ${p.rodzaj === 'wybor' ? `<div class="form-group" style="flex:2; min-width:220px; margin:0;"><label>Opcje (rozdziel średnikiem)</label><input type="text" value="${tkEsc((p.opcje || []).join('; '))}" oninput="usAdmPole(${i}, 'opcje', this.value)"></div>` : ''}
+        ${p.rodzaj === 'tak_nie' || p.rodzaj === 'wybor' ? `<div class="form-group" style="flex:1; min-width:180px; margin:0;"><label>Szczegóły wymagane</label><select onchange="usAdmPole(${i}, 'szczegoly_gdy', this.value)">${Object.entries(US_A_GDY).filter(([k]) => p.rodzaj === 'tak_nie' || !['tak', 'nie'].includes(k)).map(([k, n]) => `<option value="${k}" ${p.szczegoly_gdy === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>` : ''}
+      </div>
+      <div class="form-group" style="margin-top:8px;"><label>${p.rodzaj === 'tekst' ? 'Etykieta pola odpowiedzi' : p.rodzaj === 'potwierdzenie' ? 'Etykieta pola przy „Inaczej”' : 'Etykieta pola szczegółów'}</label><input type="text" maxlength="300" value="${tkEsc(p.szczegoly_etykieta || '')}" oninput="usAdmPole(${i}, 'szczegoly_etykieta', this.value)"></div>
+    </div>`).join('');
+}
+async function usAdmWyslij() {
+  const msg = document.getElementById('us-n-msg'); const sel = document.getElementById('us-n-salon'); const opt = sel && sel.options[sel.selectedIndex];
+  const body = { tenant_id: sel ? sel.value : '', nazwa_salonu: opt ? (opt.dataset.nazwa || '') : '', tytul: document.getElementById('us-n-tytul').value, wstep: document.getElementById('us-n-wstep').value, pytania: _usPytania };
+  if (msg) { msg.textContent = 'Wysyłam…'; msg.style.color = 'var(--muted)'; }
+  try {
+    const d = await fetch(`${API}/admin/ustalenia`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': adminToken }, body: JSON.stringify(body) }).then(r => r.json());
+    if (d.status !== 'success') { if (msg) { msg.textContent = d.message || 'Błąd zapisu.'; msg.style.color = '#dc2626'; } return; }
+    if (msg) { msg.textContent = `Wysłano jako #${d.id} (${d.liczba_pytan} pytań). Salon zobaczy pasek na Pulpicie.`; msg.style.color = '#16a34a'; }
+    setTimeout(() => { const f = document.getElementById('us-adm-form'); if (f) f.style.display = 'none'; zaladujUstalenia(); }, 900);
+  } catch (e) { if (msg) { msg.textContent = 'Błąd połączenia.'; msg.style.color = '#dc2626'; } }
+}
+
 function toggleMiesiacePole() {
   const v = document.getElementById('v-czas').value;
   document.getElementById('v-miesiecy-box').style.display = v === 'miesiecy' ? 'block' : 'none';
