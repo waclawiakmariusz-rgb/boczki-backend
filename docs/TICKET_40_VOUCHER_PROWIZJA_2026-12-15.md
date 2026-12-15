@@ -49,3 +49,18 @@ i Miesiącu; jeśli ich nie widać — odświeżyć panel Ctrl+F5). Brakowało *
 - Panel: lista `an_employeeSelect` dopisuje osoby „tylko vouchery” jako „Imię (vouchery)”; kafel `an_emp-vouchery-card`
   („🎁 Prowizja za vouchery”: kwota prowizji, „N voucherów za X · prowizja P%”) widoczny tylko, gdy osoba sprzedała voucher.
 - Test: `get_stats` z atrapą (Ania poza rankingiem, z voucherami); próba: krok t09 w widoku Pracownik. 110/1661, próba 0 FAIL/9.
+
+## Dopisek 15.12 ~16:30 — Panel Magdy (właściciel: „czy Magda będzie to widziała? tylko nic jej tam nie zepsuj!”)
+Panel Magdy (`routes/magda.js`, `public/magda.html`, tylko tenant Boczków, własne hasło MAGDA_HASLO) pokazywał voucher jak zwykłą wpłatę
+1000 zł z obsługą DominikaD i Julia. Zmiana czysto dodatkowa:
+- `GET /api/magda/zadatki`: najpierw procent z `Ustawienia_Zadatki`, potem lista jak dotąd + `bon`, `sprzedal`, `prowizja` (tylko bon ze
+  wskazaną osobą, procent > 0, bez USUNIĘTY i metody System) i `prowizja_procent` w odpowiedzi. Stare pola i kolejność bez zmian.
+- `magda.html`: dopisek „🎁 voucher · sprzedał(a): Ania · prowizja 3%: 30,00 zł” pod celem wpłaty; w szczegółach wiersze „Voucher” i
+  „Prowizja za sprzedaż”; pod kafelkami „Rozliczenia per osoba” osobny blok „Prowizje za sprzedaż voucherów (P%)” — tylko rozliczone,
+  jak reszta sekcji, ukryty przy 0% i na zakładce Detal (`renderVoucherProwizje()` wołane z `renderSprzedawcy`, także przy pustej sekcji).
+  Kwoty sprzedawców (podział 1000 zł po 500) nietknięte.
+- Narzędzie prób: `"magdaLogin": true` (tylko test; MAGDA_HASLO z `.env.test` → `/api/magda/login` → localStorage `magda_token`).
+  `.env.test` miał puste MAGDA_HASLO — ustawione lokalnie próbne hasło (plik ignorowany przez git).
+- Testy `tests/magda-voucher-prowizja.test.js` (6; panel nie miał dotąd żadnych). Próba `narzedzia/proby/magda-voucher-prowizja.json`
+  (zasiew `skrypty/magda-voucher-zasiew.js` wstawia do PUSTEGO salonu Boczków w bazie izolowanej 3% + voucher + zadatek, sprzątanie
+  usuwa i zeruje procent): 0 FAIL, 4 zrzuty. Przegląd `proby-wyniki/PRZEGLAD_magda-voucher_2026-12-15.html`. 111/1667.

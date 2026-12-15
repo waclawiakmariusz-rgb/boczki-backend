@@ -93,19 +93,31 @@ module.exports = (db) => {
     const { od, do: _do } = req.query;
     if (!od || !_do) return res.json({ status: 'error', message: 'Podaj zakres dat (od, do).' });
 
-    db.query(
-      `SELECT id, id_klienta, data_wplaty, klient, typ, kwota,
-              metoda, cel, status, pracownicy, czy_rozliczone
-       FROM Zadatki
-       WHERE tenant_id = ?
-         AND DATE(data_wplaty) BETWEEN ? AND ?
-       ORDER BY data_wplaty DESC`,
-      [TENANT_ID, od, _do],
-      (err, rows) => {
-        if (err) return res.json({ status: 'error', message: err.message });
-        return res.json({ status: 'success', rows: rows || [] });
-      }
-    );
+    // Ticket #40 (15.12.2026): voucher (bon) ma osobę, która go sprzedała (Zadatki.sprzedal), a salon procent prowizji
+    // (Ustawienia_Zadatki.voucher_prowizja_procent). Magda widzi to przy wpłacie i w podsumowaniu sprzedawców.
+    // Dotychczasowe pola i kolejność wierszy bez zmian — doszły tylko bon, sprzedal, prowizja i prowizja_procent.
+    db.query(`SELECT voucher_prowizja_procent AS p FROM Ustawienia_Zadatki WHERE tenant_id = ? LIMIT 1`, [TENANT_ID], (e0, r0) => {
+      const procent = (!e0 && r0 && r0[0]) ? (parseFloat(r0[0].p) || 0) : 0;
+      db.query(
+        `SELECT id, id_klienta, data_wplaty, klient, typ, kwota,
+                metoda, cel, status, pracownicy, czy_rozliczone, bon, sprzedal
+         FROM Zadatki
+         WHERE tenant_id = ?
+           AND DATE(data_wplaty) BETWEEN ? AND ?
+         ORDER BY data_wplaty DESC`,
+        [TENANT_ID, od, _do],
+        (err, rows) => {
+          if (err) return res.json({ status: 'error', message: err.message });
+          const wynik = (rows || []).map((r) => {
+            const bon = r.bon ? 1 : 0;
+            const sprzedal = r.sprzedal || null;
+            const liczy = bon && sprzedal && procent > 0 && String(r.status || '') !== 'USUNIĘTY' && !/system/i.test(String(r.metoda || ''));
+            return { ...r, bon, sprzedal, prowizja: liczy ? Math.round((parseFloat(r.kwota) || 0) * procent) / 100 : 0 };
+          });
+          return res.json({ status: 'success', rows: wynik, prowizja_procent: procent });
+        }
+      );
+    });
   });
 
   // ── POST /api/magda/rozlicz ────────────────────────────────

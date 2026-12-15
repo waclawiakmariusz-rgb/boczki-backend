@@ -181,6 +181,19 @@ const getJson = u => new Promise((res, rej) => (u.startsWith('https') ? https : 
     if (!a || a.status !== 'success' || !a.token) throw new Error('Logowanie admina nie powiodło się: ' + JSON.stringify(a).slice(0, 200));
     tokenAdmina = a.token;
   }
+  // Panel Magdy (magda.html, 15.12.2026): "magdaLogin": true loguje hasłem MAGDA_HASLO z .env.test (TYLKO środowisko testowe)
+  // i podkłada token do localStorage, tak jak robi to formularz logowania w magda.html. Razem z "bezLogowania": true i "strona": "/magda.html".
+  let tokenMagdy = null;
+  if (scenariusz.magdaLogin === true) {
+    if (SRODOWISKO !== 'test') throw new Error('magdaLogin działa wyłącznie na środowisku testowym.');
+    const envTest = fs.readFileSync(path.join(__dirname, '..', '.env.test'), 'utf8');
+    const m = envTest.match(/^MAGDA_HASLO=(.*)$/m);
+    const haslo = m ? m[1].trim().replace(/^['"]|['"]$/g, '') : '';
+    if (!haslo) throw new Error('Brak MAGDA_HASLO w .env.test.');
+    const a = await fetch(ENV.baza + '/api/magda/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ haslo }) }).then(r => r.json());
+    if (!a || a.status !== 'success' || !a.token) throw new Error('Logowanie Magdy nie powiodło się: ' + JSON.stringify(a).slice(0, 200));
+    tokenMagdy = a.token;
+  }
 
   // ─── Chrome + CDP ─────────────────────────────────────────────────────────
   const [w0, h0] = (scenariusz.kroki.find(k => k.viewport) || { viewport: [1663, 946] }).viewport;
@@ -202,6 +215,7 @@ const getJson = u => new Promise((res, rej) => (u.startsWith('https') ? https : 
   await send('Page.navigate', { url: ENV.baza + (scenariusz.strona || '/index.html') }); await sleep(2000);
   if (!BEZ_LOGOWANIA) await ev(`localStorage.setItem('boczki_tenant_id', ${q(S.login)}); localStorage.setItem('boczki_session_token', ${q(v.session_token)}); localStorage.setItem('boczki_user', ${q(S.login)}); localStorage.setItem('boczki_pracownik_imie', ${q(S.pracownik)}); localStorage.setItem('boczki_pracownik_rola', ${q(SRODOWISKO === 'test' && scenariusz.rola ? scenariusz.rola : ENV.rola)}); localStorage.setItem('boczki_features', ${q(JSON.stringify(Array.isArray(v.features) ? v.features : ['terminarz','rap_module','konsultacje']))});`);
   if (tokenAdmina) await ev(`sessionStorage.setItem('boczki_admin_token', ${q(tokenAdmina)})`);
+  if (tokenMagdy) await ev(`localStorage.setItem('magda_token', ${q(tokenMagdy)})`);
   if (scenariusz.dataSymulowana) {
     // Zegar strony przesunięty na wskazaną chwilę (np. "2026-11-16T08:52:00") — grupy „Na dziś”, etykiety terminów i podpowiedzi
     // dat w formularzach liczą się od niej. Serwer i baza zostają przy prawdziwym zegarze (znaczniki czasu zapisów są prawdziwe).
