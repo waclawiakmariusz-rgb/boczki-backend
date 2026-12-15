@@ -38,3 +38,14 @@ Właściciel: „w przypadku vouchera w Boczki na bok 3% dostaje osoba z recepcj
 - Voucher z ticketu: dodać klientkę do bazy (Klienci → Dodaj), w jej profilu „🎁 Voucher” 1000 zł, obsługa = obie obecne
   kosmetolożki, „Sprzedał(a)” = Ania. Prowizja pokaże się w Analiza → Dzień i Miesiąc.
 - Wdrożenie: 2 kolumny dodawane przy starcie (IF NOT EXISTS), bez migracji ręcznych.
+
+## Dopisek 15.12 ~15:40 (właściciel: „Ania wprowadziła voucher, ale nie widzę tego nigdzie w analizie, pracowniku”)
+Odczyt produkcji: Boczki ustawiły 3% (16:26), Ania wpisała voucher 1000 zł (bon, obsługa DominikaD + Julia, sprzedał(a) Ania).
+Serwer dla Dnia 15.12 i dla grudnia zwraca prawidłowo „sprzedano 1 voucher za 1000 zł” + „prowizja 3%: Ania 30 zł” (chipy w Dniu
+i Miesiącu; jeśli ich nie widać — odświeżyć panel Ctrl+F5). Brakowało **Pracownika**: listę buduje ranking z utargu, a recepcja utargu nie ma.
+- `get_stats`: po policzeniu statystyk `policzVouchery` dla miesiąca → `stats.vouchery`; każda osoba z `prowizje.osoby` dostaje
+  `employeeDetails[osoba].vouchery = { n, suma, prowizja, procent }`; osoba bez utargu = `initEmp` + `tylkoVouchery: true`
+  (poza `rankingPracownikow` i wykresem).
+- Panel: lista `an_employeeSelect` dopisuje osoby „tylko vouchery” jako „Imię (vouchery)”; kafel `an_emp-vouchery-card`
+  („🎁 Prowizja za vouchery”: kwota prowizji, „N voucherów za X · prowizja P%”) widoczny tylko, gdy osoba sprzedała voucher.
+- Test: `get_stats` z atrapą (Ania poza rankingiem, z voucherami); próba: krok t09 w widoku Pracownik. 110/1661, próba 0 FAIL/9.

@@ -9692,6 +9692,12 @@ ANALIZA MANAGER
                         <div class="kpi-value" id="an_emp-suplementy">0 zł</div>
                         <div class="kpi-sub" id="an_emp-suplementy-qty" style="color:#7e22ce; font-weight:bold; font-size:14px; margin-top:5px;">0 szt.</div>
                     </div>
+                    <!-- ticket #40 (15.12.2026): prowizja za sprzedane vouchery — widoczny tylko, gdy osoba sprzedała voucher, a salon ma ustawiony procent -->
+                    <div class="card" id="an_emp-vouchery-card" style="display:none; border-left: 5px solid #9d2f5c;">
+                        <div class="kpi-title">🎁 Prowizja za vouchery</div>
+                        <div class="kpi-value" id="an_emp-vouchery">0 zł</div>
+                        <div class="kpi-sub" id="an_emp-vouchery-sub" style="color:#9d2f5c; font-weight:bold; font-size:13px; margin-top:5px;"></div>
+                    </div>
                     <div class="card" style="border-left: 5px solid #10b981;">
                         <div class="kpi-title">Średnia Transakcja</div>
                         <div class="kpi-value" id="an_emp-avg">0 zł</div>
@@ -26937,6 +26943,13 @@ if (inputNazwaCheck) {
                 opt.innerText = e.name;
                 empSel.appendChild(opt);
             });
+            // ticket #40: osoby, które w tym miesiącu tylko sprzedały vouchery (np. recepcja) — bez utargu, ale z prowizją do pokazania
+            Object.keys(data.employeeDetails || {}).filter(n => data.employeeDetails[n] && data.employeeDetails[n].tylkoVouchery).sort((a, b) => a.localeCompare(b, 'pl')).forEach(n => {
+                let opt = document.createElement('option');
+                opt.value = n;
+                opt.innerText = n + ' (vouchery)';
+                empSel.appendChild(opt);
+            });
 
             const ctx = document.getElementById('an_globalChart');
             if(an_globalChartInstance) an_globalChartInstance.destroy();
@@ -26991,6 +27004,19 @@ if (inputNazwaCheck) {
             
             let share = an_globalData.totalRevenue > 0 ? (emp.total / an_globalData.totalRevenue * 100) : 0;
             document.getElementById('an_emp-share').innerText = share.toFixed(1) + "%";
+
+            // ticket #40: sprzedane vouchery i prowizja za sprzedaż — kafel tylko, gdy osoba sprzedała voucher, a salon ma ustawiony procent
+            const vCard = document.getElementById('an_emp-vouchery-card');
+            if (vCard) {
+                const v = emp.vouchery;
+                if (v && v.n > 0) {
+                    vCard.style.display = '';
+                    document.getElementById('an_emp-vouchery').innerText = an_formatPLN(v.prowizja);
+                    document.getElementById('an_emp-vouchery-sub').innerText = `${v.n} ${v.n === 1 ? 'voucher' : v.n < 5 ? 'vouchery' : 'voucherów'} za ${an_formatPLN(v.suma)} · prowizja ${v.procent}%`;
+                } else {
+                    vCard.style.display = 'none';
+                }
+            }
 
             if(emp.bestReceipt && emp.bestReceipt.val > 0) {
                 let itemsStr = emp.bestReceipt.services;

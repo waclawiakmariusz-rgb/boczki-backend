@@ -618,9 +618,26 @@ module.exports = (db) => {
                     );
                   }
 
-                  stats.employeeDetails = empTemp;
-                  stats.rankingPracownikow = Object.values(empTemp).sort((a, b) => b.total - a.total);
-                  return res.json({ status: 'success', data: stats });
+                  // Ticket #40 (15.12.2026): osoba, która sprzedała voucher (zwykle recepcja, bez utargu), ma być widoczna w Pracowniku —
+                  // vouchery miesiąca z prowizją; osoba spoza utargu dostaje wpis tylko z voucherami (poza rankingiem i wykresem)
+                  const [sy, sm] = String(selectedMonth || '').split('-').map(Number);
+                  const ostatniDzien = (sy && sm) ? new Date(sy, sm, 0).getDate() : 31;
+                  policzVouchery(tenant_id, selectedMonth + '-01', selectedMonth + '-' + String(ostatniDzien).padStart(2, '0'), (vouchery) => {
+                    stats.vouchery = vouchery;
+                    const osoby = (vouchery && vouchery.prowizje && Array.isArray(vouchery.prowizje.osoby)) ? vouchery.prowizje.osoby : [];
+                    osoby.forEach((o) => {
+                      if (!o.osoba) return;
+                      if (!empTemp[o.osoba]) {
+                        empTemp[o.osoba] = initEmp(o.osoba);
+                        ['virtualReceipts', '_topReceipts', 'wykonaneZabiegi'].forEach((k) => delete empTemp[o.osoba][k]);
+                        empTemp[o.osoba].tylkoVouchery = true;
+                      }
+                      empTemp[o.osoba].vouchery = { n: o.n, suma: o.suma, prowizja: o.prowizja, procent: vouchery.prowizje.procent };
+                    });
+                    stats.employeeDetails = empTemp;
+                    stats.rankingPracownikow = Object.values(empTemp).filter((e) => !e.tylkoVouchery).sort((a, b) => b.total - a.total);
+                    return res.json({ status: 'success', data: stats });
+                  });
                 }
               );
             }

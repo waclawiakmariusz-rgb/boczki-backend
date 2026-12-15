@@ -124,6 +124,19 @@ describe('Analiza: prowizja za sprzedaż vouchera w wierszu voucherów', () => {
         expect(q.sql).toMatch(/NOT IN \('USUNIĘTY', 'SCALONY'\)/);
     });
 
+    test('Pracownik (get_stats): osoba, która tylko sprzedała vouchery, dostaje wpis z prowizją poza rankingiem; stats.vouchery dla miesiąca', async () => {
+        db.zap.length = 0;
+        const { body } = await request(app).post('/api/analityka').send({ action: 'an_get_stats', tenant_id: T, month: '2026-12' });
+        expect(body.status).toBe('success');
+        expect(body.data.vouchery.prowizje.procent).toBe(3);
+        const ania = body.data.employeeDetails.Ania;
+        expect(ania).toEqual(expect.objectContaining({ name: 'Ania', total: 0, tylkoVouchery: true, vouchery: { n: 1, suma: 1000, prowizja: 30, procent: 3 } }));
+        expect(ania.virtualReceipts).toBeUndefined();
+        expect(body.data.rankingPracownikow.some((e) => e.name === 'Ania')).toBe(false);   // bez utargu = poza rankingiem i wykresem
+        const q = db.zap.find((z) => /GROUP BY COALESCE\(sprzedal, ''\)/.test(z.sql));
+        expect(q.params).toEqual([T, '2026-12-01 00:00:00', '2026-12-31 23:59:59']);
+    });
+
     test('procent 0 (inne salony): odpowiedź bez pola prowizje, jak dotąd', async () => {
         procent = 0;
         db.zap.length = 0;
@@ -148,6 +161,10 @@ describe('panel: pole „Sprzedał(a)”, ustawienie, wiersz w Analizie', () => 
         expect(INDEX).toContain('de_ustawSprzedal(h);');
         expect(INDEX).toContain("nowy_sprzedal: (document.getElementById('de_sprzedal_wrap') && document.getElementById('de_sprzedal_wrap').style.display !== 'none') ? document.getElementById('de_sprzedal').value : undefined");
         expect(INDEX).toContain('🎁 sprzedał(a): ${escHtml(h.sprzedal)}');
+        // Pracownik: osoby „tylko vouchery” na liście z dopiskiem, kafel prowizji
+        expect(INDEX).toContain("opt.innerText = n + ' (vouchery)';");
+        expect(INDEX).toContain('id="an_emp-vouchery-card"');
+        expect(INDEX).toContain("document.getElementById('an_emp-vouchery').innerText = an_formatPLN(v.prowizja);");
         const blok = INDEX.slice(INDEX.indexOf('let uzVoucherProwizjaCache = null;'), INDEX.indexOf('function otworzWplateZadatku(tryb) {'));
         expect(() => new Function(blok)).not.toThrow();
     });
