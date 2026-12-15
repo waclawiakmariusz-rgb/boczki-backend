@@ -31,7 +31,7 @@ describe('manage_deposit — voucher to ten sam zapis co zadatek', () => {
         expect(body).toEqual({ status: 'success', message: 'Voucher zapisany pomyślnie!' });
         const ins = db.zap.find((z) => /INSERT INTO Zadatki/.test(z.sql));
         expect(ins.sql).toMatch(/'WPŁATA'/);
-        expect(ins.params.slice(1)).toEqual([T, '234', 'Anna Kowalska', 300, 'Gotówka', 'dowolny zabieg', 'Ola', 1]);
+        expect(ins.params.slice(1)).toEqual([T, '234', 'Anna Kowalska', 300, 'Gotówka', 'dowolny zabieg', 'Ola', 1, null]);   // ostatnie: sprzedal (ticket #40) — bez pola = NULL
         const log = db.zap.find((z) => /INSERT INTO Logi/.test(z.sql));
         expect(log.params.join(' ')).toMatch(/WPŁATA ZADATKU/);
         expect(log.params.join(' ')).toMatch(/Klient: Anna Kowalska \| Kwota: 300 zł \| Metoda: Gotówka \| Obsługa: Ola \| Voucher \(bon podarunkowy\)/);
@@ -43,7 +43,7 @@ describe('manage_deposit — voucher to ten sam zapis co zadatek', () => {
         await czekaj(20);
         expect(body).toEqual({ status: 'success', message: 'Zadatek przyjęty pomyślnie!' });
         const ins = db.zap.find((z) => /INSERT INTO Zadatki/.test(z.sql));
-        expect(ins.params[ins.params.length - 1]).toBe(0);
+        expect(ins.params[ins.params.length - 2]).toBe(0);   // bon; ostatni parametr to sprzedal (ticket #40)
         const log = db.zap.find((z) => /INSERT INTO Logi/.test(z.sql));
         expect(log.params.join(' ')).not.toMatch(/Voucher/);
     });

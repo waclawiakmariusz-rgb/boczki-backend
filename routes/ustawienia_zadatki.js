@@ -40,6 +40,9 @@ module.exports = (db) => {
       INDEX idx_tenant (tenant_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `, err => { if (err) console.error('[ustawienia_zadatki] CREATE TABLE Progi_Zadatki:', err.message); });
+  // Ticket #40 (Boczki, 15.12.2026): prowizja dla osoby, która sprzedała voucher (bon) — procent per salon, 0 = wyłączone.
+  db.query(`ALTER TABLE Ustawienia_Zadatki ADD COLUMN IF NOT EXISTS voucher_prowizja_procent DECIMAL(5,2) NOT NULL DEFAULT 0`,
+    err => { if (err && !/Duplicate column/i.test(err.message)) console.error('[ustawienia_zadatki] ALTER voucher_prowizja_procent:', err.message); });
 
   // ─── Helper: zaokrąglenie wyliczonej kwoty ───────────────────
   function zaokraglij(kwota, krok) {
@@ -59,7 +62,7 @@ module.exports = (db) => {
         // Pierwsze użycie tenanta — utwórz domyślny config i zwróć
         const def = {
           tenant_id, tryb: 'PROCENT', procent: 50, zaokraglenie: 0,
-          powyzej_max: 'PROCENT', fallback_procent: 50,
+          powyzej_max: 'PROCENT', fallback_procent: 50, voucher_prowizja_procent: 0,
         };
         db.query(
           `INSERT IGNORE INTO Ustawienia_Zadatki (tenant_id) VALUES (?)`,
@@ -95,6 +98,7 @@ module.exports = (db) => {
               zaokraglenie: parseInt(config.zaokraglenie),
               powyzej_max: config.powyzej_max,
               fallback_procent: parseFloat(config.fallback_procent),
+              voucher_prowizja_procent: parseFloat(config.voucher_prowizja_procent) || 0,   // ticket #40: prowizja dla osoby, która sprzedała voucher
             },
             progi: (progi || []).map(p => ({
               id: p.id,
@@ -111,7 +115,7 @@ module.exports = (db) => {
   // ─── POST /api/ustawienia/zadatki ────────────────────────────
   // Zapis configu. Body: { tenant_id, tryb, procent, zaokraglenie, powyzej_max, fallback_procent }
   router.post('/ustawienia/zadatki', (req, res) => {
-    const { tenant_id, tryb, procent, zaokraglenie, powyzej_max, fallback_procent } = req.body || {};
+    const { tenant_id, tryb, procent, zaokraglenie, powyzej_max, fallback_procent, voucher_prowizja_procent } = req.body || {};
     if (!tenant_id) return res.json({ status: 'error', message: 'Brak tenant_id' });
 
     const trybOk = ['PROCENT', 'KWOTOWY'].includes(tryb) ? tryb : 'PROCENT';
@@ -119,13 +123,15 @@ module.exports = (db) => {
     const zaokrOk = [0, 5, 10].includes(parseInt(zaokraglenie)) ? parseInt(zaokraglenie) : 0;
     const powOk = ['OSTATNI_PROG', 'PROCENT', 'PUSTE'].includes(powyzej_max) ? powyzej_max : 'PROCENT';
     const fbOk = Math.max(0, Math.min(100, parseFloat(fallback_procent) || 0));
+    // Ticket #40 (Boczki, 15.12.2026): prowizja dla osoby, która sprzedała voucher (bon); 0 = wyłączone, nic się nie pokazuje
+    const vpOk = Math.max(0, Math.min(100, parseFloat(voucher_prowizja_procent) || 0));
 
     db.query(
-      `INSERT INTO Ustawienia_Zadatki (tenant_id, tryb, procent, zaokraglenie, powyzej_max, fallback_procent)
-       VALUES (?, ?, ?, ?, ?, ?)
+      `INSERT INTO Ustawienia_Zadatki (tenant_id, tryb, procent, zaokraglenie, powyzej_max, fallback_procent, voucher_prowizja_procent)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE tryb=VALUES(tryb), procent=VALUES(procent), zaokraglenie=VALUES(zaokraglenie),
-         powyzej_max=VALUES(powyzej_max), fallback_procent=VALUES(fallback_procent)`,
-      [tenant_id, trybOk, procentOk, zaokrOk, powOk, fbOk],
+         powyzej_max=VALUES(powyzej_max), fallback_procent=VALUES(fallback_procent), voucher_prowizja_procent=VALUES(voucher_prowizja_procent)`,
+      [tenant_id, trybOk, procentOk, zaokrOk, powOk, fbOk, vpOk],
       (err) => {
         if (err) return res.json({ status: 'error', message: err.message });
         return res.json({ status: 'success', message: 'Zapisano ustawienia zadatków.' });

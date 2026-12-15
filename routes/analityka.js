@@ -57,7 +57,20 @@ module.exports = (db) => {
           [tenant_id, odTs, doTs],
           (e2, r2) => {
             const wykorzystane = (!e2 && r2 && r2[0]) ? { n: Number(r2[0].n) || 0, suma: parseAmount(r2[0].suma) } : pusty;
-            callback({ sprzedane, wykorzystane });
+            // Ticket #40 (Boczki, 15.12.2026): prowizja dla osoby, która sprzedała voucher (Zadatki.sprzedal) — tylko gdy salon ma
+            // ustawiony procent w Ustawieniach zadatków; inaczej odpowiedź bez pola `prowizje`, jak dotąd
+            db.query(`SELECT voucher_prowizja_procent AS p FROM Ustawienia_Zadatki WHERE tenant_id = ? LIMIT 1`, [tenant_id], (e3, r3) => {
+              const procent = (!e3 && r3 && r3[0]) ? (parseFloat(r3[0].p) || 0) : 0;
+              if (!(procent > 0)) return callback({ sprzedane, wykorzystane });
+              db.query(
+                `SELECT COALESCE(sprzedal, '') AS osoba, COUNT(*) AS n, COALESCE(SUM(kwota), 0) AS suma FROM Zadatki WHERE tenant_id = ? AND typ = 'WPŁATA' AND bon = 1 AND data_wplaty BETWEEN ? AND ? AND COALESCE(status, '') NOT IN ('USUNIĘTY', 'SCALONY') AND LOWER(COALESCE(metoda, '')) NOT LIKE '%system%' GROUP BY COALESCE(sprzedal, '') ORDER BY suma DESC`,
+                [tenant_id, odTs, doTs],
+                (e4, r4) => {
+                  const osoby = (!e4 && Array.isArray(r4) ? r4 : []).map((r) => { const suma = parseAmount(r.suma); return { osoba: String(r.osoba || ''), n: Number(r.n) || 0, suma, prowizja: Math.round(suma * procent) / 100 }; });
+                  callback({ sprzedane, wykorzystane, prowizje: { procent, osoby } });
+                }
+              );
+            });
           }
         );
       }

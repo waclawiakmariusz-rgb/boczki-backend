@@ -40,6 +40,15 @@ module.exports = (db) => {
       }
     }
   );
+  // Ticket #40 (Boczki, 15.12.2026): kto sprzedał voucher — od tej osoby liczy się prowizja za sprzedaż (procent w Ustawieniach zadatków).
+  db.query(
+    `ALTER TABLE Zadatki ADD COLUMN IF NOT EXISTS sprzedal VARCHAR(100) NULL`,
+    (err) => {
+      if (err && !/Duplicate column/i.test(err.message)) {
+        console.error('[klienci] ALTER Zadatki.sprzedal:', err.message);
+      }
+    }
+  );
 
   // Idempotentna migracja (21.10.2026): adres e-mail klientki w kartotece.
   // Dotąd adresów w kartotece NIE BYŁO — leżały wyłącznie w Rejestrze RODO (pole „e-mail
@@ -469,15 +478,15 @@ module.exports = (db) => {
       // Gdy znamy id_klienta, identyfikujemy WYŁĄCZNIE po ID
       // (zmiana imienia/nazwiska klientki nie rozłącza zadatków od profilu).
       const sql = id
-        ? `SELECT id, data_wplaty, typ, kwota, metoda, cel, status, pracownicy, bon FROM Zadatki WHERE tenant_id = ? AND id_klienta = ? ORDER BY data_wplaty DESC`
-        : `SELECT id, data_wplaty, typ, kwota, metoda, cel, status, pracownicy, bon FROM Zadatki WHERE tenant_id = ? AND LOWER(klient) = LOWER(?) ORDER BY data_wplaty DESC`;
+        ? `SELECT id, data_wplaty, typ, kwota, metoda, cel, status, pracownicy, bon, sprzedal FROM Zadatki WHERE tenant_id = ? AND id_klienta = ? ORDER BY data_wplaty DESC`
+        : `SELECT id, data_wplaty, typ, kwota, metoda, cel, status, pracownicy, bon, sprzedal FROM Zadatki WHERE tenant_id = ? AND LOWER(klient) = LOWER(?)ORDER BY data_wplaty DESC`;
       const params = id ? [tenant_id, id] : [tenant_id, nazwa];
 
       db.query(sql, params, (err, rows) => {
         if (err) return res.json({ saldo: 0, historia: [] });
         let saldo = 0;
         const historia = (rows || []).map(r => {
-          const row = { id: r.id, data: r.data_wplaty, typ: r.typ, kwota: parseFloat(r.kwota), metoda: r.metoda, cel: r.cel, status: r.status, pracownicy: r.pracownicy || '', bon: r.bon ? 1 : 0 };
+          const row = { id: r.id, data: r.data_wplaty, typ: r.typ, kwota: parseFloat(r.kwota), metoda: r.metoda, cel: r.cel, status: r.status, pracownicy: r.pracownicy || '', bon: r.bon ? 1 : 0, sprzedal: r.sprzedal || null };
           if (row.typ === 'WPŁATA' && row.status === 'AKTYWNY') saldo += row.kwota;
           return row;
         });
@@ -763,9 +772,11 @@ module.exports = (db) => {
           }
         }
 
+        // ticket #40: kto sprzedał voucher (pole w formularzu widoczne tylko, gdy salon ma prowizję za vouchery)
+        const sprzedal = d.sprzedal ? String(d.sprzedal).trim().slice(0, 100) : null;
         db.query(
-          `INSERT INTO Zadatki (id, tenant_id, id_klienta, data_wplaty, klient, typ, kwota, metoda, cel, status, pracownicy, bon) VALUES (?, ?, ?, NOW(), ?, 'WPŁATA', ?, ?, ?, 'AKTYWNY', ?, ?)`,
-          [id, tenant_id, d.id_klienta || '', d.klient, kwota, d.metoda || '', d.cel || '', sprzedawcyStr, d.bon ? 1 : 0],
+          `INSERT INTO Zadatki (id, tenant_id, id_klienta, data_wplaty, klient, typ, kwota, metoda, cel, status, pracownicy, bon, sprzedal) VALUES (?, ?, ?, NOW(), ?, 'WPŁATA', ?, ?, ?, 'AKTYWNY', ?, ?, ?)`,
+          [id, tenant_id, d.id_klienta || '', d.klient, kwota, d.metoda || '', d.cel || '', sprzedawcyStr, d.bon ? 1 : 0, sprzedal],
           (err) => {
             if (err) return res.json({ status: 'error', message: err.message });
             // Klub: wpłata zadatku = przekazanie środków → punkty (tylko członkom)
@@ -862,9 +873,12 @@ module.exports = (db) => {
       } else if (d.typ === 'EDIT_FULL') {
         let kwota;
         try { kwota = parseKwota(d.nowa_kwota, 'nowa kwota'); } catch (e) { return res.json({ status: 'error', message: e.message }); }
+        // ticket #40: `nowy_sprzedal` pominięty = bez zmian; pusty napis = wyczyść; inaczej nowa osoba
+        const zmienSprzedal = d.nowy_sprzedal !== undefined && d.nowy_sprzedal !== null;
+        const nowySprzedal = zmienSprzedal ? (String(d.nowy_sprzedal).trim().slice(0, 100) || null) : null;
         db.query(
-          `UPDATE Zadatki SET kwota = ?, metoda = ?, cel = ?, pracownicy = ?, status = COALESCE(?, status), data_wplaty = COALESCE(?, data_wplaty) WHERE tenant_id = ? AND id = ?`,
-          [kwota, d.nowa_metoda || '', d.nowy_cel || '', d.nowi_pracownicy || '', d.nowy_status || null, d.nowa_data ? new Date(d.nowa_data) : null, tenant_id, d.id_zadatku],
+          `UPDATE Zadatki SET kwota = ?, metoda = ?, cel = ?, pracownicy = ?, status = COALESCE(?, status), data_wplaty = COALESCE(?, data_wplaty), sprzedal = CASE WHEN ? = 1 THEN ? ELSE sprzedal END WHERE tenant_id = ? AND id = ?`,
+          [kwota, d.nowa_metoda || '', d.nowy_cel || '', d.nowi_pracownicy || '', d.nowy_status || null, d.nowa_data ? new Date(d.nowa_data) : null, zmienSprzedal ? 1 : 0, nowySprzedal, tenant_id, d.id_zadatku],
           (err) => {
             if (err) return res.json({ status: 'error', message: err.message });
             zapiszLog(tenant_id, 'EDYCJA ZADATKU', pracownik, `Kwota: ${d.nowa_kwota} zł | Status: ${d.nowy_status || 'bez zmian'}`);

@@ -287,7 +287,7 @@ describe('manage_deposit — bon podarunkowy', () => {
         });
         const ins = db.query.mock.calls.find(c => String(c[0]).includes('INSERT INTO Zadatki'));
         expect(String(ins[0])).toContain('bon');
-        expect(ins[1][ins[1].length - 1]).toBe(1);
+        expect(ins[1][ins[1].length - 2]).toBe(1);   // bon; ostatni parametr to sprzedal (ticket #40)
     });
 
     test('WPŁATA bez zaznaczenia zapisuje 0 (zwykła zaliczka)', async () => {
@@ -298,7 +298,7 @@ describe('manage_deposit — bon podarunkowy', () => {
             metoda: 'Karta', cel: 'Zaliczka na zabieg', pracownik: 'Ania',
         });
         const ins = db.query.mock.calls.find(c => String(c[0]).includes('INSERT INTO Zadatki'));
-        expect(ins[1][ins[1].length - 1]).toBe(0);
+        expect(ins[1][ins[1].length - 2]).toBe(0);   // bon; ostatni parametr to sprzedal (ticket #40)
     });
 
     test('OZNACZ_BON ustawia znacznik na istniejącym zadatku', async () => {

@@ -9574,6 +9574,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 </select>
             </fieldset>
 
+            <!-- Ticket #40 (15.12.2026): prowizja dla osoby, która sprzedała voucher (bon). 0 = wyłączone — wtedy pola „Sprzedał(a)” i wiersza w Analizie nie ma. -->
+            <div class="ed-field" id="uz-voucher-blok" style="margin-top:14px;">
+                <label for="uz-voucher-prowizja">🎁 Prowizja za sprzedaż vouchera</label>
+                <div class="ed-input-wrap"><input type="number" id="uz-voucher-prowizja" class="form-control" min="0" max="100" step="0.5" value="0"><span aria-hidden="true">%</span></div>
+                <p class="ed-hint">Dla osoby, która sprzedała voucher (np. recepcja). Przy wpłacie vouchera pojawi się pole „Sprzedał(a)”, a w Analizie (Dzień, Miesiąc) wiersz z prowizją. Obsługa vouchera i utarg z niego liczą się jak dotąd. 0 = wyłączone.</p>
+            </div>
+
             <div class="ed-tip"><span aria-hidden="true">i</span><p>To podpowiedź systemu. Kwotę zadatku możesz zmienić podczas sprzedaży.</p></div>
 
             <footer class="ed-footer">
@@ -12924,6 +12931,8 @@ function wczytajUstawieniaZadatkow() {
         document.getElementById('uz-zaokraglenie').value = String(d.config.zaokraglenie);
         document.getElementById('uz-powyzej-max').value = d.config.powyzej_max;
         document.getElementById('uz-fallback-procent').value = d.config.fallback_procent;
+        const vp = document.getElementById('uz-voucher-prowizja'); if (vp) vp.value = d.config.voucher_prowizja_procent || 0;   // ticket #40
+        uzVoucherProwizjaCache = { procent: parseFloat(d.config.voucher_prowizja_procent) || 0, czas: Date.now() };
         uz_przelaczTryb();
         uz_przelaczPowyzej();
         uz_renderProgi(d.progi || []);
@@ -12992,7 +13001,9 @@ function uz_zapisz() {
         zaokraglenie: parseInt(document.getElementById('uz-zaokraglenie').value) || 0,
         powyzej_max: document.getElementById('uz-powyzej-max').value,
         fallback_procent: parseFloat(document.getElementById('uz-fallback-procent').value) || 0,
+        voucher_prowizja_procent: parseFloat((document.getElementById('uz-voucher-prowizja') || {}).value) || 0,   // ticket #40
     };
+    uzVoucherProwizjaCache = null;   // po zapisie formularz vouchera czyta procent na nowo
     fetch('/api/ustawienia/zadatki', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-session-token': localStorage.getItem('boczki_session_token') || '' },
@@ -24381,7 +24392,8 @@ function pobierzPortfel(nazwaKlienta, preloadedData = null) {
                             </span>
                         </div>
                         <div class="deposit-desc" style="margin-bottom:10px; color:#555;">${h.cel}</div>
-                        <button onclick="otworzEdycjeZadatku('${h.id}', '${bezpiecznaNazwa}')" 
+                        ${h.sprzedal ? `<div style="font-size:11px; color:#9d2f5c; margin:-6px 0 8px;">🎁 sprzedał(a): ${escHtml(h.sprzedal)}</div>` : ''}
+                        <button onclick="otworzEdycjeZadatku('${h.id}', '${bezpiecznaNazwa}')"
                                 style="width:100%; padding:8px; background:#f8fafc; border:1px solid #cbd5e1; color:#475569; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; transition:0.2s;">
                             ⚙️ Szczegóły / Edycja / Utrata
                         </button>
@@ -24454,6 +24466,7 @@ function otworzEdycjeZadatku(id, nazwaKlientaEncoded) {
     document.getElementById('de_klient_nazwa').value = nazwaKlienta;
     document.getElementById('de_kwota').value = h.kwota;
     document.getElementById('de_cel').value = h.cel;
+    de_ustawSprzedal(h);   // ticket #40: „Sprzedał(a) voucher” tylko dla bonu i tylko gdy salon ma prowizję
 
     // Sekcja „Przepisz na innego klienta" — czyścimy, żeby nie zostało nic
     // z poprzednio otwieranego zadatku (ryzyko przepisania nie tego wpisu).
@@ -24590,6 +24603,8 @@ function zapiszPelnaEdycjeZadatku(e) {
             nowy_cel: document.getElementById('de_cel').value,
             nowa_metoda: document.getElementById('de_metoda').value,
             nowi_pracownicy: document.getElementById('de_sprzedawcy_hidden').value,
+            // ticket #40: wysyłane tylko, gdy pole jest widoczne (bon + prowizja w salonie); pominięte = serwer nie zmienia
+            nowy_sprzedal: (document.getElementById('de_sprzedal_wrap') && document.getElementById('de_sprzedal_wrap').style.display !== 'none') ? document.getElementById('de_sprzedal').value : undefined,
             nowa_data: document.getElementById('de_data').value, // <--- NOWA LINIA
             pracownik: currentUser
         })
@@ -25045,6 +25060,54 @@ let wybraniSprzedawcyZadatek = [];
 // Voucher (11.12.2026, właściciel: „w profilu klienta dodać opcję Voucher… mechanizm, który działa tak samo, ale opisany jako Voucher”).
 // Ten sam formularz i ten sam zapis co wpłata zadatku; różnica: tytuł, podpisy i znacznik bonu ustawiony z góry (checkbox schowany).
 let trybWplaty = 'zadatek';
+// Ticket #40 (Boczki, 15.12.2026): prowizja dla osoby, która sprzedała voucher. Procent czyta się z Ustawień zadatków
+// (0 = wyłączone — wtedy pola „Sprzedał(a)” nigdzie nie widać). Lista osób = ta sama, co przy obsłudze zadatku, plus zalogowana osoba.
+let uzVoucherProwizjaCache = null;   // { procent, czas } — 5 minut, czyszczone po zapisie ustawień
+function uz_voucherProwizja() {
+    const t = (typeof uz_tenantId === 'function') ? uz_tenantId() : (localStorage.getItem('boczki_tenant_id') || '');
+    if (uzVoucherProwizjaCache && Date.now() - uzVoucherProwizjaCache.czas < 5 * 60 * 1000) return Promise.resolve(uzVoucherProwizjaCache.procent);
+    if (!t) return Promise.resolve(0);
+    return fetch(`/api/ustawienia/zadatki?tenant_id=${encodeURIComponent(t)}`, { headers: { 'x-session-token': localStorage.getItem('boczki_session_token') || '' } })
+        .then(r => r.json())
+        .then(d => { const p = (d && d.status === 'success' && d.config) ? (parseFloat(d.config.voucher_prowizja_procent) || 0) : 0; uzVoucherProwizjaCache = { procent: p, czas: Date.now() }; return p; })
+        .catch(() => 0);
+}
+function uz_listaOsobDoVouchera(biezaca) {
+    const lista = (salesDictCache && Array.isArray(salesDictCache.pracownicy) && salesDictCache.pracownicy.length) ? salesDictCache.pracownicy.slice() : [];
+    const ja = (typeof currentUser === 'string' && currentUser) ? currentUser : (localStorage.getItem('boczki_pracownik_imie') || '');
+    [ja, biezaca].forEach(x => { if (x && !lista.includes(x)) lista.push(x); });
+    return { lista, ja };
+}
+function wypelnijSprzedalSelect(select, wybrana, zPustym) {
+    if (!select) return;
+    const { lista, ja } = uz_listaOsobDoVouchera(wybrana);
+    select.innerHTML = (zPustym ? '<option value="">— nie wskazano —</option>' : '') + lista.map(o => `<option value="${escHtml(o)}">${escHtml(o)}</option>`).join('');
+    select.value = wybrana || (zPustym ? '' : ja) || '';
+    if (!zPustym && !select.value && lista.length) select.value = lista[0];
+}
+function dep_ustawSprzedal(voucher) {
+    const wrap = document.getElementById('dep_sprzedal_wrap'); if (!wrap) return;
+    wrap.style.display = 'none';
+    if (!voucher) return;
+    uz_voucherProwizja().then(p => {
+        if (!(p > 0) || trybWplaty !== 'voucher') return;
+        const lbl = document.getElementById('dep_sprzedal_prowizja'); if (lbl) lbl.textContent = `(prowizja ${p}%)`;
+        wypelnijSprzedalSelect(document.getElementById('dep_sprzedal'), '', false);   // domyślnie zalogowana osoba
+        wrap.style.display = 'block';
+    });
+}
+function de_ustawSprzedal(h) {
+    const wrap = document.getElementById('de_sprzedal_wrap'); if (!wrap) return;
+    wrap.style.display = 'none';
+    if (!h || !h.bon) return;
+    uz_voucherProwizja().then(p => {
+        if (!(p > 0)) return;
+        const lbl = document.getElementById('de_sprzedal_prowizja'); if (lbl) lbl.textContent = `(prowizja ${p}%)`;
+        wypelnijSprzedalSelect(document.getElementById('de_sprzedal'), h.sprzedal || '', true);
+        wrap.style.display = 'block';
+    });
+}
+
 function otworzWplateZadatku(tryb) {
     trybWplaty = tryb === 'voucher' ? 'voucher' : 'zadatek';
     const voucher = trybWplaty === 'voucher';
@@ -25063,7 +25126,8 @@ function otworzWplateZadatku(tryb) {
     wybraniSprzedawcyZadatek = [];
     inicjalizujTagiZadatku(); // Ładujemy listę selecta
     renderujTagiZadatku();    // Czyścimy widok tagów
-    
+    dep_ustawSprzedal(voucher);   // ticket #40: „Sprzedał(a) voucher” tylko w trybie voucher i tylko gdy salon ma prowizję
+
     document.getElementById('deposit-overlay').style.display = 'flex';
 }
 // 2. INICJALIZACJA LISTY PRACOWNIKÓW (Select)
@@ -25177,7 +25241,9 @@ function wyslijZadatek(e) {
         bon: trybWplaty === 'voucher' ? true : (document.getElementById('dep_bon') ? document.getElementById('dep_bon').checked : false),
         voucher: trybWplaty === 'voucher',   // ten sam zapis co zadatek; serwer tylko inaczej opisuje wpis w Dzienniku i komunikat
         sprzedawcy: wybraniSprzedawcyZadatek,
-        pracownik: currentUser
+        pracownik: currentUser,
+        // ticket #40: kto sprzedał voucher — pole jest widoczne tylko, gdy salon ma prowizję za vouchery; inaczej nie wysyłamy nic
+        sprzedal: (trybWplaty === 'voucher' && document.getElementById('dep_sprzedal_wrap') && document.getElementById('dep_sprzedal_wrap').style.display !== 'none') ? (document.getElementById('dep_sprzedal').value || '') : undefined
     };
 
     // JEŚLI MIX -> Otwieramy nasze nowe dedykowane okienko
@@ -27254,7 +27320,11 @@ if (inputNazwaCheck) {
             const l = (n, jeden, kilka, duzo) => n === 1 ? jeden : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? kilka : duzo;
             return `<span class="an-vouchery-chip"><b>🎁 Vouchery ${okres}</b></span>`
                 + `<span class="an-vouchery-chip">sprzedano <b>${s.n}</b> ${l(s.n, 'voucher', 'vouchery', 'voucherów')} za <b>${an_formatPLN(s.suma)}</b></span>`
-                + `<span class="an-vouchery-chip">wykorzystano z voucherów <b>${an_formatPLN(w.suma)}</b> (${w.n} ${l(w.n, 'płatność', 'płatności', 'płatności')})</span>`;
+                + `<span class="an-vouchery-chip">wykorzystano z voucherów <b>${an_formatPLN(w.suma)}</b> (${w.n} ${l(w.n, 'płatność', 'płatności', 'płatności')})</span>`
+                // ticket #40 (Boczki): prowizja za sprzedaż vouchera dla wskazanej osoby — serwer dodaje `prowizje` tylko, gdy salon ma ustawiony procent
+                + ((v && v.prowizje && Array.isArray(v.prowizje.osoby) && v.prowizje.osoby.length)
+                    ? v.prowizje.osoby.map(o => `<span class="an-vouchery-chip an-vouchery-prowizja">prowizja ${v.prowizje.procent}% za sprzedaż: <b>${escHtml(o.osoba || 'bez wskazanej osoby')}</b> <b>${an_formatPLN(o.prowizja)}</b> (${o.n} ${l(o.n, 'voucher', 'vouchery', 'voucherów')} za ${an_formatPLN(o.suma)})</span>`).join('')
+                    : '');
         }
 
         function an_zaladujPodsumowanieDnia() {
@@ -33346,6 +33416,11 @@ initTheme();
 
             <!-- Voucher (11.12.2026): ten sam formularz co zadatek, otwierany przez otworzWplateZadatku('voucher') — znacznik bonu ustawiony z góry, checkbox schowany, zamiast niego ta informacja -->
             <div id="dep_voucher_info" style="display:none; background:#fdf0f5; border:1px solid #f5c6d8; border-radius:8px; padding:10px; margin-bottom:12px; font-size:12px; color:#9d2f5c; line-height:1.4;"><b>🎁 Voucher to bon podarunkowy.</b> Trafia do portfela tej osoby i można go później przepisać na kogoś innego w jej profilu.</div>
+            <!-- Ticket #40 (15.12.2026): kto sprzedał voucher — widoczne tylko w trybie voucher i tylko gdy salon ma ustawioną prowizję (Ustawienia zadatków) -->
+            <div id="dep_sprzedal_wrap" style="display:none; margin-bottom:12px;">
+                <label style="font-size:12px; color:#6b7280; font-weight:bold;">Sprzedał(a) voucher <span id="dep_sprzedal_prowizja" style="font-weight:normal;"></span>:</label>
+                <select id="dep_sprzedal" class="form-control" style="margin-top:4px;"></select>
+            </div>
             <label id="dep_bon_wrap" style="display:flex; align-items:flex-start; gap:8px; background:#f0fdfa; border:1px solid #99f6e4; border-radius:8px; padding:10px; margin-bottom:12px; cursor:pointer;">
                 <input type="checkbox" id="dep_bon" style="margin-top:2px; width:16px; height:16px; cursor:pointer;">
                 <span style="font-size:12px; color:#115e59; line-height:1.4;">
@@ -34442,6 +34517,12 @@ body.dark-mode #zwrot-info-box { background:#0f172a !important; border-color:#33
                     <option value="" disabled selected>+ Dodaj pracownika...</option>
                 </select>
                 <input type="hidden" id="de_sprzedawcy_hidden"> </div>
+
+            <!-- Ticket #40 (15.12.2026): kto sprzedał voucher — tylko dla bonu i tylko gdy salon ma ustawioną prowizję -->
+            <div id="de_sprzedal_wrap" style="display:none; margin-bottom:20px;">
+                <label style="font-size:12px; font-weight:bold; color:#64748b;">🎁 Sprzedał(a) voucher <span id="de_sprzedal_prowizja" style="font-weight:normal;"></span>:</label>
+                <select id="de_sprzedal" class="modern-form-control"><option value="">— nie wskazano —</option></select>
+            </div>
 
             <button type="submit" class="btn-primary" style="width:100%; margin-bottom:20px; background:#0f766e; border:none; padding:12px; font-size:14px;">💾 Zapisz Zmiany</button>
 
