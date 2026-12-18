@@ -38,6 +38,14 @@
     { "js": "(function(){ document.getElementById('us-adm-status').value = 'zamkniete'; renderUstalenia(); return 'filtr Zamknięte'; })()", "opis": "filtr „Zamknięte”" },
     { "czekaj": 500 },
     { "sprawdz": "(function(){ var t = document.getElementById('us-adm-content').innerText; var b = document.getElementById('badge-ustalenia'); return /PRÓBA: Wdrożenie/.test(t) && /Zamknięte/.test(t) && !!b && b.style.display === 'none'; })()", "opis": "lista Wdrożenie zamknięta, odznaka zgaszona" },
-    { "zrzut": "a05-zamkniete" }
+    { "zrzut": "a05-zamkniete" },
+    { "js": "(function(){ usAdmNowa(); return 'formularz nowej listy'; })()", "opis": "➕ Nowa lista pytań (szablon drugiej rundy)" },
+    { "czekaj": 2500 },
+    { "js": "(function(){ usAdmSzablon('prowizje_runda2'); document.getElementById('us-n-salon').value = 'demo-test'; return 'szablon drugiej rundy'; })()", "opis": "wczytanie szablonu „Prowizje, druga runda”" },
+    { "czekaj": 600 },
+    { "sprawdz": "(function(){ var p = document.getElementById('us-n-pytania'); var t = document.getElementById('us-n-tytul').value; var w = document.getElementById('us-n-wstep').value; return /druga runda/.test(t) && /Aniu/.test(w) && !/\\d/.test(w) && (p.innerText.match(/Pytanie \\d+/g) || []).length === 3 && p.querySelector('input[type=text]').value === 'Odhaczanie zabiegów z pakietu' && /Wybór z listy/.test(p.innerHTML) && /Tekst/.test(p.innerHTML); })()", "opis": "formularz: tytuł i wstęp drugiej rundy bez liczb, 3 pytania (wybór, tak/nie, tekst)" },
+    { "js": "(function(){ document.getElementById('us-adm-form').scrollIntoView({ block: 'start' }); return 'widok formularza'; })()", "opis": "przewinięcie do formularza" },
+    { "czekaj": 400 },
+    { "zrzut": "a06-szablon-druga-runda" }
   ]
 }

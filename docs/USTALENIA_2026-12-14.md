@@ -40,3 +40,10 @@ ESTELIO”, mail do właściciela kanałem powiadomień admina (rodzaj `ustaleni
 - Ustalenia to osobny wątek, nie dopisek do ticketu #39.
 - Pierwszą listę dla Ambasady tworzy właściciel w panelu admina po wdrożeniu (produkcja tylko do odczytu dla mnie).
 - Wdrożenie = 1 nowa tabela tworzona przy starcie; bez migracji ręcznych.
+
+## Dopisek 18.12 — drugi szablon „Prowizje, druga runda”
+Ambasada odpowiedziała na pierwszą listę 17.12 18:47 (mail wysłany). Progi i stawki odłożone na później. Zostały dwie decyzje blokujące
+tryb „za wykonanie” i jedno pytanie pomocnicze → szablon `SZABLONY.prowizje_runda2` w `routes/ustalenia.js`: „Odhaczanie zabiegów z pakietu”
+(wybór: przycisk w karcie klientki / wizyta w Terminarzu / jedno i drugie, szczegóły zawsze), „Konto dla Karoliny” (tak/nie, szczegóły
+zawsze), „Rozliczenie miesięczne dla Karoliny” (tekst). Bez liczb; tekst właściciela, ton półoficjalny. Test w `tests/ustalenia.test.js`,
+krok a06 w próbie `ustalenia-admin.json`. Właściciel wczytuje szablon w panelu admina i wysyła do Ambasady sam.

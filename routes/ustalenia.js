@@ -120,6 +120,17 @@ const SZABLONY = {
       { id: 'u4', tytul: 'Do potwierdzenia: starsze pakiety', tresc: 'Pakiety sprzedane wcześniej rozliczamy tak samo, od wykonania.', rodzaj: 'potwierdzenie', szczegoly_etykieta: 'Jeśli inaczej: jak ma być?' },
     ],
   },
+  // Druga runda (18.12.2026): po odpowiedziach Ambasady zostały dwie decyzje blokujące budowę trybu „za wykonanie” i jedno pytanie
+  // pomocnicze. Bez liczb — stawki i progi salon wpisze później w kreatorze. Ton półoficjalny, tekst właściciela.
+  prowizje_runda2: {
+    tytul: 'Prowizje, druga runda: trzy pytania i jesteśmy w domu',
+    wstep: 'Aniu, dzięki za odpowiedzi i zdrowia przede wszystkim. Progi i stawki zostawiamy na później, tak jak napisałaś, więc tu nie ma ani jednej liczby. Zostały mi trzy rzeczy, bez których nie ruszę z budową. Każda to raczej „jak Wam wygodniej” niż „jak ma być”, więc pisz śmiało po swojemu.',
+    pytania: [
+      { id: 'odhaczanie', tytul: 'Odhaczanie zabiegów z pakietu', tresc: 'Żeby zabieg z opłaconego pakietu policzył się do prowizji, ktoś musi go odhaczyć w systemie. Co będzie dla Was najwygodniejsze na co dzień?', rodzaj: 'wybor', opcje: ['Przycisk w karcie klientki „zdejmij zabieg z pakietu”', 'Wizyta w Terminarzu oznaczona jako wykonana', 'Jedno i drugie, zależnie od sytuacji'], szczegoly_etykieta: 'Kto by to klikał i kiedy: od razu po zabiegu czy na koniec dnia?', szczegoly_gdy: 'zawsze' },
+      { id: 'konto', tytul: 'Konto dla Karoliny', tresc: 'Dziś Ambasada ma w Estelio jedno konto, Twoje. Jeśli stawki i progi ma widzieć tylko Karolina, założę jej osobne konto z własnym PIN-em. Ty widziałabyś wtedy gotowe wyliczenia prowizji, bez ustawień.', rodzaj: 'tak_nie', szczegoly_etykieta: 'Jeśli tak: czy Ty masz widzieć prowizje każdej osoby, czy tylko sumy miesięczne? Jeśli nie: czy na razie wszystko ma być na Twoim koncie?', szczegoly_gdy: 'zawsze' },
+      { id: 'zestawienie', tytul: 'Rozliczenie miesięczne dla Karoliny', tresc: 'Zaczęłaś o tym pisać w poprzedniej liście i tekst się urwał. Jak ma wyglądać miesięczne zestawienie, które przygotowujesz dla Karoliny? Lista zabiegów na osobę, sumy, prowizja, plik do Excela, coś jeszcze? Jeśli nie masz tego w głowie, napisz „pokaż propozycję” i przygotuję ekran do obejrzenia.', rodzaj: 'tekst', szczegoly_etykieta: 'Twoja odpowiedź' },
+    ],
+  },
 };
 
 module.exports = (db, opts = {}) => {

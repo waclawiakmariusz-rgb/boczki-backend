@@ -91,6 +91,19 @@ describe('normalizacja pytań z panelu admina', () => {
         expect(pytania[3].opcje).toEqual(['Jeden procent', 'Różne procenty']);
     });
 
+    test('szablon „Prowizje, druga runda” (18.12): 3 pytania bez liczb — wybór, tak/nie ze szczegółami zawsze, tekst', () => {
+        const sz = U.SZABLONY.prowizje_runda2;
+        const { pytania, blad } = U.normalizujPytania(sz.pytania);
+        expect(blad).toBeUndefined();
+        expect(pytania.map((p) => [p.id, p.rodzaj, p.szczegoly_gdy])).toEqual([['odhaczanie', 'wybor', 'zawsze'], ['konto', 'tak_nie', 'zawsze'], ['zestawienie', 'tekst', 'zawsze']]);
+        expect(pytania[0].opcje).toHaveLength(3);
+        expect(pytania[1].opcje).toEqual(['Tak', 'Nie']);
+        expect(sz.tytul).toMatch(/druga runda/);
+        expect(sz.wstep).not.toMatch(/\d/);                                       // żadnych liczb — stawki i progi później w kreatorze
+        expect(U.brakujace(pytania, { odhaczanie: { wybor: pytania[0].opcje[0], szczegoly: 'recepcja, na koniec dnia' }, konto: { wybor: 'Nie', szczegoly: 'na razie moje konto' }, zestawienie: { szczegoly: 'pokaż propozycję' } })).toEqual([]);
+        expect(U.brakujace(pytania, { konto: { wybor: 'Tak', szczegoly: '' } })).toEqual(['odhaczanie', 'konto', 'zestawienie']);
+    });
+
     test('szablon „Prowizje”: 7 pytań + 4 potwierdzenia z tekstu właściciela, identyfikatory unikalne', () => {
         expect(P).toHaveLength(11);
         expect(P.filter((p) => p.rodzaj === 'potwierdzenie')).toHaveLength(4);
