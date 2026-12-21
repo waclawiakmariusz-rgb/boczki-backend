@@ -8663,6 +8663,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     <button class="pp-tab" onclick="przelaczTabProfilu('zadatki',this)">💳 Zadatki</button>
                     <button class="pp-tab" onclick="przelaczTabProfilu('analityki',this)">📊 Analityki</button>
                     <button class="pp-tab" onclick="przelaczTabProfilu('dokumenty',this)">📎 Dokumenty</button>
+                    <!-- Rozliczenia za wykonanie (21.12.2026): pakiety klientki i „zdejmij zabieg z pakietu” — tylko dodatek rozliczenia_wykonanie, manager/admin -->
+                    <button class="pp-tab" id="pp-tab-pakiety" style="display:none;" onclick="przelaczTabProfilu('pakiety',this)">📦 Pakiety</button>
                     <!-- Pomoc do zakładki: jeden przycisk we wspólnym pasku, kontekst aktualizuje przelaczTabProfilu() -->
                     <span class="pk-slot" id="pk-profil-slot" data-pomoc="klient.profil.podsumowanie" data-pomoc-nazwa="Profil klientki" style="margin-left:auto; align-self:center;"></span>
                 </div>
@@ -8810,6 +8812,17 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
 
                     <!-- ===== Tab: Dokumenty ===== -->
+                    <!-- Rozliczenia za wykonanie (21.12.2026): pakiety sprzedane w całości i zdejmowanie zabiegów z nich -->
+                    <div id="tab-profil-pakiety" style="display:none;">
+                        <div style="padding:18px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+                                <h3 style="margin:0; font-size:16px;">📦 Pakiety i zabiegi z pakietów</h3>
+                                <button type="button" class="bd-btn-mini" onclick="roz_profilTab()">Odśwież</button>
+                            </div>
+                            <p style="font-size:13px; color:#64748b; margin:0 0 14px;">Pakiet sprzedany w całości dzieli się po równo na zabiegi. Każdy wykonany zabieg zdejmij tutaj: wskaż, kto go wykonał i kiedy. Zabieg trafia do rozliczenia tej osoby w dniu wykonania. Pojedyncze zabiegi opłacone przy wizycie (także z portfela) liczą się same, z zakładki Sprzedaż.</p>
+                            <div id="roz_p-tresc"><div style="color:#94a3b8; font-size:13px;">Wczytuję…</div></div>
+                        </div>
+                    </div>
                     <div id="tab-profil-dokumenty" style="display:none;">
                         <div style="display:flex; gap:10px; flex-wrap:wrap; padding:4px 0;">
                             <button onclick="otworzEdycjeZgod(window.aktualnyProfilKlientId, window.aktualnyProfilKlientNazwa)" style="background:#6e49df; color:#fff; border:0; border-radius:12px; padding:12px 22px; font-size:14px; font-weight:700; cursor:pointer;">📜 Regulamin</button>
@@ -9485,6 +9498,37 @@ document.addEventListener('DOMContentLoaded', () => {
      Wyliczanie zadatków przy nowym typie pozycji w multisprzedaży.
      Tryby: PROCENT (X% kwoty zabiegu) lub KWOTOWY (progi).
      ══════════════════════════════════════════════════════════════ -->
+<!-- Rozliczenia za wykonanie — kreator (21.12.2026): pakiety sprzedawane w całości, grupy zabiegów i stawki dla każdej osoby, widoczność.
+     Sekcja dostępna tylko w salonie z dodatkiem rozliczenia_wykonanie (pozycja menu z FEATURE_MENU_CONFIG), dla managera/admina. -->
+<div id="rozliczenia-kreator" class="section">
+    <div class="header">
+        <h1 style="display:flex; align-items:center; gap:6px;">🧮 Rozliczenia za wykonanie</h1>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-primary" style="width:auto;" onclick="an_goTo('rozliczenia')">📊 Raport miesięczny</button>
+            <button class="btn-primary" style="width:auto; background:#64748b;" onclick="roz_kreatorInit()">🔄 Odśwież</button>
+        </div>
+    </div>
+    <style>
+      #rozliczenia-kreator .roz-k-karta { background:#fff; border:1px solid #e9eef3; border-radius:14px; padding:18px 20px; margin-bottom:16px; }
+      #rozliczenia-kreator .roz-k-karta h3 { margin:0 0 6px; font-size:16px; }
+      #rozliczenia-kreator .roz-k-opis { font-size:13px; color:#64748b; margin:0 0 12px; line-height:1.5; }
+      #rozliczenia-kreator table { width:100%; min-width:0 !important; border-collapse:collapse; table-layout:fixed; }
+      #rozliczenia-kreator th, #rozliczenia-kreator td { padding:6px 8px; border-bottom:1px solid #f1f5f9; text-align:left; font-size:13px; vertical-align:middle; }
+      #rozliczenia-kreator th { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:#8c8fa1; }
+      #rozliczenia-kreator input[type=number] { width:80px; padding:6px 8px; border:1px solid #d1d5db; border-radius:8px; font-size:13px; }
+      #rozliczenia-kreator input[type=text], #rozliczenia-kreator select { padding:7px 10px; border:1px solid #d1d5db; border-radius:8px; font-size:13px; background:#fff; }
+      #rozliczenia-kreator .roz-k-osoba { border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px; margin-bottom:10px; }
+      #rozliczenia-kreator .roz-k-osoba h4 { margin:0 0 8px; font-size:15px; display:flex; justify-content:space-between; gap:10px; align-items:center; flex-wrap:wrap; }
+      #rozliczenia-kreator .roz-k-grupa { background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+      #rozliczenia-kreator .roz-k-chip { display:inline-flex; align-items:center; gap:6px; background:#dbeafe; color:#1e40af; border-radius:999px; padding:3px 10px; font-size:12px; margin:2px 4px 2px 0; }
+      #rozliczenia-kreator .roz-k-chip button { border:0; background:transparent; color:#1e40af; cursor:pointer; font-size:13px; padding:0; }
+      #rozliczenia-kreator .roz-k-stawka { display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:#9d2f5c; }
+      #rozliczenia-kreator .roz-k-stopka { position:sticky; bottom:0; background:#fff; border-top:1px solid #e2e8f0; padding:12px 0; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+      #rozliczenia-kreator .btn-mini { padding:6px 12px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; font-size:12.5px; cursor:pointer; }
+    </style>
+    <div id="roz_k-tresc"><div style="color:#94a3b8;">Wczytuję…</div></div>
+</div>
+
 <div id="sekcja-zadatki-config" class="section">
     <!-- Oprawa wg redesignu 26.10.2026 (docs/redesign/Estelio_Zadatki_Lekki_Nowy_2026-10-23). Wszystkie ID uz-*, wartości
          <option> i wywołania uz_* bez zmian; select uz-zaokraglenie zostaje jako źródło prawdy dla zapisu — kafle
@@ -9628,6 +9672,8 @@ ANALIZA MANAGER
     <button class="an_tab" onclick="an_goTo('archiwum')"           data-view="archiwum">🗂 Dodaj archiwalne</button>
     <!-- Kontrola stanu (23.12.2026): historia ruchów każdego produktu z Magazynu; każda rola, także recepcja — ks_aktualizujWidocznosc() -->
     <button class="an_tab" id="an_tab-kontrola-stanu" onclick="an_goTo('kontrola_stanu')" data-view="kontrola_stanu">📦 Kontrola stanu</button>
+    <!-- Rozliczenia za wykonanie (21.12.2026): tylko salon z dodatkiem rozliczenia_wykonanie i rola manager/admin — roz_aktualizujWidocznosc() -->
+    <button class="an_tab" id="an_tab-rozliczenia" onclick="an_goTo('rozliczenia')" data-view="rozliczenia" style="display:none;">🧮 Rozliczenia</button>
 </div>
 
 <div id="an_view-dashboard" style="display:none;">
@@ -10993,6 +11039,35 @@ ANALIZA MANAGER
         <button type="button" class="filter-btn" onclick="ks_listaFiltr('lezaki', this)">Bez sprzedaży od pół roku <span id="ks_l-n-lezaki"></span></button>
     </div>
     <div class="card" id="ks_l-tresc" style="padding:6px 0;"></div>
+<!-- Rozliczenia za wykonanie (21.12.2026): raport miesięczny na osobę — grupy zabiegów, pozostałe, kosmetyki; stawki i prowizje tylko dla
+     właściciela (admin/megaadmin) albo managera, gdy włączono to w kreatorze. Widok istnieje tylko przy dodatku rozliczenia_wykonanie. -->
+<div id="an_view-rozliczenia" style="display:none; padding-bottom:50px;">
+    <div class="header-flex" style="margin-bottom:16px;">
+        <h2>Rozliczenia za wykonanie</h2>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <input type="month" id="roz_r-miesiac" style="font-size:15px; padding:8px 12px; border:1px solid #d1d5db; border-radius:10px; background:#fff;" onchange="roz_raportZaladuj()">
+            <button type="button" class="bd-btn-mini" onclick="roz_raportZaladuj()" title="Wczytaj ponownie">Odśwież</button>
+            <button type="button" class="bd-btn-mini" onclick="pokaz('rozliczenia-kreator', null); roz_kreatorInit();" title="Grupy zabiegów, pakiety, stawki">⚙️ Kreator</button>
+        </div>
+    </div>
+    <style>
+      #an_view-rozliczenia .roz-intro { font-size:13.5px; color:#64748b; margin:0 0 14px; max-width:900px; line-height:1.5; }
+      #an_view-rozliczenia .roz-osoby { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:14px; }
+      #an_view-rozliczenia .roz-karta { background:#fff; border:1px solid #e9eef3; border-radius:14px; padding:16px 18px; }
+      #an_view-rozliczenia .roz-karta h3 { margin:0 0 10px; font-size:16px; color:#0f172a; display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+      #an_view-rozliczenia .roz-wiersz { display:flex; justify-content:space-between; gap:10px; font-size:13.5px; color:#334155; padding:5px 0; border-top:1px solid #f1f5f9; }
+      #an_view-rozliczenia .roz-wiersz small { color:#94a3b8; font-size:11.5px; }
+      #an_view-rozliczenia .roz-razem { font-weight:700; color:#0f172a; border-top:2px solid #e2e8f0; margin-top:4px; padding-top:8px; }
+      #an_view-rozliczenia .roz-prowizja { color:#9d2f5c; font-weight:700; }
+      #an_view-rozliczenia .roz-lista { margin-top:10px; font-size:12.5px; }
+      #an_view-rozliczenia .roz-lista table { width:100%; min-width:0 !important; border-collapse:collapse; table-layout:fixed; }
+      #an_view-rozliczenia .roz-lista th, #an_view-rozliczenia .roz-lista td { padding:5px 6px; border-bottom:1px solid #f1f5f9; text-align:left; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      #an_view-rozliczenia .roz-chip { display:inline-block; background:#f1f5f9; color:#475569; border-radius:999px; padding:3px 9px; font-size:11.5px; margin:2px 4px 2px 0; }
+      #an_view-rozliczenia .roz-pakiety { background:#fff; border:1px dashed #cbd5e1; border-radius:12px; padding:12px 16px; margin-top:16px; font-size:13px; color:#475569; }
+      @media (max-width: 600px) { #an_view-rozliczenia .roz-osoby { grid-template-columns:1fr; } }
+    </style>
+    <p class="roz-intro" id="roz_r-intro">Utarg każdej osoby za zabiegi, które <b>wykonała</b> w tym miesiącu: sprzedaż zabiegu w dniu wizyty (także z portfela) oraz zabiegi zdjęte z pakietów w karcie klientki. Kosmetyki osobno, po sprzedawcy. Sprzedaż całego pakietu nie liczy się sprzedającemu, liczy się każde zdjęcie zabiegu wykonującemu.</p>
+    <div id="roz_r-tresc"><div style="color:#94a3b8;">Wybierz miesiąc.</div></div>
 </div>
 
 <div id="an_view-archiwum" style="display:none; padding-bottom:50px;">
@@ -13516,6 +13591,8 @@ const FEATURE_MENU_CONFIG = {
     // adminOnly: pozycja menu widoczna wyłącznie dla roli admin/megaadmin (pilot Klubu)
     // init: dodatkowe wywołanie przy wejściu w sekcję (doładowanie danych)
     'lojalnosc': { label: 'Klub', icon: '💎', sectionId: 'klub-admin', adminOnly: true, init: 'klubadm_init()' },
+    // zarzadzanie: pozycja tylko dla manager/admin/megaadmin (rozliczenia za wykonanie, 21.12.2026)
+    'rozliczenia_wykonanie': { label: 'Rozliczenia', icon: '🧮', sectionId: 'rozliczenia-kreator', zarzadzanie: true, init: 'roz_kreatorInit()' },
     // Przykład gdy dodajesz nowy w przyszłości:
     // 'sms_marketing':    { label: 'SMS Marketing', icon: '📱', sectionId: 'sms-marketing' },
     // 'advanced_reports': { label: 'Raporty Pro',   icon: '📊', sectionId: 'advanced-reports' },
@@ -13535,6 +13612,7 @@ function toggleEstelioPlusMenu() {
 // Aktualizuj grupę "Moje Estelio+": pokaż gdy są aktywne dodatki, wypełnij submenu
 function aktualizujMenuFeatures() {
     if (typeof ks_aktualizujWidocznosc === 'function') ks_aktualizujWidocznosc();     // chip „Kontrola stanu” w Analizie (manager/admin), 23.12.2026
+    if (typeof roz_aktualizujWidocznosc === 'function') roz_aktualizujWidocznosc();   // chip Analizy i zakładka profilu dla dodatku rozliczeń
     const features = Array.isArray(window.tenantFeatures) ? window.tenantFeatures : [];
     const grupa = document.getElementById('group-estelio-plus');
     const submenu = document.getElementById('sub-estelio-plus');
@@ -13546,6 +13624,7 @@ function aktualizujMenuFeatures() {
         const cfg = FEATURE_MENU_CONFIG[k];
         if (!cfg) return false;
         if (cfg.adminOnly && !(typeof loj_admin === 'function' && loj_admin())) return false;
+        if (cfg.zarzadzanie && !(typeof roz_mozeWidziec === 'function' && roz_mozeWidziec())) return false;
         return true;
     });
 
@@ -17917,11 +17996,12 @@ function zamknijProfilKlienta() {
 }
 
 function przelaczTabProfilu(tabId, btn) {
-    const tabs = ['podsumowanie','wizyty','produkty','zadatki','analityki','dokumenty'];
+    const tabs = ['podsumowanie','wizyty','produkty','zadatki','analityki','dokumenty','pakiety'];   // 'pakiety' — dodatek rozliczenia_wykonanie (21.12.2026)
     tabs.forEach(t => {
         const el = document.getElementById('tab-profil-' + t);
         if (el) el.style.display = (t === tabId) ? '' : 'none';
     });
+    if (tabId === 'pakiety' && typeof roz_profilTab === 'function') roz_profilTab();
     document.querySelectorAll('.pp-tab, .profil-tab').forEach(b => {
         b.classList.remove('pp-tab-active', 'profil-tab-active');
     });
@@ -18058,6 +18138,7 @@ function pokaz(id, b) {
     if (id === 'booksy-dzis') ladujBooksyDzis();
     if (id === 'tickety' && typeof tk_init === 'function') tk_init();
     if (id === 'tickety' && typeof us_init === 'function') us_init();   // Ustalenia z Estelio (14.12.2026)
+    if (id === 'rozliczenia' && typeof roz_raportInit === 'function') roz_raportInit();   // Rozliczenia za wykonanie (21.12.2026)
     if (id === 'terminarz' && typeof trm_otworz === 'function') trm_otworz();
     if (id === 'klient-profil') {
         const widokListy = document.getElementById('widok-listy-klientow');
@@ -18195,6 +18276,7 @@ function pokaz(id, b) {
     if (id === 'booksy-dzis') ladujBooksyDzis();
     if (id === 'tickety' && typeof tk_init === 'function') tk_init();
     if (id === 'tickety' && typeof us_init === 'function') us_init();   // Ustalenia z Estelio (14.12.2026)
+    if (id === 'rozliczenia' && typeof roz_raportInit === 'function') roz_raportInit();   // Rozliczenia za wykonanie (21.12.2026)
     if (id === 'terminarz' && typeof trm_otworz === 'function') trm_otworz();
     if (id === 'klient-profil') {
         const widokListy = document.getElementById('widok-listy-klientow');
@@ -18400,7 +18482,7 @@ function pokaz(id, b) {
 
     const analizaViews = [
         'an_view-dashboard', 'an_view-summary', 'an_view-monthly-report',
-        'an_view-yearly', 'an_view-akcje-upominkowe', 'an_view-archiwum', 'an_view-kontrola-stanu', 'an_view-audyt', 'an_view-treatment-analysis', 'an_view-bi', 'an_view-costs',
+        'an_view-yearly', 'an_view-akcje-upominkowe', 'an_view-rozliczenia', 'an_view-archiwum', 'an_view-kontrola-stanu', 'an_view-audyt', 'an_view-treatment-analysis', 'an_view-bi', 'an_view-costs',
         'an_view-zadania'
     ];
     analizaViews.forEach(viewId => {
@@ -18468,6 +18550,7 @@ function pokaz(id, b) {
     if (id === 'booksy-dzis') ladujBooksyDzis();
     if (id === 'tickety' && typeof tk_init === 'function') tk_init();
     if (id === 'tickety' && typeof us_init === 'function') us_init();   // Ustalenia z Estelio (14.12.2026)
+    if (id === 'rozliczenia' && typeof roz_raportInit === 'function') roz_raportInit();   // Rozliczenia za wykonanie (21.12.2026)
     if (id === 'terminarz' && typeof trm_otworz === 'function') trm_otworz();
     if (id === 'klient-profil') {
         const widokListy = document.getElementById('widok-listy-klientow');
@@ -23173,6 +23256,258 @@ function ks_listaRender() {
 // jest tu i na serwerze ta sama: panel nie włącza przycisku, serwer i tak odrzuca wysyłkę z brakami.
 // Widzi tylko manager/admin (rola z localStorage, serwer sprawdza ją drugi raz). Szkic zapisuje się sam, 1,5 s po zmianie.
 // ══════════════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
+// ROZLICZENIA ZA WYKONANIE (21.12.2026) — drugi model rozliczeń, tylko salon z dodatkiem rozliczenia_wykonanie.
+// Serwer: routes/rozliczenia.js (akcje roz_*). Trzy miejsca w panelu: kreator (Administracja → Rozliczenia), zakładka
+// „Pakiety” w profilu klientki (zdejmij zabieg z pakietu) i raport Analiza → Rozliczenia. Salon bez dodatku nie widzi nic.
+// Stawki i prowizje pokazuje się tylko, gdy serwer je zwrócił (właściciel albo manager z włączoną widocznością).
+// ══════════════════════════════════════════════════════════════
+const ROZ_ROLE = ['manager', 'admin', 'megaadmin'];
+let roz_k = null;            // konfiguracja z serwera (ustawienia, pracownicy z grupami, pakiety)
+let roz_cennik = [];         // pozycje cennika (kategoria, wariant, cena, jednostki z nazwy)
+let roz_pracSalonu = [];     // imiona z zakładki Pracownicy
+let roz_widac = false;       // czy serwer pokazuje stawki i prowizje
+let roz_wlasciciel = false;
+
+function roz_rola() { return String(localStorage.getItem('boczki_pracownik_rola') || '').toLowerCase().trim(); }
+function roz_mozeWidziec() { return ROZ_ROLE.includes(roz_rola()); }
+function roz_dodatek() { return typeof hasFeature === 'function' && hasFeature('rozliczenia_wykonanie'); }
+function roz_kto() { return { rola: localStorage.getItem('boczki_pracownik_rola') || '', pracownik: localStorage.getItem('boczki_pracownik_imie') || (typeof currentUser !== 'undefined' ? currentUser : '') || '' }; }
+function roz_zl(v) { return (Number(v) || 0).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' zł'; }
+async function roz_api(action, dane) {
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, ...(dane || {}), ...roz_kto() }) });
+    return r.json();
+}
+// Chip w Analizie i zakładka w profilu: tylko dodatek + rola zarządzająca. Wołane po wczytaniu dodatków (aktualizujMenuFeatures).
+function roz_aktualizujWidocznosc() {
+    const on = roz_dodatek() && roz_mozeWidziec();
+    const chip = document.getElementById('an_tab-rozliczenia'); if (chip) chip.style.display = on ? '' : 'none';
+    const tab = document.getElementById('pp-tab-pakiety'); if (tab) tab.style.display = on ? '' : 'none';
+}
+
+// ── Kreator ──────────────────────────────────────────────────────
+async function roz_kreatorInit() {
+    const box = document.getElementById('roz_k-tresc'); if (!box) return;
+    if (!roz_dodatek()) { box.innerHTML = '<div class="roz-k-karta">Dodatek „Rozliczenia za wykonanie” jest wyłączony. Włącz go w Administracja → Dodatki.</div>'; return; }
+    if (!roz_mozeWidziec()) { box.innerHTML = '<div class="roz-k-karta">Rozliczenia widzi manager albo administrator salonu.</div>'; return; }
+    box.innerHTML = '<div style="color:#94a3b8;">Wczytuję…</div>';
+    try {
+        const d = await roz_api('roz_konfig_get');
+        if (d.status !== 'success') { box.innerHTML = `<div class="roz-k-karta" style="color:#dc2626;">${escHtml(d.message || 'Błąd.')}</div>`; return; }
+        roz_k = d.konfig; roz_cennik = d.cennik || []; roz_pracSalonu = d.pracownicy_salonu || []; roz_widac = !!d.widacProwizje; roz_wlasciciel = !!d.wlasciciel;
+        // każda osoba z zakładki Pracownicy ma wpis w kreatorze (bez grup = „wszystkie zabiegi łącznie”)
+        roz_pracSalonu.forEach(imie => { if (!roz_k.pracownicy.some(p => p.pracownik === imie)) roz_k.pracownicy.push({ pracownik: imie, stawka_pozostale: null, stawka_kosmetyki: null, grupy: [] }); });
+        roz_k.pracownicy.sort((a, b) => a.pracownik.localeCompare(b.pracownik, 'pl'));
+        roz_kreatorRender();
+    } catch (e) { box.innerHTML = '<div class="roz-k-karta" style="color:#dc2626;">Nie udało się wczytać konfiguracji.</div>'; }
+}
+function roz_kategorie() { return [...new Set(roz_cennik.map(c => c.kategoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pl')); }
+function roz_kreatorRender() {
+    const box = document.getElementById('roz_k-tresc'); if (!box || !roz_k) return;
+    const st = (v) => v == null ? '' : v;
+    const u = roz_k.ustawienia || {};
+    const kat = roz_kategorie();
+    const pakietyMap = {}; (roz_k.pakiety || []).forEach(p => { pakietyMap[(p.kategoria + '|' + (p.wariant || '')).toLowerCase()] = p; });
+    const kandydaci = roz_cennik.filter(c => c.jednostki || pakietyMap[(c.kategoria + '|' + c.wariant).toLowerCase()]);
+    const pakietyHtml = kandydaci.length ? kandydaci.map(c => {
+        const key = (c.kategoria + '|' + c.wariant).toLowerCase(); const def = pakietyMap[key];
+        return `<tr><td><input type="checkbox" ${def ? 'checked' : ''} onchange="roz_pakietToggle(${JSON.stringify(c.kategoria).replace(/"/g, '&quot;')}, ${JSON.stringify(c.wariant).replace(/"/g, '&quot;')}, this.checked, ${def ? def.jednostki : (c.jednostki || 1)})"></td>
+            <td>${escHtml(c.kategoria)}</td><td>${escHtml(c.wariant || '—')}</td><td>${roz_zl(c.cena)}</td>
+            <td><input type="number" min="2" max="60" value="${def ? def.jednostki : (c.jednostki || '')}" ${def ? '' : 'disabled'} onchange="roz_pakietJednostki(${JSON.stringify(c.kategoria).replace(/"/g, '&quot;')}, ${JSON.stringify(c.wariant).replace(/"/g, '&quot;')}, this.value)"> zab.</td>
+            <td style="color:#94a3b8;">${def ? 'po ' + roz_zl(c.cena / def.jednostki) + ' za zabieg' : ''}</td></tr>`;
+    }).join('') : '<tr><td colspan="6" style="color:#94a3b8;">W cenniku nie ma pozycji z liczbą zabiegów w nazwie. Dodaj pakiet poniżej.</td></tr>';
+    const innePozycje = roz_cennik.filter(c => !c.jednostki && !pakietyMap[(c.kategoria + '|' + c.wariant).toLowerCase()]);
+    const osobyHtml = roz_k.pracownicy.map((p, pi) => `
+        <div class="roz-k-osoba">
+            <h4><span>👤 ${escHtml(p.pracownik)}</span>
+                ${roz_widac ? `<span class="roz-k-stawka">pozostałe zabiegi <input type="number" min="0" max="100" step="0.5" value="${st(p.stawka_pozostale)}" placeholder="—" onchange="roz_k.pracownicy[${pi}].stawka_pozostale = this.value === '' ? null : parseFloat(this.value)">% · kosmetyki <input type="number" min="0" max="100" step="0.5" value="${st(p.stawka_kosmetyki)}" placeholder="—" onchange="roz_k.pracownicy[${pi}].stawka_kosmetyki = this.value === '' ? null : parseFloat(this.value)">%</span>` : ''}
+            </h4>
+            ${(p.grupy || []).map((g, gi) => `<div class="roz-k-grupa">
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:6px;">
+                    <input type="text" value="${escHtml(g.nazwa)}" placeholder="Nazwa grupy" maxlength="120" style="min-width:220px;" oninput="roz_k.pracownicy[${pi}].grupy[${gi}].nazwa = this.value">
+                    ${roz_widac ? `<span class="roz-k-stawka">stawka <input type="number" min="0" max="100" step="0.5" value="${st(g.stawka)}" placeholder="—" onchange="roz_k.pracownicy[${pi}].grupy[${gi}].stawka = this.value === '' ? null : parseFloat(this.value)">%</span>` : ''}
+                    <button type="button" class="btn-mini" onclick="roz_k.pracownicy[${pi}].grupy.splice(${gi}, 1); roz_kreatorRender();" title="Usuń grupę">✕ usuń grupę</button>
+                </div>
+                <div>${(g.pozycje || []).map((x, xi) => `<span class="roz-k-chip">${escHtml(x.kategoria)}${x.wariant ? ' · ' + escHtml(x.wariant) : ''}<button type="button" onclick="roz_k.pracownicy[${pi}].grupy[${gi}].pozycje.splice(${xi}, 1); roz_kreatorRender();" title="Usuń">✕</button></span>`).join('') || '<span style="font-size:12px; color:#94a3b8;">Dodaj kategorie z cennika:</span>'}
+                    <select onchange="if (this.value) { roz_k.pracownicy[${pi}].grupy[${gi}].pozycje.push({ kategoria: this.value, wariant: '' }); roz_kreatorRender(); }" style="margin-left:4px;">
+                        <option value="">+ kategoria z cennika…</option>${kat.map(k => `<option value="${escHtml(k)}">${escHtml(k)}</option>`).join('')}
+                    </select>
+                </div>
+            </div>`).join('')}
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-size:12px; color:#94a3b8;">${(p.grupy || []).length ? 'Zabiegi spoza grup trafiają do „Pozostałe zabiegi”.' : 'Bez grup: wszystkie zabiegi łącznie.'}</span>
+                <button type="button" class="btn-mini" onclick="roz_k.pracownicy[${pi}].grupy.push({ nazwa: '', pozycje: [], stawka: null }); roz_kreatorRender();">+ Dodaj grupę zabiegów</button>
+            </div>
+        </div>`).join('');
+    box.innerHTML = `
+        <div class="roz-k-karta">
+            <h3>Jak to działa</h3>
+            <p class="roz-k-opis">Prowizja liczy się dla osoby, która <b>wykonała</b> zabieg, w dniu wykonania. Pojedynczy zabieg opłacony przy wizycie liczy się z zakładki Sprzedaż (sprzedawca = osoba wykonująca). Pakiet sprzedany w całości dzieli się po równo na zabiegi zdejmowane w karcie klientki. Kosmetyki liczą się osobno, w dniu sprzedaży. ${roz_widac ? 'Stawki są opcjonalne: puste pole to sam utarg bez kwoty prowizji.' : 'Stawki i kwoty prowizji widzi właściciel.'}</p>
+            <div style="display:flex; gap:18px; flex-wrap:wrap; font-size:13.5px;">
+                ${roz_wlasciciel ? `<label style="display:flex; gap:8px; align-items:center; cursor:pointer;"><input type="checkbox" ${u.manager_widzi_prowizje ? 'checked' : ''} onchange="roz_k.ustawienia.manager_widzi_prowizje = this.checked"> Manager widzi stawki i kwoty prowizji</label>` : ''}
+                <label style="display:flex; gap:8px; align-items:center; cursor:pointer;"><input type="checkbox" ${u.po_terminie_liczy !== false ? 'checked' : ''} onchange="roz_k.ustawienia.po_terminie_liczy = this.checked"> Zabieg zdjęty po terminie ważności pakietu liczy się do prowizji</label>
+            </div>
+        </div>
+        <div class="roz-k-karta">
+            <h3>📦 Pakiety sprzedawane w całości</h3>
+            <p class="roz-k-opis">Zaznacz pozycje cennika, które sprzedajecie jako cały pakiet za jedną kwotę, i podaj liczbę zabiegów. Sprzedaż takiej pozycji nie liczy się sprzedającemu — liczy się każde zdjęcie zabiegu w karcie klientki. Pozycje w cenie za jeden zabieg (np. „seria 3 zabiegów” rozliczana przy każdej wizycie) zostaw niezaznaczone.</p>
+            <table><thead><tr><th style="width:36px;"></th><th>Kategoria</th><th>Wariant</th><th style="width:110px;">Cena</th><th style="width:130px;">Liczba zabiegów</th><th></th></tr></thead><tbody>${pakietyHtml}</tbody></table>
+            <div style="margin-top:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:13px;">
+                <span>Inna pozycja z cennika jako pakiet:</span>
+                <select id="roz_k-pakiet-inny"><option value="">— wybierz —</option>${innePozycje.map((c, i) => `<option value="${i}">${escHtml(c.kategoria)}${c.wariant ? ' · ' + escHtml(c.wariant) : ''} (${roz_zl(c.cena)})</option>`).join('')}</select>
+                <input type="number" id="roz_k-pakiet-inny-n" min="2" max="60" placeholder="ile zab." style="width:90px;">
+                <button type="button" class="btn-mini" onclick="roz_pakietDodajInny()">+ Dodaj</button>
+            </div>
+        </div>
+        <div class="roz-k-karta">
+            <h3>👥 Osoby i grupy zabiegów</h3>
+            <p class="roz-k-opis">Dla każdej osoby możesz wydzielić grupy zabiegów, które mają być w rozliczeniu osobno (np. „Manicure hybrydowy i utwardzenie żelem”). Co nie trafi do żadnej grupy, liczy się jako „Pozostałe zabiegi”. Kosmetyki zawsze osobno.</p>
+            ${osobyHtml || '<div style="color:#94a3b8;">Brak osób. Dodaj pracowników w Administracja → Pracownicy.</div>'}
+        </div>
+        <div class="roz-k-stopka">
+            <button type="button" class="btn-primary" style="width:auto;" onclick="roz_kreatorZapisz()">💾 Zapisz rozliczenia</button>
+            <span id="roz_k-msg" style="font-size:13px;"></span>
+        </div>`;
+}
+function roz_pakietToggle(kategoria, wariant, on, jednostki) {
+    roz_k.pakiety = (roz_k.pakiety || []).filter(p => !(p.kategoria === kategoria && (p.wariant || '') === (wariant || '')));
+    if (on) roz_k.pakiety.push({ kategoria, wariant: wariant || '', jednostki: Math.max(2, parseInt(jednostki, 10) || 2) });
+    roz_kreatorRender();
+}
+function roz_pakietJednostki(kategoria, wariant, v) {
+    const p = (roz_k.pakiety || []).find(x => x.kategoria === kategoria && (x.wariant || '') === (wariant || ''));
+    if (p) { p.jednostki = Math.min(60, Math.max(2, parseInt(v, 10) || 2)); roz_kreatorRender(); }
+}
+function roz_pakietDodajInny() {
+    const sel = document.getElementById('roz_k-pakiet-inny'); const n = parseInt((document.getElementById('roz_k-pakiet-inny-n') || {}).value, 10);
+    const inne = roz_cennik.filter(c => !c.jednostki && !(roz_k.pakiety || []).some(p => p.kategoria === c.kategoria && (p.wariant || '') === (c.wariant || '')));
+    const c = inne[parseInt(sel.value, 10)];
+    if (!c || !(n >= 2 && n <= 60)) { alert('Wybierz pozycję i podaj liczbę zabiegów (2–60).'); return; }
+    roz_k.pakiety.push({ kategoria: c.kategoria, wariant: c.wariant || '', jednostki: n });
+    roz_kreatorRender();
+}
+async function roz_kreatorZapisz() {
+    const msg = document.getElementById('roz_k-msg'); if (msg) { msg.textContent = 'Zapisuję…'; msg.style.color = '#64748b'; }
+    try {
+        const d = await roz_api('roz_konfig_zapisz', { konfig: roz_k });
+        if (d.status !== 'success') { if (msg) { msg.textContent = d.message || 'Błąd zapisu.'; msg.style.color = '#dc2626'; } return; }
+        roz_k = d.konfig; roz_pracSalonu.forEach(imie => { if (!roz_k.pracownicy.some(p => p.pracownik === imie)) roz_k.pracownicy.push({ pracownik: imie, stawka_pozostale: null, stawka_kosmetyki: null, grupy: [] }); });
+        roz_k.pracownicy.sort((a, b) => a.pracownik.localeCompare(b.pracownik, 'pl'));
+        roz_kreatorRender();
+        const m2 = document.getElementById('roz_k-msg'); if (m2) { m2.textContent = '✓ Zapisano.'; m2.style.color = '#16a34a'; }
+    } catch (e) { if (msg) { msg.textContent = 'Błąd połączenia.'; msg.style.color = '#dc2626'; } }
+}
+
+// ── Profil klientki: pakiety i zdejmowanie zabiegów ──────────────
+let roz_pDane = null;
+async function roz_profilTab() {
+    const box = document.getElementById('roz_p-tresc'); if (!box) return;
+    const id = window.aktualnyProfilKlientId || ''; const nazwa = (document.getElementById('profil-naglowek') || { innerText: '' }).innerText.trim();
+    if (!roz_dodatek() || !roz_mozeWidziec()) { box.innerHTML = '<div style="color:#94a3b8; font-size:13px;">Zakładka dostępna z dodatkiem „Rozliczenia za wykonanie” dla managera i administratora.</div>'; return; }
+    box.innerHTML = '<div style="color:#94a3b8; font-size:13px;">Wczytuję…</div>';
+    try {
+        const d = await roz_api('roz_pakiety_klienta', { id_klienta: id, klient: nazwa });
+        if (d.status !== 'success') { box.innerHTML = `<div style="color:#dc2626; font-size:13px;">${escHtml(d.message || 'Błąd.')}</div>`; return; }
+        roz_pDane = d;
+        roz_profilRender();
+    } catch (e) { box.innerHTML = '<div style="color:#dc2626; font-size:13px;">Nie udało się pobrać pakietów.</div>'; }
+}
+function roz_osobyDoWyboru() {
+    const z = (typeof salesDictCache !== 'undefined' && salesDictCache && Array.isArray(salesDictCache.pracownicy)) ? salesDictCache.pracownicy.slice() : [];
+    const ja = roz_kto().pracownik; if (ja && !z.includes(ja)) z.push(ja);
+    return z;
+}
+function roz_profilRender() {
+    const box = document.getElementById('roz_p-tresc'); if (!box || !roz_pDane) return;
+    const dzis = new Date().toISOString().slice(0, 10);
+    const osoby = roz_osobyDoWyboru();
+    const pak = roz_pDane.pakiety || [];
+    const pakHtml = pak.length ? pak.map((p, i) => {
+        const proc = p.jednostki ? Math.round(p.wykorzystane / p.jednostki * 100) : 0;
+        const poTerminie = p.data_waznosci && p.data_waznosci < dzis;
+        return `<div style="border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px; margin-bottom:10px; background:${p.pozostalo ? '#fff' : '#f8fafc'};">
+            <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:baseline;">
+                <div><b>${escHtml(p.kategoria)}</b>${p.wariant ? ' · ' + escHtml(p.wariant) : ''}<div style="font-size:12px; color:#64748b;">kupiony ${escHtml(p.data_sprzedazy)} za ${roz_zl(p.kwota)} · ${p.jednostki} zab. po ${roz_zl(p.kwota_na_zabieg)}${p.data_waznosci ? ' · ważny do ' + escHtml(p.data_waznosci) : ''}${poTerminie ? ' <span style="color:#b45309;">(po terminie)</span>' : ''}</div></div>
+                <div style="font-weight:700; color:${p.pozostalo ? '#0f172a' : '#16a34a'};">${p.wykorzystane} z ${p.jednostki}${p.pozostalo ? '' : ' ✓'}</div>
+            </div>
+            <div style="height:6px; background:#e2e8f0; border-radius:3px; margin:8px 0; overflow:hidden;"><div style="height:100%; width:${proc}%; background:linear-gradient(90deg,#60a5fa,#2563eb);"></div></div>
+            ${p.pozostalo ? `<div id="roz_p-form-${i}" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:13px;">
+                <select id="roz_p-kto-${i}" class="form-control" style="width:auto; min-width:160px;">${osoby.map(o => `<option value="${escHtml(o)}">${escHtml(o)}</option>`).join('')}</select>
+                <input type="date" id="roz_p-data-${i}" class="form-control" style="width:auto;" value="${dzis}" max="${dzis}">
+                <input type="text" id="roz_p-uwagi-${i}" class="form-control" style="width:auto; min-width:160px;" maxlength="300" placeholder="uwagi (opcjonalnie)">
+                <label style="display:flex; gap:6px; align-items:center; font-size:12.5px;"><input type="checkbox" id="roz_p-bez-${i}"> bez prowizji (poprawka)</label>
+                <button type="button" class="btn-primary" style="width:auto; padding:8px 14px;" onclick="roz_zdejmij(${i})">✂️ Zdejmij zabieg</button>
+            </div>` : '<div style="font-size:12.5px; color:#16a34a;">Wszystkie zabiegi z tego pakietu są zdjęte.</div>'}
+        </div>`;
+    }).join('') : '<div style="color:#94a3b8; font-size:13px; margin-bottom:12px;">Ta klientka nie ma pakietu sprzedanego w całości. Pakiety rozpoznaje kreator rozliczeń (Administracja → Rozliczenia → Pakiety).</div>';
+    const wyk = roz_pDane.wykonania || [];
+    const wykHtml = wyk.length ? `<table style="width:100%; min-width:0 !important; border-collapse:collapse; table-layout:fixed; font-size:12.5px;"><thead><tr><th style="text-align:left; padding:5px;">Data</th><th style="text-align:left; padding:5px;">Zabieg</th><th style="text-align:left; padding:5px;">Wykonał(a)</th><th style="text-align:right; padding:5px;">Kwota</th><th></th></tr></thead><tbody>${wyk.map(w => `<tr><td style="padding:5px;">${escHtml(w.data_wykonania)}</td><td style="padding:5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escHtml(w.kategoria)}${w.wariant ? ' · ' + escHtml(w.wariant) : ''}${w.uwagi ? ` <span style="color:#94a3b8;">(${escHtml(w.uwagi)})</span>` : ''}</td><td style="padding:5px;">${escHtml(w.wykonawca)}</td><td style="padding:5px; text-align:right;">${w.bez_prowizji ? '<span style="color:#94a3b8;">bez prowizji</span>' : roz_zl(w.kwota)}</td><td style="padding:5px; text-align:right;"><button type="button" class="bd-btn-mini" onclick="roz_cofnij(${Number(w.id)})" title="Cofnij zdjęcie">cofnij</button></td></tr>`).join('')}</tbody></table>` : '';
+    box.innerHTML = pakHtml + (wykHtml ? `<h4 style="margin:16px 0 8px; font-size:14px;">Zdjęte zabiegi</h4>${wykHtml}` : '');
+}
+async function roz_zdejmij(i) {
+    const p = (roz_pDane.pakiety || [])[i]; if (!p) return;
+    const wykonawca = (document.getElementById('roz_p-kto-' + i) || {}).value; const data = (document.getElementById('roz_p-data-' + i) || {}).value;
+    const uwagi = (document.getElementById('roz_p-uwagi-' + i) || {}).value || ''; const bez = !!(document.getElementById('roz_p-bez-' + i) || {}).checked;
+    if (!wykonawca) return alert('Wskaż osobę wykonującą.');
+    if (!data) return alert('Podaj datę wykonania.');
+    try {
+        const d = await roz_api('roz_wykonanie_dodaj', { sprzedaz_id: p.sprzedaz_id, wykonawca, data, uwagi, bez_prowizji: bez });
+        if (d.status !== 'success') return alert(d.message || 'Nie udało się zdjąć zabiegu.');
+        roz_profilTab();
+    } catch (e) { alert('Nie udało się zdjąć zabiegu. Spróbuj ponownie.'); }
+}
+async function roz_cofnij(id) {
+    if (!confirm('Cofnąć zdjęcie tego zabiegu z pakietu?')) return;
+    try { const d = await roz_api('roz_wykonanie_usun', { id }); if (d.status !== 'success') return alert(d.message || 'Nie udało się cofnąć.'); roz_profilTab(); }
+    catch (e) { alert('Nie udało się cofnąć. Spróbuj ponownie.'); }
+}
+
+// ── Raport miesięczny (Analiza → Rozliczenia) ────────────────────
+let roz_rDane = null;
+function roz_raportInit() {
+    const m = document.getElementById('roz_r-miesiac'); if (m && !m.value) m.value = new Date().toISOString().slice(0, 7);
+    roz_raportZaladuj();
+}
+async function roz_raportZaladuj() {
+    const box = document.getElementById('roz_r-tresc'); const m = (document.getElementById('roz_r-miesiac') || {}).value; if (!box) return;
+    if (!roz_dodatek() || !roz_mozeWidziec()) { box.innerHTML = '<div style="color:#94a3b8;">Raport dostępny z dodatkiem „Rozliczenia za wykonanie” dla managera i administratora.</div>'; return; }
+    if (!m) { box.innerHTML = '<div style="color:#94a3b8;">Wybierz miesiąc.</div>'; return; }
+    box.innerHTML = '<div style="color:#94a3b8;">Liczę…</div>';
+    try {
+        const d = await roz_api('roz_raport', { miesiac: m });
+        if (d.status !== 'success') { box.innerHTML = `<div style="color:#dc2626;">${escHtml(d.message || 'Błąd.')}</div>`; return; }
+        roz_rDane = d; roz_raportRender();
+    } catch (e) { box.innerHTML = '<div style="color:#dc2626;">Nie udało się policzyć raportu.</div>'; }
+}
+function roz_raportRender() {
+    const box = document.getElementById('roz_r-tresc'); const d = roz_rDane; if (!box || !d) return;
+    const widac = !!d.widacProwizje;
+    const osoby = d.osoby || [];
+    if (!osoby.length) { box.innerHTML = '<div style="color:#94a3b8;">W tym miesiącu nie ma wykonanych zabiegów ani sprzedaży kosmetyków.</div>'; return; }
+    const w = (label, v, sub) => `<div class="roz-wiersz"><span>${label}${sub ? ` <small>${sub}</small>` : ''}</span><span>${v}</span></div>`;
+    const pw = (x) => (widac && x && x.prowizja != null) ? ` <span class="roz-prowizja">→ ${roz_zl(x.prowizja)}</span>` : '';
+    const st = (x) => (widac && x && x.stawka != null) ? `${x.stawka}%` : '';
+    box.innerHTML = `<div class="roz-osoby">${osoby.map((o, i) => `
+        <div class="roz-karta">
+            <h3><span>👤 ${escHtml(o.imie)}</span><span>${roz_zl(o.razem)}</span></h3>
+            ${o.grupy.map(g => w(escHtml(g.nazwa), roz_zl(g.utarg) + pw(g), `${g.n} zab.${st(g) ? ' · ' + st(g) : ''}`)).join('')}
+            ${(o.pozostale.n || o.grupy.length) ? w(o.grupy.length ? 'Pozostałe zabiegi' : 'Zabiegi', roz_zl(o.pozostale.utarg) + pw(o.pozostale), `${o.pozostale.n} zab.${st(o.pozostale) ? ' · ' + st(o.pozostale) : ''}`) : ''}
+            ${w('Kosmetyki', roz_zl(o.kosmetyki.utarg) + pw(o.kosmetyki), `${o.kosmetyki.n} szt.${st(o.kosmetyki) ? ' · ' + st(o.kosmetyki) : ''}`)}
+            <div class="roz-wiersz roz-razem"><span>Razem zabiegi + kosmetyki</span><span>${roz_zl(o.razem)}</span></div>
+            ${widac && o.prowizja_razem != null ? `<div class="roz-wiersz roz-razem"><span>Prowizja razem</span><span class="roz-prowizja">${roz_zl(o.prowizja_razem)}</span></div>` : ''}
+            <div class="roz-lista"><button type="button" class="bd-btn-mini" onclick="roz_raportLista(${i})">📋 Lista wykonań (${o.n})</button><div id="roz_r-lista-${i}" style="display:none; margin-top:8px;"></div></div>
+        </div>`).join('')}</div>
+        ${(d.pakiety || []).length ? `<div class="roz-pakiety"><b>Pakiety sprzedane w tym miesiącu</b> (nie liczą się sprzedającemu; liczy się każde zdjęcie zabiegu wykonującemu): ${d.pakiety.map(p => `<span class="roz-chip">${escHtml(p.data)} · ${escHtml(p.klient)} · ${escHtml(p.zabieg)} · ${roz_zl(p.kwota)} · ${p.jednostki} zab. · sprzedał(a) ${escHtml(p.sprzedawca || '—')}</span>`).join('')}</div>` : ''}
+        <div style="font-size:12px; color:#94a3b8; margin-top:12px;">Pominięto: zwroty ${d.pominiete.zwroty}, zabiegi za 0 zł ${d.pominiete.zero}, wpisy ręczne/systemowe ${d.pominiete.reczne}. ${widac ? 'Stawki i prowizje z kreatora rozliczeń.' : 'Stawki i kwoty prowizji widzi właściciel.'}</div>`;
+}
+function roz_raportLista(i) {
+    const o = (roz_rDane.osoby || [])[i]; const el = document.getElementById('roz_r-lista-' + i); if (!o || !el) return;
+    if (el.style.display === 'block') { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    el.innerHTML = `<table><thead><tr><th style="width:84px;">Data</th><th>Klientka</th><th>Zabieg</th><th style="width:70px;">Źródło</th><th style="width:90px; text-align:right;">Kwota</th></tr></thead><tbody>${o.lista.map(x => `<tr><td>${escHtml(x.data)}</td><td title="${escHtml(x.klient)}">${escHtml(x.klient)}</td><td title="${escHtml(x.kategoria + (x.wariant ? ' · ' + x.wariant : ''))}">${escHtml(x.kategoria)}${x.wariant ? ' · ' + escHtml(x.wariant) : ''}${x.grupa && x.grupa !== 'Pozostałe zabiegi' ? ` <span class="roz-chip">${escHtml(x.grupa)}</span>` : ''}</td><td>${x.zrodlo === 'pakiet' ? '📦 pakiet' : '🧾 sprzedaż'}</td><td style="text-align:right;">${x.bez_prowizji ? '<span style="color:#94a3b8;">bez prowizji</span>' : roz_zl(x.kwota)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+// (Ustalenia z Estelio — ciąg dalszy)
 let us_dane = [];
 let us_biezace = null;          // otwarta lista pytań
 let us_odp = {};                // odpowiedzi w oknie: { [id]: { wybor, szczegoly } }
