@@ -8816,10 +8816,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div id="tab-profil-pakiety" style="display:none;">
                         <div style="padding:18px;">
                             <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-                                <h3 style="margin:0; font-size:16px;">📦 Pakiety i zabiegi z pakietów</h3>
+                                <h3 style="margin:0; font-size:16px;">📦 Pakiety i vouchery</h3>
                                 <button type="button" class="bd-btn-mini" onclick="roz_profilTab()">Odśwież</button>
                             </div>
-                            <p style="font-size:13px; color:#64748b; margin:0 0 14px;">Pakiet sprzedany w całości dzieli się po równo na zabiegi. Każdy wykonany zabieg zdejmij tutaj: wskaż, kto go wykonał i kiedy. Zabieg trafia do rozliczenia tej osoby w dniu wykonania. Pojedyncze zabiegi opłacone przy wizycie (także z portfela) liczą się same, z zakładki Sprzedaż.</p>
+                            <p style="font-size:13px; color:#64748b; margin:0 0 14px;">Pakiet sprzedany w całości dzieli się po równo na zabiegi. Każdy wykonany zabieg zdejmij tutaj: wskaż, kto go wykonał i kiedy. Zabieg trafia do rozliczenia tej osoby w dniu wykonania. Voucher albo zadatek w portfelu zdejmujesz tak samo: wybierasz zabieg i osobę, a system zapisuje zwykłą sprzedaż z Portfela, widoczną w Sprzedaży i w Analizie. Pojedyncze zabiegi opłacone przy wizycie liczą się same.</p>
                             <div id="roz_p-tresc"><div style="color:#94a3b8; font-size:13px;">Wczytuję…</div></div>
                         </div>
                     </div>
@@ -23406,11 +23406,52 @@ async function roz_profilTab() {
     if (!roz_dodatek() || !roz_mozeWidziec()) { box.innerHTML = '<div style="color:#94a3b8; font-size:13px;">Zakładka dostępna z dodatkiem „Rozliczenia za wykonanie” dla managera i administratora.</div>'; return; }
     box.innerHTML = '<div style="color:#94a3b8; font-size:13px;">Wczytuję…</div>';
     try {
-        const d = await roz_api('roz_pakiety_klienta', { id_klienta: id, klient: nazwa });
+        const [d, portfel] = await Promise.all([
+            roz_api('roz_pakiety_klienta', { id_klienta: id, klient: nazwa }),
+            // vouchery i zadatki w portfelu: historia wpłat klientki (ta sama, co w zakładce Zadatki)
+            fetch(API_URL + '?action=get_wallet&klient=' + encodeURIComponent(JSON.stringify({ id: id, nazwa: nazwa }))).then(r => r.json()).catch(() => null),
+            // cennik i osoby do wyboru — raz na sesję
+            (roz_cennik.length ? Promise.resolve(null) : roz_api('roz_konfig_get').then(k => { if (k && k.status === 'success') { roz_cennik = k.cennik || []; roz_pracSalonu = k.pracownicy_salonu || []; } }).catch(() => null)),
+        ]);
         if (d.status !== 'success') { box.innerHTML = `<div style="color:#dc2626; font-size:13px;">${escHtml(d.message || 'Błąd.')}</div>`; return; }
         roz_pDane = d;
+        roz_pDane.vouchery = roz_voucheryZPortfela(portfel && Array.isArray(portfel.historia) ? portfel.historia : (window.cacheZadatkow || []));
+        roz_pDane.klient = { id, nazwa };
         roz_profilRender();
     } catch (e) { box.innerHTML = '<div style="color:#dc2626; font-size:13px;">Nie udało się pobrać pakietów.</div>'; }
+}
+// Aktywne wpłaty z portfela (voucher = bon, zadatek, reszta po częściowym użyciu) — z nich można zdjąć zabieg jako sprzedaż z Portfela
+function roz_voucheryZPortfela(historia) {
+    return (historia || []).filter(h => String(h.typ || '').toUpperCase() === 'WPŁATA' && String(h.status || '').toUpperCase() === 'AKTYWNY' && (parseFloat(h.kwota) || 0) > 0)
+        .map(h => ({ id: h.id, kwota: parseFloat(h.kwota) || 0, cel: h.cel || '', bon: !!h.bon, pracownicy: h.pracownicy || '', data: h.data ? String(h.data).slice(0, 10) : '', metoda: h.metoda || '' }));
+}
+// Treść sprzedaży z Portfela — dokładnie to, co wysyła ekran Sprzedaży przy płatności zadatkiem (add_multi_sale)
+function roz_sprzedazZVouchera(p) {
+    return {
+        action: 'add_multi_sale', sprzedawca: [p.wykonawca], pracownik: p.pracownik, klient: p.klient, id_klienta: p.id_klienta,
+        pozycje: [{ typ: 'Zabieg', kategoria: p.kategoria, wariant: p.wariant || '', kwota: String(p.kwota), platnosc: 'Portfel', depositId: p.depositId }],
+    };
+}
+async function roz_zdejmijZVouchera(i) {
+    const v = ((roz_pDane || {}).vouchery || [])[i]; if (!v) return;
+    const sel = document.getElementById('roz_v-zabieg-' + i); const poz = roz_cennik[parseInt((sel || {}).value, 10)];
+    const kwota = parseFloat((document.getElementById('roz_v-kwota-' + i) || {}).value);
+    const wykonawca = (document.getElementById('roz_v-kto-' + i) || {}).value;
+    if (!poz) return alert('Wybierz zabieg z cennika.');
+    if (!(kwota > 0)) return alert('Podaj kwotę zabiegu.');
+    if (kwota > v.kwota + 0.001) return alert(`W tym ${v.bon ? 'voucherze' : 'zadatku'} zostało ${roz_zl(v.kwota)}. Większą kwotę rozlicz w Sprzedaży z dopłatą.`);
+    if (!wykonawca) return alert('Wskaż osobę wykonującą.');
+    if (!confirm(`Zdjąć ${roz_zl(kwota)} z ${v.bon ? 'vouchera' : 'zadatku'} za „${poz.kategoria}${poz.wariant ? ' · ' + poz.wariant : ''}” dla ${wykonawca}? Zapisze się jako dzisiejsza sprzedaż z Portfela.`)) return;
+    try {
+        const k = roz_kto();
+        const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(roz_sprzedazZVouchera({ wykonawca, pracownik: k.pracownik, klient: roz_pDane.klient.nazwa, id_klienta: roz_pDane.klient.id, kategoria: poz.kategoria, wariant: poz.wariant, kwota, depositId: v.id })) });
+        const d = await r.json();
+        if (d.status !== 'success') return alert(d.message || 'Nie udało się zapisać sprzedaży.');
+        if (typeof pobierzPortfel === 'function') pobierzPortfel(roz_pDane.klient.id ? JSON.stringify({ id: roz_pDane.klient.id, nazwa: roz_pDane.klient.nazwa }) : roz_pDane.klient.nazwa);
+        if (typeof zaladujListeKlientow === 'function') zaladujListeKlientow(true);
+        await roz_profilTab();
+        const msg = document.getElementById('roz_p-msg'); if (msg) { msg.textContent = `✓ Zapisano sprzedaż ${roz_zl(kwota)} z Portfela dla ${wykonawca}. Widać ją w Sprzedaży i w Analizie.`; msg.style.color = '#16a34a'; }
+    } catch (e) { alert('Nie udało się zapisać sprzedaży. Spróbuj ponownie.'); }
 }
 function roz_osobyDoWyboru() {
     const z = (typeof salesDictCache !== 'undefined' && salesDictCache && Array.isArray(salesDictCache.pracownicy)) ? salesDictCache.pracownicy.slice() : [];
@@ -23440,9 +23481,25 @@ function roz_profilRender() {
             </div>` : '<div style="font-size:12.5px; color:#16a34a;">Wszystkie zabiegi z tego pakietu są zdjęte.</div>'}
         </div>`;
     }).join('') : '<div style="color:#94a3b8; font-size:13px; margin-bottom:12px;">Ta klientka nie ma pakietu sprzedanego w całości. Pakiety rozpoznaje kreator rozliczeń (Administracja → Rozliczenia → Pakiety).</div>';
+    // vouchery i zadatki w portfelu — zdjęcie zabiegu = zwykła sprzedaż z Portfela (ta sama droga, co w Sprzedaży)
+    const vou = roz_pDane.vouchery || [];
+    const cennikOpcje = roz_cennik.map((c, ci) => `<option value="${ci}" data-cena="${Number(c.cena) || 0}">${escHtml(c.kategoria)}${c.wariant ? ' · ' + escHtml(c.wariant) : ''} (${roz_zl(c.cena)})</option>`).join('');
+    const vouHtml = vou.length ? `<h4 style="margin:18px 0 8px; font-size:14px;">🎁 Vouchery i zadatki w portfelu</h4>` + vou.map((v, i) => `<div style="border:1px solid #f5c6d8; border-radius:12px; padding:12px 14px; margin-bottom:10px; background:#fff;">
+            <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:baseline;">
+                <div><b>${v.bon ? '🎁 Voucher' : '💳 Zadatek'}</b>${v.cel ? ' · ' + escHtml(v.cel) : ''}<div style="font-size:12px; color:#64748b;">${v.data ? 'wpłata ' + escHtml(v.data) : ''}${v.pracownicy ? ' · obsługa ' + escHtml(v.pracownicy) : ''}</div></div>
+                <div style="font-weight:700; color:#9d2f5c;">do wykorzystania ${roz_zl(v.kwota)}</div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:13px; margin-top:8px;">
+                <select id="roz_v-zabieg-${i}" class="form-control" style="width:auto; min-width:220px; max-width:100%;" onchange="(function(s){ var o = s.options[s.selectedIndex]; var k = document.getElementById('roz_v-kwota-${i}'); if (o && k) k.value = Math.min(parseFloat(o.dataset.cena) || 0, ${v.kwota}).toFixed(2); })(this)"><option value="">— zabieg z cennika —</option>${cennikOpcje}</select>
+                <input type="number" id="roz_v-kwota-${i}" class="form-control" style="width:110px;" min="0.01" max="${v.kwota}" step="0.01" placeholder="kwota">
+                <select id="roz_v-kto-${i}" class="form-control" style="width:auto; min-width:150px;">${osoby.map(o => `<option value="${escHtml(o)}">${escHtml(o)}</option>`).join('')}</select>
+                <button type="button" class="btn-primary" style="width:auto; padding:8px 14px; background:#9d2f5c;" onclick="roz_zdejmijZVouchera(${i})">✂️ Zdejmij z ${v.bon ? 'vouchera' : 'zadatku'}</button>
+            </div>
+            <div style="font-size:11.5px; color:#94a3b8; margin-top:6px;">Zapisze się jako dzisiejsza sprzedaż z Portfela na osobę wykonującą. Mniejsza kwota zostawia resztę w portfelu; inną datę ustawisz w Sprzedaży.</div>
+        </div>`).join('') : '';
     const wyk = roz_pDane.wykonania || [];
     const wykHtml = wyk.length ? `<table style="width:100%; min-width:0 !important; border-collapse:collapse; table-layout:fixed; font-size:12.5px;"><thead><tr><th style="text-align:left; padding:5px;">Data</th><th style="text-align:left; padding:5px;">Zabieg</th><th style="text-align:left; padding:5px;">Wykonał(a)</th><th style="text-align:right; padding:5px;">Kwota</th><th></th></tr></thead><tbody>${wyk.map(w => `<tr><td style="padding:5px;">${escHtml(w.data_wykonania)}</td><td style="padding:5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escHtml(w.kategoria)}${w.wariant ? ' · ' + escHtml(w.wariant) : ''}${w.uwagi ? ` <span style="color:#94a3b8;">(${escHtml(w.uwagi)})</span>` : ''}</td><td style="padding:5px;">${escHtml(w.wykonawca)}</td><td style="padding:5px; text-align:right;">${w.bez_prowizji ? '<span style="color:#94a3b8;">bez prowizji</span>' : roz_zl(w.kwota)}</td><td style="padding:5px; text-align:right;"><button type="button" class="bd-btn-mini" onclick="roz_cofnij(${Number(w.id)})" title="Cofnij zdjęcie">cofnij</button></td></tr>`).join('')}</tbody></table>` : '';
-    box.innerHTML = pakHtml + (wykHtml ? `<h4 style="margin:16px 0 8px; font-size:14px;">Zdjęte zabiegi</h4>${wykHtml}` : '');
+    box.innerHTML = `<div id="roz_p-msg" style="font-size:13px; margin-bottom:8px;"></div>` + pakHtml + vouHtml + (wykHtml ? `<h4 style="margin:16px 0 8px; font-size:14px;">Zdjęte zabiegi z pakietów</h4>${wykHtml}` : '');
 }
 async function roz_zdejmij(i) {
     const p = (roz_pDane.pakiety || [])[i]; if (!p) return;

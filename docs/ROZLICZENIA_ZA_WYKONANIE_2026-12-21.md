@@ -78,3 +78,19 @@ włącza dodatek w demo-test, dodaje cennik i sprzedaże „PROBA-ROZ-…”; sp
 Przegląd `proby-wyniki/PRZEGLAD_rozliczenia-wykonanie_2026-12-21.html`.
 Pułapki prób: etykiety checkboxów w panelu są uppercase z CSS (sprawdzać /…/i); w kartach raportu między nazwą a kwotą stoi podpis
 „2 zab.” (sprawdzać regexem); zasiew musi podmienić `boczki_features` w localStorage, bo sesja próby startuje przed włączeniem dodatku.
+
+## Dopisek 21.12 ~15:15 — zdejmowanie zabiegu z vouchera i zadatku (uwaga właściciela)
+Uwaga: „trzeba podobnie zrobić z voucherami dla Ambasady, że się tak zdejmują, ale też żeby to jednocześnie było widać w sprzedaży”.
+Rozwiązanie bez nowej tabeli i bez nowej akcji serwera: zakładka „Pakiety” w profilu (nagłówek „Pakiety i vouchery”) pobiera dodatkowo
+`get_wallet` klientki i pokazuje blok „Vouchery i zadatki w portfelu” — każda aktywna WPŁATA (status AKTYWNY, kwota > 0; voucher = bon)
+z formularzem: zabieg z cennika (kwota podpowiada się z ceny, nie więcej niż reszta w portfelu), kwota, wykonawca, przycisk
+„Zdejmij z vouchera/zadatku”. Kliknięcie wysyła DOKŁADNIE to, co ekran Sprzedaży przy płatności zadatkiem: `add_multi_sale` z pozycją
+`{ typ: 'Zabieg', kategoria, wariant, kwota, platnosc: 'Portfel', depositId }` i `sprzedawca: [wykonawca]`. Serwer rozlicza zadatek jak
+zwykle (reszta jako nowy wpis DEP-REST w portfelu), sprzedaż ma dzisiejszą datę (NOW()), `id_zadatku` = voucher, więc jest w Sprzedaży,
+w Analizie → Dzień (lista z Portfela, „z vouchera”) i w raporcie rozliczeń jako zwykła sprzedaż wykonawcy. Kwota większa niż reszta =
+odmowa z podpowiedzią, żeby rozliczyć w Sprzedaży z dopłatą. Inną datę niż dzisiejsza też ustawia się w Sprzedaży (jak dotąd).
+Funkcje w index.html: `roz_voucheryZPortfela(historia)` (filtr wpłat), `roz_sprzedazZVouchera(p)` (czysta treść żądania, testowana),
+`roz_zdejmijZVouchera(i)`. Test 16. w `tests/rozliczenia.test.js`. Próba: zasiew dodaje voucher 'PROBA-ROZ-V' 600 zł (bon, obsługa Ola)
+dla Anny Nowak; krok zdejmuje manicure 130 zł na Martę, sprawdza resztę 470 zł, wpis w `an_get_portfel_dnia` (z_vouchera = true) i raport
+Marty 420/920 zł, prowizja 126/216 zł; sprzątanie kasuje sprzedaż po `id_zadatku`, voucher i resztę po celu. 112 zestawów / 1684 testy,
+próba 0 FAIL / 9 zrzutów. Przegląd i plik dla Ambasady uzupełnione (zrzut p02b).

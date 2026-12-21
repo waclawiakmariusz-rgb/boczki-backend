@@ -40,6 +40,10 @@ const T = 'demo-test';
     await q(`INSERT INTO Sprzedaz (id, tenant_id, data_sprzedazy, klient, id_klienta, zabieg, szczegoly, kwota, platnosc, sprzedawca, status, komentarz, kategoria_produktu) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'AKTYWNY', 'PROBA-ROZ', ?)`,
       [id, T, data, klient, idk, zabieg, szcz, kwota, plat, sprzedawca, zabieg.startsWith('Kosmetyk:') ? 'kosmetyk' : null]);
   }
-  console.log('zasiew: dodatek włączony, 3 pozycje cennika, 6 sprzedaży (pakiet endermologii 1000 zł dla Anny Nowak, zabiegi Marty i Anny, kosmetyk)');
+  // voucher 600 zł w portfelu Anny Nowak (bon, obsługa Ola) — do zdjęcia zabiegu jako sprzedaż z Portfela
+  await q(`DELETE FROM Sprzedaz WHERE tenant_id = ? AND id_zadatku = 'PROBA-ROZ-V'`, [T]);
+  await q(`DELETE FROM Zadatki WHERE tenant_id = ? AND (id = 'PROBA-ROZ-V' OR cel LIKE 'Reszta z: PRÓBA-ROZ%')`, [T]);
+  await q(`INSERT INTO Zadatki (id, tenant_id, id_klienta, data_wplaty, klient, typ, kwota, metoda, cel, status, pracownicy, bon) VALUES ('PROBA-ROZ-V', ?, '1006', DATE_SUB(NOW(), INTERVAL 2 DAY), 'Anna Nowak', 'WPŁATA', 600, 'Karta', 'PRÓBA-ROZ voucher na dowolny zabieg', 'AKTYWNY', 'Ola', 1)`, [T]);
+  console.log('zasiew: dodatek włączony, 3 pozycje cennika, 6 sprzedaży (pakiet endermologii 1000 zł dla Anny Nowak, zabiegi Marty i Anny, kosmetyk), voucher 600 zł w portfelu Anny Nowak');
   await c.end();
 })().catch((e) => { console.error('BŁĄD zasiewu:', e.message); process.exit(1); });

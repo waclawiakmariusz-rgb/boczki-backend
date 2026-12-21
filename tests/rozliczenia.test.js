@@ -250,4 +250,24 @@ describe('wpięcie: server.js i panel — nic nie widać bez dodatku', () => {
         expect(uruchom('Manager', false)).toEqual(['none', 'none']);     // Boczki: dodatek wyłączony
         expect(uruchom('Recepcja', true)).toEqual(['none', 'none']);
     });
+
+    test('zdjęcie zabiegu z vouchera = zwykła sprzedaż z Portfela (add_multi_sale), aktywne wpłaty z portfela', () => {
+        const blok = INDEX.slice(INDEX.indexOf('const ROZ_ROLE = '), INDEX.indexOf('// (Ustalenia z Estelio — ciąg dalszy)'));
+        const wytnij = (h) => { const s = blok.indexOf(h); let i = blok.indexOf('{', s), g = 0; for (; i < blok.length; i++) { if (blok[i] === '{') g++; else if (blok[i] === '}') { g--; if (g === 0) return blok.slice(s, i + 1); } } };
+        const f = new Function(wytnij('function roz_sprzedazZVouchera(p)') + '; return roz_sprzedazZVouchera;')();
+        expect(f({ wykonawca: 'Marta', pracownik: 'Ola', klient: 'Anna Nowak', id_klienta: '1006', kategoria: 'Manicure hybrydowy', wariant: '', kwota: 130, depositId: 'DEP-V' })).toEqual({
+            action: 'add_multi_sale', sprzedawca: ['Marta'], pracownik: 'Ola', klient: 'Anna Nowak', id_klienta: '1006',
+            pozycje: [{ typ: 'Zabieg', kategoria: 'Manicure hybrydowy', wariant: '', kwota: '130', platnosc: 'Portfel', depositId: 'DEP-V' }],
+        });
+        const g = new Function(wytnij('function roz_voucheryZPortfela(historia)') + '; return roz_voucheryZPortfela;')();
+        const v = g([
+            { id: 'DEP-V', typ: 'WPŁATA', status: 'AKTYWNY', kwota: '600.00', cel: 'voucher', bon: 1, pracownicy: 'Ola', data: '2026-12-10 12:00:00' },
+            { id: 'DEP-U', typ: 'WPŁATA', status: 'WYKORZYSTANY', kwota: '300.00', cel: 'x', bon: 0 },
+            { id: 'DEP-R', typ: 'WPŁATA', status: 'AKTYWNY', kwota: '0.00', cel: 'y', bon: 0 },
+            { id: 'DEP-K', typ: 'KARA', status: 'AKTYWNY', kwota: '50.00', cel: 'z', bon: 0 },
+        ]);
+        expect(v).toEqual([{ id: 'DEP-V', kwota: 600, cel: 'voucher', bon: true, pracownicy: 'Ola', data: '2026-12-10', metoda: '' }]);
+        expect(INDEX).toContain('✂️ Zdejmij z ${v.bon ? \'vouchera\' : \'zadatku\'}');
+        expect(INDEX).toContain("fetch(API_URL + '?action=get_wallet&klient='");
+    });
 });
