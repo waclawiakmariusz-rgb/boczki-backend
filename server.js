@@ -347,6 +347,7 @@ const lojalnoscRoutes  = require('./routes/lojalnosc')(db);
 const ticketyRoutes    = require('./routes/tickety')(db);
 // Ustalenia z salonami (14.12.2026): lista pytań od Estelio z wymaganą odpowiedzią na każde — własna tabela, akcje us_*, admin przez X-Admin-Token
 const ustaleniaRoutes  = require('./routes/ustalenia')(db);
+const kontrolaStanuRoutes = require('./routes/kontrola-stanu')(db);   // Kontrola stanu: historia ruchów produktu z Dziennika (23.12.2026)
 
 // Terminarz (2026-10-12): opcjonalny dodatek Estelio+ (0 zł) — wewnętrzny kalendarz wizyt.
 // Osobny moduł z własnymi tabelami Term_*; nie dotyka żadnej istniejącej tabeli ani trasy.
@@ -450,6 +451,7 @@ app.use('/api', zadaniaRoutes);
 app.use('/api', preferencjeRoutes);
 app.use('/api', ticketyRoutes);
 app.use('/api', ustaleniaRoutes);
+app.use('/api', kontrolaStanuRoutes);
 if (terminarzRoutes) app.use('/api', terminarzRoutes);
 app.use('/api', typyZabiegowRoutes);
 app.use('/api', leadyRoutes);
@@ -685,6 +687,7 @@ app.post('/api', async (req, res) => {
         'loj_kod_aktywacyjny', 'loj_app_qr'];
     const ticketyActions = ['tk_add', 'tk_list', 'tk_get', 'tk_licznik', 'tk_przeczytane', 'tk_zalacznik', 'tk_komentarz'];
     const ustaleniaActions = ['us_lista', 'us_licznik', 'us_szkic', 'us_wyslij'];   // Ustalenia z Estelio (14.12.2026)
+    const kontrolaStanuActions = ['ks_historia', 'ks_lista'];   // Kontrola stanu (23.12.2026)
     const logiActions = ['eksport_log'];   // eksport do Excela: wpis w Dzienniku PRZED zapisaniem pliku (25.11.2026)
 
     if (logiActions.includes(action)) {
@@ -753,6 +756,9 @@ app.post('/api', async (req, res) => {
     } else if (ustaleniaActions.includes(action)) {
         req.url = '/ustalenia';
         return ustaleniaRoutes(req, res, () => {});
+    } else if (kontrolaStanuActions.includes(action)) {
+        req.url = '/kontrola-stanu';
+        return kontrolaStanuRoutes(req, res, () => {});
     } else if (terminarzRoutes && terminarzActions.includes(action)) {
         req.url = '/terminarz';
         return terminarzRoutes(req, res, () => {});

@@ -250,6 +250,10 @@ module.exports = (db) => {
           // Typ — nowe pole (2026-06-08). Jeśli nie przekazane w body, zostawiamy stary.
           const nowyTyp = (d.typ === undefined || d.typ === null || d.typ === '') ? old.typ : String(d.typ).trim();
           if (String(old.typ || '') !== String(nowyTyp || '')) logiZmian.push(`Typ: ${old.typ || '(brak)'} -> ${nowyTyp}`);
+          // Kontrola stanu (23.12.2026): ręczna zmiana ilości może nieść powód (zużycie w gabinecie, sprzedaż poza systemem, liczenie…).
+          // Zapisujemy go na końcu opisu wpisu Dziennika — karta „Historia stanu” pokazuje go przy ruchu. Pole opcjonalne, stare panele go nie wysyłają.
+          const powodZmiany = String(d.powod || '').trim().slice(0, 120).replace(/\|/g, '/');
+          if (powodZmiany && String(old.ilosc) !== String(d.ilosc)) logiZmian.push(`Powód: ${powodZmiany}`);
 
           let _il, _ne, _br;
           try {

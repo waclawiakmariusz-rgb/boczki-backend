@@ -9626,6 +9626,8 @@ ANALIZA MANAGER
     <button class="an_tab" onclick="an_goTo('bi')"                 data-view="bi">🧠 BI</button>
     <button class="an_tab" onclick="an_goTo('akcje_upominkowe')"   data-view="akcje_upominkowe">🎁 Upominki</button>
     <button class="an_tab" onclick="an_goTo('archiwum')"           data-view="archiwum">🗂 Dodaj archiwalne</button>
+    <!-- Kontrola stanu (23.12.2026): historia ruchów każdego produktu z Magazynu; manager/admin — ks_aktualizujWidocznosc() -->
+    <button class="an_tab" id="an_tab-kontrola-stanu" onclick="an_goTo('kontrola_stanu')" data-view="kontrola_stanu" style="display:none;">📦 Kontrola stanu</button>
 </div>
 
 <div id="an_view-dashboard" style="display:none;">
@@ -10972,6 +10974,25 @@ ANALIZA MANAGER
       }
     </style>
     <div id="an_up-tresc"><div class="an-up-info">Wczytuję…</div></div>
+</div>
+
+<!-- Kontrola stanu (23.12.2026): lista zbiorcza produktów z Magazynu + karta „Historia stanu” (ks-overlay); manager/admin, bez dodatku -->
+<div id="an_view-kontrola-stanu" style="display:none; padding-bottom:50px;">
+    <div class="header-flex" style="margin-bottom:12px;">
+        <h2>Kontrola stanu</h2>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <input type="search" id="ks_l-szukaj" placeholder="szukaj produktu…" style="font-size:14px; padding:8px 12px; border:1px solid #d1d5db; border-radius:10px; background:#fff; min-width:200px;" oninput="ks_listaRender()">
+            <button type="button" class="bd-btn-mini" onclick="ks_listaZaladuj()" title="Policz ponownie">Odśwież</button>
+        </div>
+    </div>
+    <p style="font-size:13px; color:#64748b; margin:0 0 12px;">Każdy produkt z Magazynu: stan dziś, kiedy ostatnio się sprzedał i ile sztuk wyszło ręczną zmianą ilości, bez sprzedaży w systemie. Przy produkcie jest historia: co weszło, co wyszło, kto i kiedy, ze stanem po każdym ruchu.</p>
+    <div id="ks_l-filtry" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        <button type="button" class="filter-btn active" onclick="ks_listaFiltr('wszystkie', this)">Wszystkie <span id="ks_l-n-wszystkie"></span></button>
+        <button type="button" class="filter-btn" onclick="ks_listaFiltr('bez_sprzedazy', this)">Wyszło bez sprzedaży <span id="ks_l-n-bez_sprzedazy"></span></button>
+        <button type="button" class="filter-btn" onclick="ks_listaFiltr('ponizej_min', this)">Poniżej minimum <span id="ks_l-n-ponizej_min"></span></button>
+        <button type="button" class="filter-btn" onclick="ks_listaFiltr('lezaki', this)">Bez sprzedaży od pół roku <span id="ks_l-n-lezaki"></span></button>
+    </div>
+    <div class="card" id="ks_l-tresc" style="padding:6px 0;"></div>
 </div>
 
 <div id="an_view-archiwum" style="display:none; padding-bottom:50px;">
@@ -13513,6 +13534,7 @@ function toggleEstelioPlusMenu() {
 
 // Aktualizuj grupę "Moje Estelio+": pokaż gdy są aktywne dodatki, wypełnij submenu
 function aktualizujMenuFeatures() {
+    if (typeof ks_aktualizujWidocznosc === 'function') ks_aktualizujWidocznosc();     // chip „Kontrola stanu” w Analizie (manager/admin), 23.12.2026
     const features = Array.isArray(window.tenantFeatures) ? window.tenantFeatures : [];
     const grupa = document.getElementById('group-estelio-plus');
     const submenu = document.getElementById('sub-estelio-plus');
@@ -17942,7 +17964,7 @@ function pokaz(id, b) {
     // B) Ukrywamy Analizę
     const analizaViews = [
         'an_view-dashboard', 'an_view-summary', 'an_view-monthly-report', 
-        'an_view-yearly', 'an_view-akcje-upominkowe', 'an_view-archiwum', 'an_view-treatment-analysis', 'an_view-bi', 'an_view-costs',
+        'an_view-yearly', 'an_view-akcje-upominkowe', 'an_view-archiwum', 'an_view-kontrola-stanu', 'an_view-treatment-analysis', 'an_view-bi', 'an_view-costs',
         'an_view-zadania'
     ];
     analizaViews.forEach(viewId => {
@@ -18065,6 +18087,7 @@ function pokaz(id, b) {
     if (id === 'yearly') an_initYearSelect();
     if (id === 'akcje_upominkowe') an_upZaladuj();
     if (id === 'archiwum') an_archZaladuj();
+    if (id === 'kontrola_stanu' && typeof ks_listaInit === 'function') ks_listaInit();   // Kontrola stanu (23.12.2026)
     if (id === 'zadania') zd_init();
 
     console.log("✅ [NAWIGACJA] Widok przełączony pomyślnie.");
@@ -18107,7 +18130,7 @@ function pokaz(id, b) {
     
     const analizaViews = [
         'an_view-dashboard', 'an_view-summary', 'an_view-monthly-report', 
-        'an_view-yearly', 'an_view-akcje-upominkowe', 'an_view-archiwum', 'an_view-treatment-analysis', 'an_view-bi', 'an_view-costs',
+        'an_view-yearly', 'an_view-akcje-upominkowe', 'an_view-archiwum', 'an_view-kontrola-stanu', 'an_view-treatment-analysis', 'an_view-bi', 'an_view-costs',
         'an_view-zadania'
     ];
     analizaViews.forEach(viewId => {
@@ -18206,6 +18229,7 @@ if (id === 'kon_raportowanie' || id === 'kon_admin-panel' || id === 'kon_histori
     if (id === 'yearly') an_initYearSelect();
     if (id === 'akcje_upominkowe') an_upZaladuj();
     if (id === 'archiwum') an_archZaladuj();
+    if (id === 'kontrola_stanu' && typeof ks_listaInit === 'function') ks_listaInit();   // Kontrola stanu (23.12.2026)
     if (id === 'zadania') zd_init();
 // 🟢 NOWOŚĆ: Wybudzenie Analizy Konsultacji PRO
     if (id === 'analiza-konsultacji') {
@@ -18376,7 +18400,7 @@ function pokaz(id, b) {
 
     const analizaViews = [
         'an_view-dashboard', 'an_view-summary', 'an_view-monthly-report',
-        'an_view-yearly', 'an_view-akcje-upominkowe', 'an_view-archiwum', 'an_view-audyt', 'an_view-treatment-analysis', 'an_view-bi', 'an_view-costs',
+        'an_view-yearly', 'an_view-akcje-upominkowe', 'an_view-archiwum', 'an_view-kontrola-stanu', 'an_view-audyt', 'an_view-treatment-analysis', 'an_view-bi', 'an_view-costs',
         'an_view-zadania'
     ];
     analizaViews.forEach(viewId => {
@@ -18487,6 +18511,7 @@ function pokaz(id, b) {
     if (id === 'yearly') an_initYearSelect();
     if (id === 'akcje_upominkowe') an_upZaladuj();
     if (id === 'archiwum') an_archZaladuj();
+    if (id === 'kontrola_stanu' && typeof ks_listaInit === 'function') ks_listaInit();   // Kontrola stanu (23.12.2026)
     if (id === 'audyt') an_audytInit();
     if (id === 'zadania') zd_init();
     if (id === 'analiza-konsultacji') {
@@ -19811,12 +19836,12 @@ function renderMagazyn(d) {
                 }
                 podtytulHtml = '<br><span style="font-size:11px; font-weight:600; color:#0284c7; display:inline-block; margin-top:4px; background:#e0f2fe; padding:2px 10px; border-radius:20px; cursor:pointer;">🚛 ' + opisDostaw + '</span>'
                     + (datySortowane.length ? '<br><span style="font-size:11px; color:#94a3b8; margin-top:2px; display:inline-block;">↓ sprzedaż pobiera automatycznie z najstarszej dostawy, która ma towar</span>' : '');
-                akcjaHtml = '<span style="font-size:11px; color:#94a3b8; font-style:italic;">(kliknij wiersz, by zobaczyć)</span>';
+                akcjaHtml = (typeof ks_przycisk === 'function' ? ks_przycisk(g.nazwa) : '') + '<span style="font-size:11px; color:#94a3b8; font-style:italic;">(kliknij wiersz, by zobaczyć)</span>';
             } else {
                 let dostawaJednej = dataDostawy(g.partie[0] && g.partie[0].data_dodania);
                 podtytulHtml = '<br><small style="color:#94a3b8; font-size:12px;">' + (g.typ === 'Witaminy' ? 'Suplement' : (g.typ || '')) + ' | ' + (g.kto_dodal || '-') + (dostawaJednej ? ' | dostawa ' + dostawaJednej : '') + '</small>';
                 let obiektPartii = encodeURIComponent(JSON.stringify(g.partie[0]));
-                akcjaHtml = '<button onclick="otworzEdycjeProduktu(\'' + obiektPartii + '\'); event.stopPropagation();" style="background:none; border:none; cursor:pointer; color:#16a34a; padding:6px;" title="Edytuj produkt">' + ICON_EDIT + '</button>';
+                akcjaHtml = (typeof ks_przycisk === 'function' ? ks_przycisk(g.nazwa) : '') + '<button onclick="otworzEdycjeProduktu(\'' + obiektPartii + '\'); event.stopPropagation();" style="background:none; border:none; cursor:pointer; color:#16a34a; padding:6px;" title="Edytuj produkt">' + ICON_EDIT + '</button>';
             }
 
             let cenaFormatowana = parseFloat(g.cena || 0).toFixed(2).replace('.', ',') + ' PLN';
@@ -19960,6 +19985,9 @@ function otworzEdycjeProduktu(rowStr) {
     document.getElementById('ep_id').value = p.id;
     document.getElementById('ep_nazwa').value = p.nazwa;
     document.getElementById('ep_ilosc').value = p.ilosc;
+    document.getElementById('ep_ilosc').dataset.start = String(p.ilosc);   // Kontrola stanu: powód pytany tylko, gdy ilość się zmieni
+    if (document.getElementById('ep_powod')) document.getElementById('ep_powod').value = '';
+    if (document.getElementById('ep_powod-wrap')) document.getElementById('ep_powod-wrap').style.display = 'none';
     document.getElementById('ep_netto').value = p.netto;
     document.getElementById('ep_brutto').value = p.brutto;
     // Typ (Kremy / Olejek / Witaminy=Suplement / Inne) — domyślnie z produktu lub Kremy
@@ -19990,6 +20018,7 @@ function zapiszEdycjeProduktu(e) {
         netto: normNum(document.getElementById('ep_netto').value),
         brutto: normNum(document.getElementById('ep_brutto').value),
         typ: (document.getElementById('ep_typ') && document.getElementById('ep_typ').value) || '',
+        powod: (document.getElementById('ep_powod') && document.getElementById('ep_powod').value) || '',   // Kontrola stanu (23.12.2026)
         pracownik: currentUser
     };
 
@@ -23022,6 +23051,115 @@ function ustawCzasRetencji(dni, btn) {
 // Recepcja nie miała jak zobaczyć, kto zgodził się na marketing — zgody czytały się
 // wyłącznie w profilu pojedynczego klienta. Tu dostaje gotową listę do wysyłki.
 window.__smsBaza = { lista: [], zgoda: 'sms' };
+
+// ═══════════════ KONTROLA STANU (23.12.2026) — historia ruchów produktu złożona z Dziennika; manager/admin; dla każdego salonu ═══════════════
+// Karta „Historia stanu” otwiera się z Magazynu (ikona przy produkcie) i z Analizy → Kontrola stanu (lista zbiorcza). Serwer: routes/kontrola-stanu.js.
+const KS_ROLE = ['manager', 'admin', 'megaadmin'];
+const ICON_HISTORIA = '<svg class="icon-action" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>';
+let ks_h = null, ks_lista = [], ks_filtr = 'wszystkie';
+function ks_mozeWidziec() { return KS_ROLE.includes(String(localStorage.getItem('boczki_pracownik_rola') || '').toLowerCase().trim()); }
+function ks_kto() { return { rola: localStorage.getItem('boczki_pracownik_rola') || '', pracownik: localStorage.getItem('boczki_pracownik_imie') || (typeof currentUser !== 'undefined' ? currentUser : '') || '' }; }
+function ks_api(action, dane) { return fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, ...(dane || {}), ...ks_kto() }) }).then(r => r.json()); }
+function ks_zl(v) { return (Number(v) || 0).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' zł'; }
+function ks_szt(v) { const n = Number(v) || 0; return Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ','); }
+function ks_data(k) { const d = String(k || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.split('-').reverse().join('.') : d; }
+function ks_aktualizujWidocznosc() { const chip = document.getElementById('an_tab-kontrola-stanu'); if (chip) chip.style.display = ks_mozeWidziec() ? '' : 'none'; }
+function ks_przycisk(nazwa) {
+    if (!ks_mozeWidziec()) return '';
+    return '<button type="button" onclick="event.stopPropagation(); ks_otworz(\'' + encodeURIComponent(nazwa).replace(/'/g, '%27') + '\')" style="background:none; border:none; cursor:pointer; color:#2563eb; padding:6px;" title="Historia stanu: co weszło, co wyszło, kto i kiedy">' + ICON_HISTORIA + '</button>';
+}
+// Powód ręcznej zmiany ilości w edycji produktu — pole pokazuje się tylko, gdy ilość różni się od stanu
+function ep_powodToggle() {
+    const il = document.getElementById('ep_ilosc'); const wrap = document.getElementById('ep_powod-wrap'); if (!il || !wrap) return;
+    wrap.style.display = (Number(String(il.value).replace(',', '.')) !== Number(il.dataset.start)) ? '' : 'none';
+}
+async function ks_otworz(nazwaEnc) {
+    const nazwa = decodeURIComponent(nazwaEnc);
+    const ov = document.getElementById('ks-overlay'); const tresc = document.getElementById('ks-tresc'); if (!ov || !tresc) return;
+    ov.style.display = 'flex';
+    document.getElementById('ks-tytul').textContent = nazwa;
+    tresc.innerHTML = '<div style="color:#94a3b8; font-size:13px; padding:10px;">Składam historię z Dziennika…</div>';
+    try {
+        const d = await ks_api('ks_historia', { nazwa });
+        if (d.status !== 'success') { tresc.innerHTML = `<div style="color:#dc2626; font-size:13px; padding:10px;">${escHtml(d.message || 'Błąd.')}</div>`; return; }
+        ks_h = d; ks_render();
+    } catch (e) { tresc.innerHTML = '<div style="color:#dc2626; font-size:13px; padding:10px;">Nie udało się pobrać historii.</div>'; }
+}
+function ks_zamknij() { const ov = document.getElementById('ks-overlay'); if (ov) ov.style.display = 'none'; }
+function ks_etykieta(r) { const t = { przyjecie: '📦', sprzedaz: '🧾', edycja: '✏️', korekta: '✏️', inwentaryzacja: '📋', przywrocenie: '↩️', nazwa: '🏷️', cennik: '💲', info: 'ℹ️' }; return (t[r.typ] || '•') + ' ' + escHtml(r.opis || ''); }
+function ks_render() {
+    const h = ks_h; const box = document.getElementById('ks-tresc'); if (!h || !box) return;
+    const p = h.podsumowanie || {};
+    const kafel = (et, w, kolor) => `<div style="flex:1 1 120px; min-width:110px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px;"><div style="font-size:11px; color:#64748b; text-transform:uppercase; letter-spacing:.03em;">${et}</div><div style="font-size:17px; font-weight:700; color:${kolor || '#0f172a'};">${w}</div></div>`;
+    const kafle = [
+        kafel('Stan dziś', ks_szt(p.stan_dzis) + ' szt.', p.min > 0 && p.stan_dzis < p.min ? '#dc2626' : '#0f172a'),
+        kafel('Minimum', ks_szt(p.min) + ' szt.'),
+        kafel('Weszło', ks_szt(p.weszlo) + ' szt.'),
+        kafel('Sprzedano', ks_szt(p.sprzedano_szt) + ' szt. · ' + ks_zl(p.sprzedano_zl)),
+        kafel('Wyszło bez sprzedaży', ks_szt(p.bez_sprzedazy) + ' szt.', p.bez_sprzedazy > 0 ? '#b45309' : '#16a34a'),
+        kafel('Ostatnia sprzedaż', p.ostatnia_sprzedaz ? ks_data(p.ostatnia_sprzedaz) + (p.dni_od_sprzedazy != null ? ` <span style="font-size:12px; color:#64748b;">(${p.dni_od_sprzedazy} dni temu)</span>` : '') : 'nigdy', p.dni_od_sprzedazy == null || p.dni_od_sprzedazy >= 180 ? '#b45309' : '#0f172a'),
+        kafel('Tempo', ks_szt(p.tempo_mies) + ' szt./mies.'),
+    ].join('');
+    const wiersze = (h.ruchy || []).map(r => {
+        const ruch = r.ruch > 0 ? `<span style="color:#16a34a; font-weight:700;">+${ks_szt(r.ruch)}</span>` : (r.ruch < 0 ? `<span style="color:#dc2626; font-weight:700;">−${ks_szt(-r.ruch)}</span>` : '<span style="color:#94a3b8;">—</span>');
+        const uwagi = [];
+        if (r.typ === 'sprzedaz' && r.kwota != null) uwagi.push(ks_zl(r.kwota) + (r.platnosc ? ', ' + escHtml(r.platnosc) : ''));
+        if ((r.typ === 'sprzedaz' || r.typ === 'przywrocenie') && r.partie && r.partie.length) uwagi.push('partia ' + r.partie.map(x => escHtml(String(x).slice(-6))).join(', '));
+        if (r.bez_sprzedazy) uwagi.push('<b style="color:#b45309;">bez sprzedaży w systemie</b>');
+        if (r.bez_dziennika) uwagi.push('<span style="color:#b45309;">bez wpisu w Dzienniku</span>');
+        const tlo = r.bez_sprzedazy ? 'background:#fffbeb;' : (r.ruch === 0 ? 'background:#fafafa; color:#64748b;' : '');
+        return `<tr style="border-bottom:1px solid #f1f5f9; ${tlo}"><td style="padding:8px 10px; white-space:nowrap;">${ks_data(r.kiedy)}<div style="font-size:11px; color:#94a3b8;">${escHtml(String(r.kiedy || '').slice(11, 16))}</div></td><td style="padding:8px 10px;">${ks_etykieta(r)}</td><td style="padding:8px 10px; white-space:nowrap;">${escHtml(r.kto || '')}</td><td style="padding:8px 10px; text-align:right; white-space:nowrap;">${ruch}</td><td class="ks-stan" style="padding:8px 10px; text-align:right; font-weight:700; white-space:nowrap; color:${r.ruch === 0 ? '#94a3b8' : '#0f172a'};">${ks_szt(r.stan_po)}</td><td style="padding:8px 10px; font-size:12px; color:#475569;">${uwagi.join(' · ')}</td></tr>`;
+    }).join('');
+    const roznica = Math.abs(p.roznica || 0) > 0.0005 ? `<tr style="background:#fef2f2;"><td style="padding:8px 10px;">dziś</td><td style="padding:8px 10px;" colspan="3"><b style="color:#b91c1c;">Stan wg Magazynu: ${ks_szt(p.stan_dzis)} szt. Różnica niewyjaśniona: ${p.roznica > 0 ? '+' : '−'}${ks_szt(Math.abs(p.roznica))} szt.</b><div style="font-size:12px; color:#7f1d1d;">Suma ruchów z Dziennika nie schodzi się ze stanem. Najpewniej część historii jest starsza niż Dziennik albo stan zmieniono poza systemem.</div></td><td class="ks-stan" style="padding:8px 10px; text-align:right; font-weight:700;">${ks_szt(p.stan_dzis)}</td><td></td></tr>` : '';
+    const partie = (h.partie || []).length ? `<div style="font-size:12px; color:#64748b; margin-top:10px;">Partie w Magazynie: ${h.partie.map(x => `${ks_szt(x.ilosc)} szt.${x.data_waznosci ? ' do ' + ks_data(x.data_waznosci) : ''}${x.cena_brutto ? ' (zakup ' + ks_zl(x.cena_brutto) + ')' : ''}`).join(' · ')}</div>` : '';
+    const inneNazwy = h.nazwy_wczesniejsze || [];
+    const nazwy = inneNazwy.length ? `<div style="font-size:12px; color:#64748b; margin-top:6px;">Wcześniejsze nazwy tego produktu: ${inneNazwy.map(escHtml).join(', ')}</div>` : '';
+    box.innerHTML = `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">${kafle}</div>
+        <div style="overflow-x:auto;"><table id="ks-tabela" style="width:100%; min-width:0 !important; border-collapse:collapse; font-size:13px;"><thead><tr style="background:#f8fafc; color:#64748b; font-size:11px; text-transform:uppercase; letter-spacing:.03em;"><th style="text-align:left; padding:8px 10px;">Data</th><th style="text-align:left; padding:8px 10px;">Zdarzenie</th><th style="text-align:left; padding:8px 10px;">Kto</th><th style="text-align:right; padding:8px 10px;">Ruch</th><th style="text-align:right; padding:8px 10px;">Stan po</th><th style="text-align:left; padding:8px 10px;">Uwagi</th></tr></thead><tbody>${wiersze || '<tr><td colspan="6" style="padding:14px; color:#94a3b8;">Dziennik nie ma wpisów o tym produkcie.</td></tr>'}${roznica}</tbody></table></div>
+        ${partie}${nazwy}
+        <div style="font-size:11.5px; color:#94a3b8; margin-top:10px;">Historia składa się z Dziennika zdarzeń, Sprzedaży i stanu Magazynu. „Bez sprzedaży w systemie” to ręczna zmiana ilości: zużycie w gabinecie, sprzedaż poza systemem albo poprawka po liczeniu. Od teraz przy takiej zmianie można podać powód.</div>`;
+}
+function ks_kopiuj() {
+    const tb = document.querySelector('#ks-tabela tbody'); if (!tb) return;
+    const naglowek = ['Data', 'Zdarzenie', 'Kto', 'Ruch', 'Stan po', 'Uwagi'].join('\t');
+    const rows = Array.from(tb.querySelectorAll('tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.innerText.replace(/\s+/g, ' ').trim()).join('\t')).join('\n');
+    navigator.clipboard.writeText(naglowek + '\n' + rows).then(() => alert('Skopiowano historię do schowka. Wklej w Excelu.')).catch(() => alert('Nie udało się skopiować.'));
+}
+// Analiza → Kontrola stanu: lista zbiorcza
+function ks_listaInit() { ks_aktualizujWidocznosc(); ks_listaZaladuj(); }
+async function ks_listaZaladuj() {
+    const box = document.getElementById('ks_l-tresc'); if (!box) return;
+    if (!ks_mozeWidziec()) { box.innerHTML = '<div style="color:#94a3b8; font-size:13px; padding:10px;">Widok dla managera i administratora.</div>'; return; }
+    box.innerHTML = '<div style="color:#94a3b8; font-size:13px; padding:10px;">Liczę…</div>';
+    try {
+        const d = await ks_api('ks_lista');
+        if (d.status !== 'success') { box.innerHTML = `<div style="color:#dc2626; font-size:13px; padding:10px;">${escHtml(d.message || 'Błąd.')}</div>`; return; }
+        ks_lista = d.lista || []; ks_listaRender();
+    } catch (e) { box.innerHTML = '<div style="color:#dc2626; font-size:13px; padding:10px;">Nie udało się pobrać listy.</div>'; }
+}
+function ks_listaFiltr(f, btn) { ks_filtr = f; document.querySelectorAll('#ks_l-filtry .filter-btn').forEach(b => b.classList.toggle('active', b === btn)); ks_listaRender(); }
+function ks_listaRender() {
+    const box = document.getElementById('ks_l-tresc'); if (!box) return;
+    const szukaj = String((document.getElementById('ks_l-szukaj') || {}).value || '').toLowerCase().trim();
+    let lista = ks_lista.slice();
+    if (ks_filtr === 'bez_sprzedazy') lista = lista.filter(p => p.bez_sprzedazy_12m > 0);
+    else if (ks_filtr === 'ponizej_min') lista = lista.filter(p => p.ponizej_min);
+    else if (ks_filtr === 'lezaki') lista = lista.filter(p => p.lezak);
+    if (szukaj) lista = lista.filter(p => String(p.nazwa).toLowerCase().includes(szukaj));
+    const liczniki = { wszystkie: ks_lista.length, bez_sprzedazy: ks_lista.filter(p => p.bez_sprzedazy_12m > 0).length, ponizej_min: ks_lista.filter(p => p.ponizej_min).length, lezaki: ks_lista.filter(p => p.lezak).length };
+    Object.keys(liczniki).forEach(k => { const el = document.getElementById('ks_l-n-' + k); if (el) el.textContent = '(' + liczniki[k] + ')'; });
+    if (!lista.length) { box.innerHTML = '<div style="color:#94a3b8; font-size:13px; padding:14px;">Nic do pokazania w tym filtrze.</div>'; return; }
+    const wiersz = (p) => `<tr style="border-bottom:1px solid #f1f5f9;">
+        <td style="padding:8px 10px;"><span class="cat-badge ${p.kategoria === 'Detal' ? 'cat-detal' : 'cat-pro'}">${escHtml(String(p.kategoria || '').toUpperCase())}</span> <b>${escHtml(p.nazwa)}</b></td>
+        <td style="padding:8px 10px; text-align:right; font-weight:700; color:${p.ponizej_min ? '#dc2626' : '#0f172a'};">${ks_szt(p.stan)}</td>
+        <td style="padding:8px 10px; text-align:right; color:#64748b;">${ks_szt(p.min)}</td>
+        <td style="padding:8px 10px; color:${p.lezak ? '#b45309' : '#0f172a'}; white-space:nowrap;">${p.ostatnia_sprzedaz ? ks_data(p.ostatnia_sprzedaz) + ' <span style="font-size:11px; color:#94a3b8;">(' + p.dni_od_sprzedazy + ' dni)</span>' : '<span style="color:#94a3b8;">nigdy</span>'}</td>
+        <td style="padding:8px 10px; text-align:right;">${ks_szt(p.sprzedano_12m)}</td>
+        <td style="padding:8px 10px; text-align:right; font-weight:700; color:${p.bez_sprzedazy_12m > 0 ? '#b45309' : '#94a3b8'};">${ks_szt(p.bez_sprzedazy_12m)}</td>
+        <td style="padding:4px 6px; text-align:center;">${ks_przycisk(p.nazwa)}</td></tr>`;
+    box.innerHTML = `<div style="overflow-x:auto;"><table id="ks_l-tabela" style="width:100%; min-width:0 !important; border-collapse:collapse; font-size:13px;"><thead><tr style="background:#f8fafc; color:#64748b; font-size:11px; text-transform:uppercase; letter-spacing:.03em;"><th style="text-align:left; padding:8px 10px;">Produkt</th><th style="text-align:right; padding:8px 10px;">Stan</th><th style="text-align:right; padding:8px 10px;">Min</th><th style="text-align:left; padding:8px 10px;">Ostatnia sprzedaż</th><th style="text-align:right; padding:8px 10px;">Sprzedano 12 mies.</th><th style="text-align:right; padding:8px 10px;">Wyszło bez sprzedaży 12 mies.</th><th style="padding:8px 10px;">Historia</th></tr></thead><tbody>${lista.map(wiersz).join('')}</tbody></table></div>`;
+}
+// ═══════════════ koniec: KONTROLA STANU ═══════════════
 
 // ═══════════════════════════════════════════════════════════════
 // 🎫 ZGŁOSZENIA DO ESTELIO (tickety) — 2026-10-11
@@ -33297,6 +33435,17 @@ initTheme();
     </script>
 	
 	<!-- popup z edycja -->
+	<!-- Kontrola stanu (23.12.2026): karta „Historia stanu” produktu — otwierana z Magazynu i z Analizy → Kontrola stanu -->
+	<div id="ks-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:10000; justify-content:center; align-items:center; backdrop-filter:blur(2px);" onclick="if (event.target === this) ks_zamknij()">
+	    <div style="background:#fff; width:96%; max-width:1000px; max-height:92vh; overflow:auto; padding:22px 24px; border-radius:15px; box-shadow:0 20px 25px rgba(0,0,0,0.1); box-sizing:border-box;">
+	        <div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start; flex-wrap:wrap; margin-bottom:12px;">
+	            <div><div style="font-size:11px; color:#64748b; text-transform:uppercase; letter-spacing:.04em;">Historia stanu</div><h3 id="ks-tytul" style="margin:2px 0 0; color:var(--primary); font-size:18px;"></h3></div>
+	            <div style="display:flex; gap:8px;"><button type="button" class="bd-btn-mini" onclick="ks_kopiuj()" title="Skopiuj tabelę do schowka i wklej w Excelu">📋 Kopiuj do Excela</button><button type="button" onclick="ks_zamknij()" style="background:#e5e7eb; border:none; padding:8px 14px; border-radius:8px; cursor:pointer;">Zamknij</button></div>
+	        </div>
+	        <div id="ks-tresc"></div>
+	    </div>
+	</div>
+
 	<div id="edit-product-overlay" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 10000; justify-content: center; align-items: center; backdrop-filter: blur(2px);">
     <div style="background: white; width: 90%; max-width: 500px; padding: 30px; border-radius: 15px; box-shadow: 0 20px 25px rgba(0,0,0,0.1);">
         <h3 style="margin-top:0; color:var(--primary);">Edycja Produktu</h3>
@@ -33317,12 +33466,26 @@ initTheme();
             <div class="form-grid" style="display:grid; grid-template-columns: 1fr 1fr; gap:15px; margin-bottom:15px;">
                 <div>
                     <label>Ilość:</label>
-                    <input type="number" id="ep_ilosc" required min="0" step="0.001">
+                    <input type="number" id="ep_ilosc" required min="0" step="0.001" oninput="ep_powodToggle()">
                 </div>
                 <div>
                     <label>Data ważności:</label>
                     <input type="date" id="ep_waznosc" required>
                 </div>
+            </div>
+            <!-- Kontrola stanu (23.12.2026): powód ręcznej zmiany ilości — pokazuje się, gdy ilość różni się od stanu; trafia do Dziennika i do historii stanu -->
+            <div id="ep_powod-wrap" style="display:none; margin-bottom:15px;">
+                <label>Powód zmiany ilości (do historii stanu):</label>
+                <select id="ep_powod">
+                    <option value="">— nie podaję —</option>
+                    <option value="zużycie w gabinecie">zużycie w gabinecie</option>
+                    <option value="sprzedaż poza systemem">sprzedaż poza systemem</option>
+                    <option value="liczenie / inwentaryzacja">liczenie / inwentaryzacja</option>
+                    <option value="uszkodzenie / przeterminowanie">uszkodzenie / przeterminowanie</option>
+                    <option value="pomyłka przy przyjęciu">pomyłka przy przyjęciu</option>
+                    <option value="prezent / próbka">prezent / próbka</option>
+                    <option value="inny powód">inny powód</option>
+                </select>
             </div>
 
             <div class="form-grid" style="display:grid; grid-template-columns: 1fr 1fr; gap:15px; margin-bottom:20px;">
