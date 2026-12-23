@@ -9626,8 +9626,8 @@ ANALIZA MANAGER
     <button class="an_tab" onclick="an_goTo('bi')"                 data-view="bi">🧠 BI</button>
     <button class="an_tab" onclick="an_goTo('akcje_upominkowe')"   data-view="akcje_upominkowe">🎁 Upominki</button>
     <button class="an_tab" onclick="an_goTo('archiwum')"           data-view="archiwum">🗂 Dodaj archiwalne</button>
-    <!-- Kontrola stanu (23.12.2026): historia ruchów każdego produktu z Magazynu; manager/admin — ks_aktualizujWidocznosc() -->
-    <button class="an_tab" id="an_tab-kontrola-stanu" onclick="an_goTo('kontrola_stanu')" data-view="kontrola_stanu" style="display:none;">📦 Kontrola stanu</button>
+    <!-- Kontrola stanu (23.12.2026): historia ruchów każdego produktu z Magazynu; każda rola, także recepcja — ks_aktualizujWidocznosc() -->
+    <button class="an_tab" id="an_tab-kontrola-stanu" onclick="an_goTo('kontrola_stanu')" data-view="kontrola_stanu">📦 Kontrola stanu</button>
 </div>
 
 <div id="an_view-dashboard" style="display:none;">
@@ -23052,12 +23052,13 @@ function ustawCzasRetencji(dni, btn) {
 // wyłącznie w profilu pojedynczego klienta. Tu dostaje gotową listę do wysyłki.
 window.__smsBaza = { lista: [], zgoda: 'sms' };
 
-// ═══════════════ KONTROLA STANU (23.12.2026) — historia ruchów produktu złożona z Dziennika; manager/admin; dla każdego salonu ═══════════════
+// ═══════════════ KONTROLA STANU (23.12.2026) — historia ruchów produktu złożona z Dziennika; każda rola, także recepcja; dla każdego salonu ═══════════════
 // Karta „Historia stanu” otwiera się z Magazynu (ikona przy produkcie) i z Analizy → Kontrola stanu (lista zbiorcza). Serwer: routes/kontrola-stanu.js.
-const KS_ROLE = ['manager', 'admin', 'megaadmin'];
+// Właściciel 23.12.2026: „do tego ma też mieć dostęp recepcja” — dlatego bez ograniczenia roli (KS_ROLE zostaje pusta = wszyscy).
+const KS_ROLE = [];
 const ICON_HISTORIA = '<svg class="icon-action" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>';
 let ks_h = null, ks_lista = [], ks_filtr = 'wszystkie';
-function ks_mozeWidziec() { return KS_ROLE.includes(String(localStorage.getItem('boczki_pracownik_rola') || '').toLowerCase().trim()); }
+function ks_mozeWidziec() { return KS_ROLE.length === 0 || KS_ROLE.includes(String(localStorage.getItem('boczki_pracownik_rola') || '').toLowerCase().trim()); }
 function ks_kto() { return { rola: localStorage.getItem('boczki_pracownik_rola') || '', pracownik: localStorage.getItem('boczki_pracownik_imie') || (typeof currentUser !== 'undefined' ? currentUser : '') || '' }; }
 function ks_api(action, dane) { return fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, ...(dane || {}), ...ks_kto() }) }).then(r => r.json()); }
 function ks_zl(v) { return (Number(v) || 0).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' zł'; }
@@ -23129,7 +23130,7 @@ function ks_kopiuj() {
 function ks_listaInit() { ks_aktualizujWidocznosc(); ks_listaZaladuj(); }
 async function ks_listaZaladuj() {
     const box = document.getElementById('ks_l-tresc'); if (!box) return;
-    if (!ks_mozeWidziec()) { box.innerHTML = '<div style="color:#94a3b8; font-size:13px; padding:10px;">Widok dla managera i administratora.</div>'; return; }
+    if (!ks_mozeWidziec()) { box.innerHTML = '<div style="color:#94a3b8; font-size:13px; padding:10px;">Ten widok nie jest dostępny dla Twojej roli.</div>'; return; }
     box.innerHTML = '<div style="color:#94a3b8; font-size:13px; padding:10px;">Liczę…</div>';
     try {
         const d = await ks_api('ks_lista');

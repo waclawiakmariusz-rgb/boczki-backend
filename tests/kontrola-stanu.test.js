@@ -115,10 +115,19 @@ describe('czyste funkcje', () => {
 });
 
 describe('POST /api (ks_*)', () => {
-    test('recepcja: odmowa z kodem ROLA, bez zapytań do bazy', async () => {
-        const db = atrapaBazy([]);
+    test('recepcja ma taki sam dostęp jak manager (decyzja właściciela 23.12.2026)', async () => {
+        const db = atrapaBazy([[/FROM Magazyn/, PARTIE]]);
         const r = await post(app(db), { action: 'ks_historia', nazwa: 'Krem X', rola: 'Recepcja' });
-        expect(r.body).toMatchObject({ status: 'error', code: 'ROLA' });
+        expect(r.body.status).toBe('success');
+        expect(r.body.podsumowanie.stan_dzis).toBe(1);
+        const bez = await post(app(atrapaBazy([])), { action: 'ks_lista', rola: '' });
+        expect(bez.body.status).toBe('success');
+    });
+
+    test('bez tenant_id — błąd, bez zapytań', async () => {
+        const db = atrapaBazy([]);
+        const r = await request(app(db)).post('/api/kontrola-stanu').send({ action: 'ks_lista' });
+        expect(r.body.status).toBe('error');
         expect(db.zap.length).toBe(0);
     });
 
@@ -206,16 +215,17 @@ describe('wpięcie: server.js i panel', () => {
         for (const f of ['ks_otworz', 'ks_render', 'ks_kopiuj', 'ks_listaInit', 'ks_listaRender', 'ks_listaFiltr', 'ep_powodToggle', 'ks_mozeWidziec']) expect(INDEX).toContain(`function ${f}(`);
     });
 
-    test('ks_przycisk: nic dla recepcji, ikona dla managera; apostrof w nazwie nie psuje atrybutu', () => {
+    test('ks_przycisk: ikona dla recepcji i managera (KS_ROLE pusta = wszyscy); apostrof w nazwie nie psuje atrybutu', () => {
         const blok = INDEX.slice(INDEX.indexOf('const KS_ROLE = '), INDEX.indexOf('koniec: KONTROLA STANU'));
+        expect(blok.startsWith('const KS_ROLE = [];')).toBe(true);
         const wytnij = (h) => { const s = blok.indexOf(h); let i = blok.indexOf('{', s), g = 0; for (; i < blok.length; i++) { if (blok[i] === '{') g++; else if (blok[i] === '}') { g--; if (g === 0) return blok.slice(s, i + 1); } } };
-        const src = "const ICON_HISTORIA = 'IKONA'; const KS_ROLE = ['manager', 'admin', 'megaadmin'];" + wytnij('function ks_mozeWidziec()') + wytnij('function ks_przycisk(nazwa)') + '; return ks_przycisk;';
+        const zbuduj = (role) => new Function('localStorage', `const ICON_HISTORIA = 'IKONA'; const KS_ROLE = ${JSON.stringify(role)};` + wytnij('function ks_mozeWidziec()') + wytnij('function ks_przycisk(nazwa)') + '; return ks_przycisk;');
         const store = { v: 'Recepcja' };
-        const f = new Function('localStorage', src)({ getItem: () => store.v });
-        expect(f("L'Oréal Krem")).toBe('');
+        const f = zbuduj([])({ getItem: () => store.v });
+        expect(f("L'Oréal Krem")).toContain("ks_otworz('L%27Or%C3%A9al%20Krem')");
         store.v = 'Manager';
-        const html = f("L'Oréal Krem");
-        expect(html).toContain("ks_otworz('L%27Or%C3%A9al%20Krem')");
-        expect(html).toContain('IKONA');
+        expect(f("L'Oréal Krem")).toContain('IKONA');
+        const tylkoManager = zbuduj(['manager'])({ getItem: () => 'Recepcja' });   // mechanizm ograniczenia nadal działa, gdyby kiedyś był potrzebny
+        expect(tylkoManager('Krem')).toBe('');
     });
 });

@@ -9,11 +9,11 @@
 //  • Sprzedaż: wiersze „Kosmetyk: <nazwa>” / „Suplement: <nazwa>” dają klientkę, kwotę i formę płatności do wpisu sprzedaży;
 //  • Magazyn: stan dziś i partie — kotwica. Gdy suma ruchów nie schodzi się ze stanem, karta mówi to wprost („różnica niewyjaśniona”).
 // Zmiany nazwy produktu śledzimy po wpisie „Nazwa: stara -> nowa”, więc historia idzie za produktem mimo literówek poprawianych po drodze.
-// Widoczność: manager/admin/megaadmin (kod ROLA dla recepcji). Dla każdego salonu, bez dodatku.
+// Widoczność: każda zalogowana osoba salonu, TAKŻE RECEPCJA (decyzja właściciela 23.12.2026: „do tego ma też mieć dostęp recepcja”) —
+// to te same dane, które recepcja widzi w Magazynie, Sprzedaży i Dzienniku, tylko poukładane. Dla każdego salonu, bez dodatku.
 'use strict';
 const express = require('express');
 
-const ROLE = new Set(['manager', 'admin', 'megaadmin']);
 const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 const n3 = (v) => Math.round((Number(v) || 0) * 1000) / 1000;
 const norm = (t) => String(t == null ? '' : t).toLowerCase().replace(/\s+/g, ' ').trim();
@@ -205,8 +205,7 @@ module.exports = (db, opts = {}) => {
     const d = req.body || {};
     const { action, tenant_id } = d;
     if (!tenant_id) return res.json({ status: 'error', message: 'Brak tenant_id.' });
-    const rola = s(d.rola, 50).toLowerCase();
-    if (!ROLE.has(rola)) return res.json({ status: 'error', code: 'ROLA', message: 'Kontrolę stanu widzi manager albo administrator salonu.' });
+    // bez sprawdzania roli: sesja i tenant są sprawdzone w server.js, a historia stanu należy się każdej osobie z salonu, także recepcji
     try {
       if (action === 'ks_historia') {
         const nazwa = s(d.nazwa, 255);

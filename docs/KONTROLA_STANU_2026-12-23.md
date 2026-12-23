@@ -32,7 +32,9 @@ Produkt o dłuższej nazwie (np. „… MINI”) nie miesza się z krótszą, bo
 - **Edycja produktu → „Powód zmiany ilości”** — pole pokazuje się tylko, gdy ilość różni się od stanu; opcje: zużycie w gabinecie, sprzedaż poza
   systemem, liczenie / inwentaryzacja, uszkodzenie / przeterminowanie, pomyłka przy przyjęciu, prezent / próbka, inny powód. Serwer dokleja
   `| Powód: …` na końcu wpisu EDYCJA PRODUKTU (routes/magazyn.js, pole opcjonalne, stare panele go nie wysyłają), karta pokazuje go przy ruchu.
-- **Widoczność:** manager / admin / megaadmin (panel chowa ikonę i chip, serwer odmawia z kodem ROLA). Dla każdego salonu, bez dodatku.
+- **Widoczność:** każda zalogowana osoba salonu, TAKŻE RECEPCJA — właściciel 23.12 (po pierwszym pushu na dev): „do tego ma też mieć dostęp
+  recepcja”. Serwer nie sprawdza roli (sesję i tenant sprawdza server.js); w panelu `KS_ROLE = []` = wszyscy (mechanizm ograniczenia zostaje
+  na przyszłość). Dla każdego salonu, bez dodatku.
 
 ## Pliki
 - `routes/kontrola-stanu.js` — czyste funkcje `nazwyProduktu`, `ruchZWpisu`, `zbudujHistorie`, `zbudujListe`; router POST `/kontrola-stanu`:

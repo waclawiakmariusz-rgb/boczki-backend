@@ -1,7 +1,7 @@
 {
   "nazwa": "kontrola-stanu",
   "modul": "Kontrola stanu — historia ruchów produktu z Dziennika, lista zbiorcza w Analizie, powód ręcznej zmiany ilości (23.12.2026)",
-  "opis": "Ola (manager, demo-test). Zasiew: produkt „PRÓBA-KS Krem kontrolny” w dwóch partiach (0 i 3 szt.) z historią w Dzienniku: przyjęcie 2 pod starą nazwą, zmiana nazwy, ręczne zejście 2→1 (Marta), przyjęcie 3, sprzedaż 1 (Anna, Ewa Testowa, 120 zł). Karta historii z Magazynu, telefon, Analiza → Kontrola stanu z filtrami, edycja ilości z powodem i jej ślad w historii, recepcja bez dostępu. Baza IZOLOWANA, zasiew przed i sprzątanie po.",
+  "opis": "Ola (manager, demo-test). Zasiew: produkt „PRÓBA-KS Krem kontrolny” w dwóch partiach (0 i 3 szt.) z historią w Dzienniku: przyjęcie 2 pod starą nazwą, zmiana nazwy, ręczne zejście 2→1 (Marta), przyjęcie 3, sprzedaż 1 (Anna, Ewa Testowa, 120 zł). Karta historii z Magazynu, telefon, Analiza → Kontrola stanu z filtrami, edycja ilości z powodem i jej ślad w historii, recepcja z takim samym dostępem. Baza IZOLOWANA, zasiew przed i sprzątanie po.",
   "pracownik": "Ola",
   "pin": "1111",
   "rola": "manager",
@@ -43,7 +43,7 @@
     { "zrzut": "k06-historia-z-powodem" },
     { "js": "(function(){ ks_zamknij(); localStorage.setItem('boczki_pracownik_rola', 'Recepcja'); ks_aktualizujWidocznosc(); ks_listaRender(); renderMagazyn(window.daneCache || []); window.__ks = null; ks_api('ks_historia', { nazwa: 'PRÓBA-KS Krem kontrolny' }).then(function(d){ window.__ks = d; }); return 'recepcja'; })()", "opis": "ta sama osoba jako recepcja" },
     { "czekaj": 1500 },
-    { "sprawdz": "(function(){ var chip = document.getElementById('an_tab-kontrola-stanu'); var row = Array.from(document.querySelectorAll('#tabela-body tr')).find(function(r){ return /PRÓBA-KS Krem kontrolny/.test(r.innerText); }); var wLiscie = document.querySelectorAll('#ks_l-tabela button[title^=\"Historia stanu\"]').length; return chip.style.display === 'none' && !!row && !row.querySelector('button[title^=\"Historia stanu\"]') && wLiscie === 0 && !!window.__ks && window.__ks.code === 'ROLA'; })()", "opis": "recepcja: chip ukryty, brak ikon historii w Magazynie i na liście, serwer odmawia (kod ROLA)" },
+    { "sprawdz": "(function(){ var chip = document.getElementById('an_tab-kontrola-stanu'); var row = Array.from(document.querySelectorAll('#tabela-body tr')).find(function(r){ return /PRÓBA-KS Krem kontrolny/.test(r.innerText); }); var wLiscie = document.querySelectorAll('#ks_l-tabela button[title^=\"Historia stanu\"]').length; return chip.style.display !== 'none' && !!row && !!row.querySelector('button[title^=\"Historia stanu\"]') && wLiscie > 0 && !!window.__ks && window.__ks.status === 'success' && window.__ks.podsumowanie.stan_dzis === 2; })()", "opis": "recepcja widzi to samo: chip, ikony historii w Magazynie i na liście, serwer odpowiada historią (stan 2)" },
     { "js": "(function(){ localStorage.setItem('boczki_pracownik_rola', 'manager'); ks_aktualizujWidocznosc(); return 'rola przywrócona'; })()", "opis": "przywrócenie roli managera" }
   ]
 }
