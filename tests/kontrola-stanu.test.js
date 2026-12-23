@@ -114,6 +114,72 @@ describe('czyste funkcje', () => {
     });
 });
 
+describe('poprawki po zgłoszeniu z 23.12.2026 („estGen Aktywna pasta”: jedna sprzedaż pokazana dwa razy)', () => {
+    const partia = (ilosc) => [{ ...PARTIE[0], nazwa_produktu: 'Pasta', ilosc }];
+    const przyjecie = { data_zdarzenia: '2026-04-01 19:38:57', akcja: 'SYSTEM', pracownik: 'Marta', opis: 'Pasta (3 szt.) [Detal]' };
+    const wpis = (kiedy) => ({ data_zdarzenia: kiedy, akcja: 'SPRZEDAŻ DETAL', pracownik: 'DominikaD', opis: 'Pasta: [ID:P1 -1] ' });
+    const sprz = (id, kiedy, klient) => ({ id, data_sprzedazy: kiedy, klient, zabieg: 'Kosmetyk: Pasta', szczegoly: '1 szt.', kwota: '150.00', platnosc: 'Karta', sprzedawca: 'DominikaD', status: 'AKTYWNY' });
+    const hist = (logi, sprzedaz, ilosc) => K.zbudujHistorie({ nazwa: 'Pasta', nazwy: ['pasta'], logi, sprzedaz, partie: partia(ilosc), teraz: '2026-12-23T12:00:00' });
+
+    test('Dziennik równo 2 h po Sprzedaży (ten sam paragon): jedna sprzedaż z klientką, stan 3 → 2, bez różnicy', () => {
+        const h = hist([przyjecie, wpis('2026-08-21 12:22:19')], [sprz('S1', '2026-08-21 10:22:19', 'Natalia')], '2.00');
+        expect(h.ruchy.map((r) => [r.typ, r.ruch, r.stan_po])).toEqual([['przyjecie', 3, 3], ['sprzedaz', -1, 2]]);
+        expect(h.ruchy[1]).toMatchObject({ klient: 'Natalia', kwota: 150, sprzedaz_id: 'S1', partie: ['P1'] });
+        expect(h.ruchy[1].bez_dziennika).toBeUndefined();
+        expect(h.podsumowanie).toMatchObject({ stan_dzis: 2, sprzedano_szt: 1, sprzedano_zl: 150, roznica: 0 });
+    });
+
+    test('różnica równo 1 h też łączy, w obie strony; 90 minut to już dwie różne sprawy', () => {
+        expect(hist([przyjecie, wpis('2026-11-10 11:00:10')], [sprz('S1', '2026-11-10 12:00:00', 'A')], '2.00').podsumowanie).toMatchObject({ sprzedano_szt: 1, roznica: 0 });
+        const h = hist([przyjecie, wpis('2026-11-10 11:00:00')], [sprz('S1', '2026-11-10 12:30:00', 'A')], '1.00');
+        expect(h.podsumowanie).toMatchObject({ sprzedano_szt: 2, roznica: 0 });
+        expect(h.ruchy.filter((r) => r.bez_dziennika).length).toBe(1);
+    });
+
+    test('para co do minuty wygrywa z parą przesuniętą: dwie sprzedaże tego samego dnia trafiają do właściwych wpisów', () => {
+        // wpis 12:00 ma sprzedaż 12:00:05 (ten sam czas) i 10:00:10 (równo 2 h wcześniej); drugi wpis 14:00 pasuje tylko do 12:00:05 z przesunięciem
+        const h = hist([przyjecie, wpis('2026-08-21 12:00:00'), wpis('2026-08-21 12:00:20')], [sprz('RANO', '2026-08-21 10:00:10', 'Rano'), sprz('POLUDNIE', '2026-08-21 12:00:05', 'Poludnie')], '1.00');
+        const s = h.ruchy.filter((r) => r.typ === 'sprzedaz');
+        expect(s.map((r) => r.sprzedaz_id).sort()).toEqual(['POLUDNIE', 'RANO']);
+        expect(s.find((r) => r.kiedy === '2026-08-21 12:00:00').sprzedaz_id).toBe('POLUDNIE');
+        expect(h.podsumowanie).toMatchObject({ sprzedano_szt: 2, roznica: 0 });
+    });
+
+    test('nazwa z podwójną spacją: wpisy Dziennika rozpoznane, wzorzec LIKE z % zamiast odstępów i cytowanymi znakami specjalnymi', () => {
+        const n = ['zestaw vitamic c'];
+        expect(K.ruchZWpisu({ akcja: 'PRZYJĘCIE TOWARU', pracownik: 'A', data_zdarzenia: '2026-04-29 10:00:00', opis: 'Zestaw  Vitamic C (2 szt.) [Detal]' }, n)).toMatchObject({ typ: 'przyjecie', ruch: 2 });
+        expect(K.ruchZWpisu({ akcja: 'SPRZEDAŻ DETAL', pracownik: 'A', data_zdarzenia: '2026-05-13 08:17:44', opis: 'Zestaw  Vitamic C: [ID:P9 -1] ' }, n)).toMatchObject({ typ: 'sprzedaz', ruch: -1, partie: ['P9'] });
+        expect(K.ruchZWpisu({ akcja: 'PRZYJĘCIE TOWARU', pracownik: 'A', data_zdarzenia: '2026-04-29 10:00:00', opis: 'Zestaw Vitamic C MINI (2 szt.) [Detal]' }, n)).toBeNull();
+        expect(K.wzorzecLike('Zestaw  Vitamic C ')).toBe('%zestaw%vitamic%c%');
+        expect(K.wzorzecLike('Gel 98% a_b')).toBe('%gel%98\\%%a\\_b%');
+    });
+
+    test('ks_historia: partia o nazwie z podwójną spacją trafia do karty (porównanie po sprowadzeniu odstępów)', async () => {
+        const db = atrapaBazy([
+            [/FROM Logi WHERE tenant_id = \? AND \(/, [{ data_zdarzenia: '2026-04-29 10:00:00', akcja: 'PRZYJĘCIE TOWARU', pracownik: 'A', opis: 'Zestaw  Vitamic C (2 szt.) [Detal]' }]],
+            [/FROM Magazyn/, [{ ...PARTIE[0], id: 'P9', nazwa_produktu: 'Zestaw  Vitamic C', ilosc: '2.00' }, { ...PARTIE[0], id: 'P8', nazwa_produktu: 'Zestaw Vitamic C MINI', ilosc: '7.00' }]],
+        ]);
+        const r = await post(app(db), { action: 'ks_historia', nazwa: 'Zestaw  Vitamic C' });
+        expect(r.body.podsumowanie).toMatchObject({ stan_dzis: 2, weszlo: 2, roznica: 0 });
+        const zapMag = db.zap.find((z) => /FROM Magazyn/.test(z.sql));
+        expect(zapMag.params).toEqual([T, '%zestaw%vitamic%c%']);
+    });
+
+    test('starszy format „(Nowa nazwa: …)”: zmiana nazwy i ilości z jednego wpisu', () => {
+        const w = { akcja: 'SYSTEM', pracownik: 'Marta', data_zdarzenia: '2025-12-29 15:29:19', opis: 'Purles 111 (Nowa nazwa: Purles 111 Soothing Cream): Nazwa: Purles 111 -> Purles 111 Soothing Cream | Ilość: 1 -> 0 | Ważność: 2025-01-01 -> 2025-05-05' };
+        expect(K.ruchZWpisu(w, ['purles 111 soothing cream', 'purles 111'])).toEqual([expect.objectContaining({ typ: 'nazwa', ruch: 0 }), expect.objectContaining({ typ: 'edycja', ruch: -1, bez_sprzedazy: true })]);
+    });
+
+    test('archiwum: partia przeniesiona razem z towarem zdejmuje go ze stanu, przywrócona oddaje; stary wpis bez ilości nie rusza stanu', () => {
+        const w = (akcja, opis) => ({ akcja, pracownik: 'Gosia', data_zdarzenia: '2026-12-24 10:00:00', opis });
+        expect(K.ruchZWpisu(w('ARCHIWIZACJA', 'Pasta - zarchiwizowano (z ilością 2 szt.)'), ['pasta'])).toMatchObject({ typ: 'info', ruch: -2, bez_sprzedazy: true, opis: 'przeniesiono do archiwum razem z 2 szt.' });
+        expect(K.ruchZWpisu(w('PRZYWRÓCENIE', 'Pasta - przywrócono z archiwum (z ilością 1.5 szt.)'), ['pasta'])).toMatchObject({ typ: 'info', ruch: 1.5, opis: 'przywrócono z archiwum razem z 1,5 szt.' });
+        expect(K.ruchZWpisu(w('ARCHIWIZACJA', 'Pasta - zarchiwizowano'), ['pasta'])).toMatchObject({ typ: 'info', ruch: 0, opis: 'przeniesiono do archiwum' });
+        const h = hist([przyjecie, w('ARCHIWIZACJA', 'Pasta - zarchiwizowano (z ilością 2 szt.)')], [], '1.00');
+        expect(h.podsumowanie).toMatchObject({ bez_sprzedazy: 2, roznica: 0 });
+    });
+});
+
 describe('POST /api (ks_*)', () => {
     test('recepcja ma taki sam dostęp jak manager (decyzja właściciela 23.12.2026)', async () => {
         const db = atrapaBazy([[/FROM Magazyn/, PARTIE]]);
@@ -144,7 +210,7 @@ describe('POST /api (ks_*)', () => {
         expect(r.body.ruchy.length).toBe(11);                       // sprzedaż „Krem X MINI” (S9) odfiltrowana po dokładnej nazwie
         expect(r.body.podsumowanie).toMatchObject({ stan_dzis: 1, sprzedano_szt: 2, bez_sprzedazy: 2, roznica: 0 });
         const zapLogi = db.zap.find((z) => /FROM Logi WHERE tenant_id = \? AND \(opis LIKE \? OR opis LIKE \?\)/.test(z.sql));
-        expect(zapLogi.params).toEqual([T, '%krem x%', '%krem x stary%']);
+        expect(zapLogi.params).toEqual([T, '%krem%x%', '%krem%x%stary%']);   // odstępy jako %, bo w bazie nazwa bywa z podwójną spacją
     });
 
     test('ks_lista: cztery zapytania (magazyn, sprzedaż 12 mies., ostatnie sprzedaże, Dziennik 12 mies.) i lista zbiorcza', async () => {
@@ -189,6 +255,28 @@ describe('Magazyn: powód ręcznej zmiany ilości (edit_product)', () => {
         const db2 = atrapaBazy([[/SELECT id, nazwa_produktu, ilosc, data_waznosci/, STARY]]);
         await request(appM(db2)).post('/api/magazyn').send(body({ ilosc: '3.00', powod: 'inny powód' }));
         expect(wpisDziennika(db2)).not.toContain('Powód');
+    });
+});
+
+describe('Magazyn: archiwizacja i przywrócenie partii zapisują ilość w Dzienniku', () => {
+    const M = require('../routes/magazyn');
+    const appM = (db) => { const a = express(); a.use(express.json()); a.use('/api', M(db)); return a; };
+    const wiersz = (ilosc) => [{ id: 'P1', nazwa_produktu: 'Pasta', typ: 'Kremy', ilosc, min: '1.00', jednostka: 'szt.', data_waznosci: '2028-01-01', cena_netto: '10.00', cena_brutto: '12.30', kategoria: 'Detal', kto_dodal: 'Marta', data_dodania: '2026-04-01' }];
+    const wpisDziennika = (db) => { const z = db.zap.find((x) => /INSERT INTO Logi/.test(x.sql)); return z ? z.params.join(' | ') : ''; };
+
+    test('partia z towarem: wpis z ilością; pusta partia: wpis jak dotąd', async () => {
+        const db1 = atrapaBazy([[/SELECT \* FROM Magazyn/, wiersz('2.00')]]);
+        expect((await request(appM(db1)).post('/api/magazyn').send({ action: 'delete', tenant_id: T, id: 'P1', pracownik: 'Gosia' })).body.status).toBe('success');
+        expect(wpisDziennika(db1)).toContain('Pasta - zarchiwizowano (z ilością 2 szt.)');
+        const db2 = atrapaBazy([[/SELECT \* FROM Magazyn/, wiersz('0.00')]]);
+        await request(appM(db2)).post('/api/magazyn').send({ action: 'delete', tenant_id: T, id: 'P1', pracownik: 'Gosia' });
+        expect(wpisDziennika(db2)).toMatch(/Pasta - zarchiwizowano( \||$)/);
+    });
+
+    test('przywrócenie z archiwum partii z towarem: wpis z ilością', async () => {
+        const db = atrapaBazy([[/SELECT \* FROM Archiwum/, wiersz('3.00')]]);
+        expect((await request(appM(db)).post('/api/magazyn').send({ action: 'restore', tenant_id: T, id: 'P1', pracownik: 'Gosia' })).body.status).toBe('success');
+        expect(wpisDziennika(db)).toContain('Pasta - przywrócono z archiwum (z ilością 3 szt.)');
     });
 });
 

@@ -38,13 +38,25 @@ function nazwyProduktu(nazwa, wpisyZmianNazwy) {
   return [...zbior];
 }
 
-// Która ze znanych nazw stoi na początku opisu (najdłuższe dopasowanie), i co jest dalej.
+// Wzorzec LIKE dla nazwy: odstępy zamienione na %, bo w bazie nazwa bywa wpisana z podwójną spacją albo spacją na końcu
+// („Flerage Zestaw  Vitamic…”), a nazwy porównujemy po sprowadzeniu odstępów do jednej spacji. Znaki % _ \ z nazwy są cytowane.
+function wzorzecLike(nazwa) {
+  return '%' + norm(nazwa).split(' ').map((x) => x.replace(/[\\%_]/g, '\\$&')).join('%') + '%';
+}
+
+// Która ze znanych nazw stoi na początku opisu (najdłuższe dopasowanie), i co jest dalej. Odstępy w opisie mogą być wielokrotne,
+// dlatego nazwę dopasowujemy wyrażeniem z \s+ między słowami, a resztę tniemy z oryginalnego opisu (nie po długości nazwy).
+const RE_NAZW = new Map();
 function odetnijNazwe(opis, nazwy) {
-  const o = norm(opis);
-  let best = '';
-  for (const n of nazwy) if (n && o.startsWith(n) && n.length > best.length) best = n;
-  if (!best) return null;
-  return { nazwa: best, reszta: String(opis).slice(best.length).trim() };
+  let best = null;
+  for (const n of nazwy) {
+    if (!n) continue;
+    let re = RE_NAZW.get(n);
+    if (!re) { re = new RegExp('^\\s*' + n.split(' ').map(esc).join('\\s+'), 'i'); if (RE_NAZW.size < 5000) RE_NAZW.set(n, re); }
+    const m = re.exec(String(opis));
+    if (m && (!best || n.length > best.nazwa.length)) best = { nazwa: n, reszta: String(opis).slice(m[0].length).trim() };
+  }
+  return best;
 }
 
 // Klasyfikacja jednego wpisu Dziennika → ruch (albo null, gdy to nie ruch tego produktu).
@@ -61,7 +73,8 @@ function ruchZWpisu(w, nazwy) {
   }
   const c = odetnijNazwe(opis, nazwy);
   if (!c) return null;
-  const r = c.reszta;
+  // starszy format edycji: „<stara nazwa> (Nowa nazwa: <nowa>): Nazwa: … | Ilość: a -> b” — dopisek w nawiasie pomijamy
+  const r = c.reszta.replace(/^\(Nowa nazwa:.*?\)\s*(?=:)/, '');
   let m;
   if ((m = /^\((\d+(?:[.,]\d+)?)\s*szt\.?\)\s*(?:\[([^\]]*)\])?/.exec(r))) {
     return { ...baza, typ: 'przyjecie', ruch: num(m[1]), opis: akcja === 'SYSTEM' ? 'stan otwarcia w systemie' : 'przyjęcie towaru' + (m[2] ? ` [${m[2]}]` : '') };
@@ -91,8 +104,15 @@ function ruchZWpisu(w, nazwy) {
     }
     return wynik.length ? wynik : null;
   }
-  if (/^-\s*zarchiwizowano/.test(r)) return { ...baza, typ: 'info', ruch: 0, opis: 'przeniesiono do archiwum' };
-  if (/^-\s*przywrócono z archiwum/.test(r)) return { ...baza, typ: 'info', ruch: 0, opis: 'przywrócono z archiwum' };
+  // Archiwum: od 23.12.2026 wpis niesie ilość partii („(z ilością N szt.)”) — partia z towarem zabiera go ze stanu, a przywrócona oddaje.
+  if ((m = /^-\s*zarchiwizowano(?:\s*\(z ilością\s*(\d+(?:[.,]\d+)?)\s*szt\.?\))?/.exec(r))) {
+    const il = m[1] ? num(m[1]) : 0;
+    return { ...baza, typ: 'info', ruch: il ? -n3(il) : 0, opis: il ? `przeniesiono do archiwum razem z ${String(il).replace('.', ',')} szt.` : 'przeniesiono do archiwum', bez_sprzedazy: il > 0 };
+  }
+  if ((m = /^-\s*przywrócono z archiwum(?:\s*\(z ilością\s*(\d+(?:[.,]\d+)?)\s*szt\.?\))?/.exec(r))) {
+    const il = m[1] ? num(m[1]) : 0;
+    return { ...baza, typ: 'info', ruch: n3(il), opis: il ? `przywrócono z archiwum razem z ${String(il).replace('.', ',')} szt.` : 'przywrócono z archiwum' };
+  }
   if (/^-\s*nie zamawiamy ponownie/.test(r)) return { ...baza, typ: 'info', ruch: 0, opis: 'wycofano z listy „Co zamówić?”' };
   if (/^-\s*znów zamawiamy/.test(r)) return { ...baza, typ: 'info', ruch: 0, opis: 'przywrócono na listę „Co zamówić?”' };
   return null;
@@ -116,14 +136,23 @@ function zbudujHistorie({ nazwa, nazwy, logi, sprzedaz, partie, teraz }) {
     status: String(x.status || 'AKTYWNY').toUpperCase(), szt: (() => { const m = RE_SZT.exec(String(x.szczegoly || '')); return m ? num(m[1]) : 1; })(), uzyta: false,
   }));
   const ms = (k) => new Date(String(k).replace(' ', 'T')).getTime() || 0;
-  ruchy.filter((r) => r.typ === 'sprzedaz').forEach((r) => {
-    const kand = sprz.filter((x) => !x.uzyta && Math.abs(ms(x.kiedy) - ms(r.kiedy)) <= 3 * 60 * 1000 && n3(x.szt) === n3(-r.ruch))
-      .sort((a, b) => Math.abs(ms(a.kiedy) - ms(r.kiedy)) - Math.abs(ms(b.kiedy) - ms(r.kiedy)))[0];
-    if (!kand) return;
-    kand.uzyta = true;
-    r.klient = kand.klient; r.kwota = kand.kwota; r.platnosc = kand.platnosc; r.sprzedaz_id = kand.id; r.usunieta = kand.status === 'USUNIĘTY';
-    r.opis = `sprzedaż${kand.klient ? ', ' + kand.klient : ''}${kand.usunieta ? ' (później usunięta)' : ''}`;
-    if (!kand.sprzedawca || norm(kand.sprzedawca) !== norm(r.kto)) r.kto = kand.sprzedawca || r.kto;
+  // Zegary Dziennika i Sprzedaży bywały rozjechane o pełne godziny (Boczki, sierpień–wrzesień 2026: Dziennik równo +2 h wobec Sprzedaży
+  // dla tego samego paragonu). Bez tego jedna sprzedaż wychodziła na karcie dwa razy: raz „bez wpisu w Dzienniku”, raz bez klientki.
+  // Parujemy więc w trzech przejściach: najpierw ten sam czas, potem różnica równo 1 h, potem równo 2 h — każde z tolerancją 3 minut.
+  // Kolejność przejść pilnuje, żeby para „co do minuty” nigdy nie przegrała z parą przesuniętą.
+  const OKNO = 3 * 60 * 1000;
+  const GODZINA = 60 * 60 * 1000;
+  const odchylka = (a, b, godzin) => Math.abs(Math.abs(ms(a) - ms(b)) - godzin * GODZINA);
+  [0, 1, 2].forEach((godzin) => {
+    ruchy.filter((r) => r.typ === 'sprzedaz' && !r.sprzedaz_id).forEach((r) => {
+      const kand = sprz.filter((x) => !x.uzyta && n3(x.szt) === n3(-r.ruch) && odchylka(x.kiedy, r.kiedy, godzin) <= OKNO)
+        .sort((a, b) => odchylka(a.kiedy, r.kiedy, godzin) - odchylka(b.kiedy, r.kiedy, godzin))[0];
+      if (!kand) return;
+      kand.uzyta = true;
+      r.klient = kand.klient; r.kwota = kand.kwota; r.platnosc = kand.platnosc; r.sprzedaz_id = kand.id; r.usunieta = kand.status === 'USUNIĘTY';
+      r.opis = `sprzedaż${kand.klient ? ', ' + kand.klient : ''}${r.usunieta ? ' (później usunięta)' : ''}`;
+      if (!kand.sprzedawca || norm(kand.sprzedawca) !== norm(r.kto)) r.kto = kand.sprzedawca || r.kto;
+    });
   });
   sprz.filter((x) => !x.uzyta && x.status !== 'USUNIĘTY').forEach((x) => {
     ruchy.push({ kiedy: x.kiedy, kto: x.sprzedawca || '—', akcja: 'SPRZEDAŻ', typ: 'sprzedaz', ruch: -n3(x.szt), klient: x.klient, kwota: x.kwota, platnosc: x.platnosc, sprzedaz_id: x.id, bez_dziennika: true,
@@ -145,7 +174,8 @@ function zbudujHistorie({ nazwa, nazwy, logi, sprzedaz, partie, teraz }) {
     weszlo: n3(ruchy.filter((r) => r.typ === 'przyjecie').reduce((a, r) => a + r.ruch, 0)),
     sprzedano_szt: sprzedanoSzt,
     sprzedano_zl: n3(sprzedane.reduce((a, r) => a + (r.kwota || 0), 0)),
-    bez_sprzedazy: n3(ruchy.filter((r) => (r.typ === 'edycja' || r.typ === 'korekta' || r.typ === 'inwentaryzacja') && r.ruch < 0).reduce((a, r) => a + -r.ruch, 0)),
+    // „wyszło bez sprzedaży”: ręczne zmniejszenia ilości, korekty, liczenie i partie przeniesione do archiwum razem z towarem
+    bez_sprzedazy: n3(ruchy.filter((r) => r.bez_sprzedazy && r.ruch < 0).reduce((a, r) => a + -r.ruch, 0)),
     korekty_plus: n3(ruchy.filter((r) => (r.typ === 'edycja' || r.typ === 'korekta' || r.typ === 'inwentaryzacja') && r.ruch > 0).reduce((a, r) => a + r.ruch, 0)),
     przywrocono: n3(ruchy.filter((r) => r.typ === 'przywrocenie').reduce((a, r) => a + r.ruch, 0)),
     pierwsze_zdarzenie: pierwszy.slice(0, 10),
@@ -213,12 +243,13 @@ module.exports = (db, opts = {}) => {
         const zmianyNazw = await q(`SELECT opis FROM Logi WHERE tenant_id = ? AND opis LIKE '%Nazwa: %->%' ORDER BY data_zdarzenia`, [tenant_id]);
         const nazwy = nazwyProduktu(nazwa, zmianyNazw);
         const warunki = nazwy.map(() => `opis LIKE ?`).join(' OR ');
-        const paramyLike = nazwy.map((n) => `%${n}%`);
+        const paramyLike = nazwy.map(wzorzecLike);
         const [logi, sprzedaz, partie] = await Promise.all([
           q(`SELECT data_zdarzenia, akcja, pracownik, opis FROM Logi WHERE tenant_id = ? AND (${warunki}) ORDER BY data_zdarzenia, id`, [tenant_id, ...paramyLike]),
           q(`SELECT id, data_sprzedazy, klient, zabieg, szczegoly, kwota, platnosc, sprzedawca, status FROM Sprzedaz WHERE tenant_id = ? AND (${nazwy.map(() => `LOWER(zabieg) LIKE ?`).join(' OR ')}) ORDER BY data_sprzedazy`,
             [tenant_id, ...paramyLike]).then((rows) => rows.filter((x) => nazwy.includes(norm(String(x.zabieg || '').replace(RE_PREFIKS, ''))))),
-          q(`SELECT id, nazwa_produktu, typ, ilosc, min, kategoria, data_waznosci, cena_netto, cena_brutto, kto_dodal, data_dodania FROM Magazyn WHERE tenant_id = ? AND LOWER(TRIM(nazwa_produktu)) = ? ORDER BY data_dodania`, [tenant_id, norm(nazwa)]),
+          q(`SELECT id, nazwa_produktu, typ, ilosc, min, kategoria, data_waznosci, cena_netto, cena_brutto, kto_dodal, data_dodania FROM Magazyn WHERE tenant_id = ? AND LOWER(nazwa_produktu) LIKE ? ORDER BY data_dodania`, [tenant_id, wzorzecLike(nazwa)])
+            .then((rows) => rows.filter((x) => norm(x.nazwa_produktu) === norm(nazwa))),
         ]);
         const h = zbudujHistorie({ nazwa, nazwy, logi, sprzedaz, partie });
         return res.json({ status: 'success', ...h });
@@ -242,6 +273,7 @@ module.exports = (db, opts = {}) => {
   return router;
 };
 module.exports.nazwyProduktu = nazwyProduktu;
+module.exports.wzorzecLike = wzorzecLike;
 module.exports.ruchZWpisu = ruchZWpisu;
 module.exports.zbudujHistorie = zbudujHistorie;
 module.exports.zbudujListe = zbudujListe;

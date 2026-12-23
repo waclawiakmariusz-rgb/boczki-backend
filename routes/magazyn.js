@@ -203,7 +203,10 @@ module.exports = (db) => {
               if (err2) return res.json({ status: 'error', message: err2.message });
               db.query(`DELETE FROM Magazyn WHERE tenant_id = ? AND id = ?`, [tenant_id, d.id], (err3) => {
                 if (err3) return res.json({ status: 'error', message: err3.message });
-                zapiszLog(tenant_id, 'ARCHIWIZACJA', d.pracownik, `${row.nazwa_produktu} - zarchiwizowano`);
+                // Kontrola stanu (23.12.2026): partia przeniesiona do archiwum razem z towarem zabiera go ze stanu — ilość idzie do wpisu,
+                // żeby karta „Historia stanu” pokazała ten ruch zamiast „różnicy niewyjaśnionej”. Pusta partia: wpis jak dotąd.
+                const ilArch = parseFloat(row.ilosc) || 0;
+                zapiszLog(tenant_id, 'ARCHIWIZACJA', d.pracownik, `${row.nazwa_produktu} - zarchiwizowano${ilArch > 0 ? ` (z ilością ${ilArch} szt.)` : ''}`);
                 return res.json({ status: 'success', message: 'Zarchiwizowano.' });
               });
             }
@@ -225,7 +228,8 @@ module.exports = (db) => {
             (err2) => {
               if (err2) return res.json({ status: 'error', message: err2.message });
               db.query(`DELETE FROM Archiwum WHERE tenant_id = ? AND id = ?`, [tenant_id, d.id], () => {
-                zapiszLog(tenant_id, 'PRZYWRÓCENIE', 'System', `${row.nazwa_produktu} - przywrócono z archiwum`);
+                const ilPrzyw = parseFloat(row.ilosc) || 0;
+                zapiszLog(tenant_id, 'PRZYWRÓCENIE', 'System', `${row.nazwa_produktu} - przywrócono z archiwum${ilPrzyw > 0 ? ` (z ilością ${ilPrzyw} szt.)` : ''}`);
                 return res.json({ status: 'success', message: 'Przywrócono!' });
               });
             }
