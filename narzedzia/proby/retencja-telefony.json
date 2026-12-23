@@ -1,0 +1,44 @@
+{
+  "nazwa": "retencja-telefony",
+  "modul": "Moduł Retencji",
+  "opis": "Zrzuty do filmu o planowaniu telefonów do klientek: wybór kategorii i okna czasowego, lista osób po terminie powrotu, okno notatki z rozmowy z pięcioma efektami, historia kontaktów. Baza izolowana, zasiew zgód na kontakt telefoniczny sprzątany po próbie.",
+  "sekcja": "retencja",
+  "korzen": "#retencja",
+  "czekajPoSekcji": 2500,
+  "przygotuj": "narzedzia/proby/skrypty/retencja-zasiew.js",
+  "posprzataj": "narzedzia/proby/skrypty/retencja-sprzatanie.js",
+  "kroki": [
+    { "viewport": [1440, 900] },
+    { "czekaj": 2000 },
+    { "zrzut": "01-ekran-startowy" },
+
+    { "js": "(function(){ const s=document.getElementById('ret-kat'); s.value='TWARZ'; s.dispatchEvent(new Event('change',{bubbles:true})); return 'kategoria: '+s.value; })()", "opis": "kategoria Twarz" },
+    { "czekaj": 400 },
+    { "js": "(function(){ const b=[...document.querySelectorAll('#retencja .filter-btn')].find(x=>/21/.test(x.textContent)); if(!b) return 'brak przycisku'; b.click(); return b.textContent.trim(); })()", "opis": "okno czasowe 21-60 dni" },
+    { "czekaj": 600 },
+    { "js": "(function(){ generujListeRetencji(); return 'szukam'; })()", "opis": "wyszukanie klientek do kontaktu" },
+    { "czekaj": 1800 },
+    { "js": "(function(){ const w=[...document.querySelectorAll('#retencja-lista tr')]; window.__ret={wierszy:w.length, pierwszy:(w[0]?w[0].innerText.replace(/\\s+/g,' ').slice(0,160):'')}; return JSON.stringify(window.__ret); })()", "opis": "co pokazala lista" },
+    { "zrzut": "02-lista-do-telefonow" },
+
+    { "js": "(function(){ const b=[...document.querySelectorAll('#retencja-lista button')].find(x=>/otatk|zwoń|ontakt|📞/.test(x.textContent)); if(!b) return 'brak przycisku notatki: '+[...document.querySelectorAll('#retencja-lista button')].map(x=>x.textContent.trim()).join(' | '); b.click(); return 'otwarto: '+b.textContent.trim(); })()", "opis": "otwarcie notatki z rozmowy" },
+    { "czekaj": 800 },
+    { "zrzut": "03-notatka-z-rozmowy" },
+    { "js": "(function(){ const s=document.getElementById('ret-modal-status'); return [...s.options].map(o=>o.textContent.trim()).join(' | '); })()", "opis": "mozliwe efekty rozmowy" },
+
+    { "js": "(function(){ const s=document.getElementById('ret-modal-status'); s.value='Oddzwonić później'; s.dispatchEvent(new Event('change',{bubbles:true})); document.getElementById('ret-modal-notatka').value='Prosiła o telefon po 20 listopada, planuje serię na twarz.'; return 'wypelniono'; })()", "opis": "wypelnienie notatki" },
+    { "czekaj": 400 },
+    { "zrzut": "04-notatka-wypelniona" },
+
+    { "js": "(function(){ const o=document.getElementById('retention-modal-overlay'); o.style.display='none'; return 'zamknieto bez zapisu'; })()", "opis": "zamkniecie okna" },
+    { "czekaj": 400 },
+    { "js": "(function(){ const b=[...document.querySelectorAll('#retencja .filter-btn')].find(x=>/60\\+/.test(x.textContent)); if(b){b.click();} generujListeRetencji(); return 'okno 60+'; })()", "opis": "inne okno czasowe" },
+    { "czekaj": 1500 },
+    { "zrzut": "05-okno-60-dni" },
+
+    { "viewport": [390, 844] },
+    { "czekaj": 600 },
+    { "zrzut": "06-telefon" },
+    { "pomiar": true }
+  ]
+}

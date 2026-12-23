@@ -1,0 +1,157 @@
+{
+  "nazwa": "terminarz-umawianie",
+  "modul": "Terminarz",
+  "opis": "Jedno zadanie od początku do końca: dzwoni klientka, recepcja umawia ją na zabieg. Po KAŻDYM kliknięciu powstaje zrzut, a krok zwraca prostokąt klikniętego miejsca (x, y, szerokość, wysokość w układzie zrzutu 1440×900) — film rysuje po tych współrzędnych podświetlenia i kursor, więc trafiają dokładnie tam, gdzie naprawdę się kliknęło. Baza izolowana, wizyta zakładana naprawdę i sprzątana po próbie.",
+  "sekcja": "terminarz",
+  "korzen": "#terminarz",
+  "czekajPoSekcji": 3500,
+  "przygotuj": "narzedzia/proby/skrypty/terminarz-film-zasiew.js",
+  "posprzataj": "narzedzia/proby/skrypty/terminarz-film-sprzatanie.js",
+  "kroki": [
+    {
+      "viewport": [
+        1440,
+        900
+      ]
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "js": "(function(){const d=new Date(Date.now()+86400000).toISOString().slice(0,10); const i=document.getElementById('trm-data'); i.value=d; i.dispatchEvent(new Event('change',{bubbles:true})); return 'dzien: '+d;})()",
+      "opis": "przejscie na jutro — dzien, ktory bedziemy umawiac"
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "zrzut": "00-punkt-wyjscia"
+    },
+    {
+      "js": "(function(){const kol=[...document.querySelectorAll('.trm-kol')]; const r=(kol[0]||document.querySelector('#terminarz')).getBoundingClientRect(); return JSON.stringify({krok:'wolne-pole', x:Math.round(r.left+60), y:500, w:220, h:60});})()",
+      "opis": "miejsce kliknięcia: wolne pole o 10:00 w kolumnie Anny"
+    },
+    {
+      "js": "(function(){const d=new Date(Date.now()+86400000).toISOString().slice(0,10); TRM.nowaWizyta({start: d+' 10:00', pracownik:'Anna'}); return 'otwarto panel nowej wizyty';})()",
+      "opis": "klik w wolne pole otwiera panel"
+    },
+    {
+      "czekaj": 2000
+    },
+    {
+      "zrzut": "01-panel-otwarty"
+    },
+    {
+      "js": "(function(){const i=document.getElementById('trm-k-fraza'); const r=i.getBoundingClientRect(); return JSON.stringify({krok:'pole-klientki', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)});})()",
+      "opis": "miejsce: pole wyszukiwania klientki"
+    },
+    {
+      "js": "(function(){const i=document.getElementById('trm-k-fraza'); i.value='Dąbrowska'; i.dispatchEvent(new Event('input',{bubbles:true})); return 'wpisano nazwisko';})()",
+      "opis": "wpisanie nazwiska"
+    },
+    {
+      "czekaj": 1600
+    },
+    {
+      "zrzut": "02-podpowiedzi"
+    },
+    {
+      "js": "(function(){const w=[...document.querySelectorAll('#trm-panel button, #trm-panel li')].filter(e=>/Dąbrowska/.test(e.textContent)); if(!w.length) return 'brak wynikow'; const r=w[0].getBoundingClientRect(); return JSON.stringify({krok:'wynik-kartoteki', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height), tekst:w[0].textContent.replace(/\\s+/g,' ').trim().slice(0,60)});})()",
+      "opis": "miejsce: podpowiedź z kartoteki"
+    },
+    {
+      "js": "(function(){const w=[...document.querySelectorAll('#trm-panel button, #trm-panel li')].filter(e=>/Dąbrowska/.test(e.textContent)); w[0].click(); return 'wybrano klientke z kartoteki';})()",
+      "opis": "wybór klientki"
+    },
+    {
+      "czekaj": 1600
+    },
+    {
+      "zrzut": "03-klientka-wybrana"
+    },
+    {
+      "czekaj": 700
+    },
+    {
+      "js": "(function(){const k=[...document.querySelectorAll('.trm-usl-karta')].find(e=>/Masaż relaksacyjny/.test(e.textContent)); if(!k) return 'brak karty uslugi'; k.scrollIntoView({block:'center'}); return 'przewinieto liste cennika do zabiegu';})()",
+      "opis": "przewiniecie listy cennika"
+    },
+    {
+      "czekaj": 900
+    },
+    {
+      "zrzut": "04-cennik"
+    },
+    {
+      "js": "(function(){const k=[...document.querySelectorAll('.trm-usl-karta')].find(e=>/Masaż relaksacyjny/.test(e.textContent)); if(!k) return 'brak karty uslugi'; const r=k.getBoundingClientRect(); return JSON.stringify({krok:'zabieg-w-cenniku', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height), tekst:k.textContent.replace(/\\s+/g,' ').trim().slice(0,60)});})()",
+      "opis": "miejsce: zabieg na liście cennika (mierzone na tym samym obrazie co zrzut)"
+    },
+    {
+      "js": "(function(){ TRM.nowaDodajPoz('DEMO-U-MAS'); return 'dodano zabieg'; })()",
+      "opis": "wybór zabiegu"
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "zrzut": "05-szkic-na-siatce"
+    },
+    {
+      "js": "(function(){const s=document.querySelector('.trm-szkic, .trm-propozycja'); if(!s) return 'brak szkicu'; const r=s.getBoundingClientRect(); return JSON.stringify({krok:'szkic', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)});})()",
+      "opis": "miejsce: szkic wizyty na siatce"
+    },
+    {
+      "js": "(function(){const p=document.getElementById('trm-panel'); const c=p.querySelector('.trm-panel-body')||p; c.scrollTop=c.scrollHeight; return 'przewinieto do wyniku';})()",
+      "opis": "zjazd do wyniku sprawdzenia"
+    },
+    {
+      "czekaj": 1200
+    },
+    {
+      "zrzut": "06-wynik-zielony"
+    },
+    {
+      "js": "(function(){const e=[...document.querySelectorAll('#trm-panel *')].find(x=>/Termin dostępny/.test(x.textContent)&&x.children.length<3); if(!e) return 'brak wyniku'; const r=e.getBoundingClientRect(); return JSON.stringify({krok:'wynik', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height), tekst:e.textContent.replace(/\\s+/g,' ').trim().slice(0,80)});})()",
+      "opis": "miejsce: zielony wynik kompletu"
+    },
+    {
+      "js": "(function(){const b=[...document.querySelectorAll('#trm-panel button')].find(x=>/Umów wizytę/.test(x.textContent)); if(!b) return 'brak przycisku'; const r=b.getBoundingClientRect(); return JSON.stringify({krok:'przycisk-zapisu', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)});})()",
+      "opis": "miejsce: przycisk zapisu"
+    },
+    {
+      "js": "(function(){const b=[...document.querySelectorAll('#trm-panel button')].find(x=>/Umów wizytę/.test(x.textContent)); b.click(); return 'kliknieto Umow wizyte';})()",
+      "opis": "zapis wizyty"
+    },
+    {
+      "czekaj": 3000
+    },
+    {
+      "zrzut": "07-po-zapisie"
+    },
+    {
+      "js": "(function(){const p=document.getElementById('trm-panel'); return 'panel po zapisie: '+(p&&!p.hidden?p.textContent.replace(/\\s+/g,' ').trim().slice(0,160):'zamkniety');})()",
+      "opis": "co pokazuje panel po zapisie"
+    },
+    {
+      "js": "(function(){ TRM.panelZamknij(); return 'zamknieto panel'; })()",
+      "opis": "powrot na siatke"
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "zrzut": "08-wizyta-na-siatce"
+    },
+    {
+      "sprawdz": "/Dąbrowska/.test(document.querySelector('#terminarz').textContent)",
+      "opis": "umowiona wizyta jest na siatce"
+    },
+    {
+      "js": "(function(){const k=[...document.querySelectorAll('.trm-karta')].find(x=>/Dąbrowska/.test(x.textContent)); if(!k) return 'brak karty'; const r=k.getBoundingClientRect(); return JSON.stringify({krok:'gotowa-wizyta', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height), tekst:k.textContent.replace(/\\s+/g,' ').trim().slice(0,70)});})()",
+      "opis": "miejsce: gotowa wizyta na siatce"
+    },
+    {
+      "pomiar": true
+    }
+  ]
+}

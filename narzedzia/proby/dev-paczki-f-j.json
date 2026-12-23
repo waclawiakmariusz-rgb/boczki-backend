@@ -1,0 +1,70 @@
+{
+  "nazwa": "dev-paczki-f-j",
+  "modul": "Terminarz",
+  "opis": "Kontrola wdrożenia paczek F–J na ŻYWYM dev (dev.estelio.com.pl, salon demo). TYLKO ODCZYT — dev stoi na tej samej bazie co produkcja, więc narzędzie przepuszcza wyłącznie akcje czytające, a wszystko zapisujące dostaje atrapę i NIE dociera do serwera. Sprawdzamy: wersję wdrożenia, F/R1 odświeżenie widoku bez błędu JS, H/R12 pełny obieg szkicu wizyty (czysto po stronie przeglądarki), J funkcję ładowania pakietów. G/R3 wymaga oznaczenia nieobecności, czyli ZAPISU — sprawdzone osobno na bazie izolowanej.",
+  "korzen": "#trm-root",
+  "kroki": [
+    { "viewport": [1440, 950] },
+    { "czekaj": 2500 },
+    { "js": "(function(){ window.__bledy = []; window.addEventListener('error', function(e){ window.__bledy.push('error: ' + e.message); }); window.addEventListener('unhandledrejection', function(e){ window.__bledy.push('rejection: ' + (e.reason && e.reason.message || e.reason)); }); return 'nasłuch błędów włączony'; })()" },
+    { "js": "(function(){ var m = document.body.textContent.match(/\\d\\d\\.\\d\\d\\.\\d{4}, \\d\\d:\\d\\d · [0-9a-f]{7,}/); return 'wersja widoczna w aplikacji: ' + (m ? m[0] : '(nie znalazłem)'); })()", "opis": "czy dev podniósł nowy kod" },
+    { "sprawdz": "/34a615f/.test(document.body.textContent) || /34a615f/.test(document.documentElement.innerHTML)", "opis": "WDROŻENIE: aplikacja na dev raportuje commit 34a615f" },
+
+    { "js": "(function(){ pokaz('terminarz'); return 'wchodzę w Terminarz'; })()" },
+    { "czekaj": 6000 },
+    { "js": "(function(){ var d = (window.TRM && TRM.dane) || {}; return JSON.stringify({ salon: localStorage.getItem('boczki_tenant_id'), pracownikow: (d.pracownicy||[]).length, uslug: (d.uslugi||d.katalog||[]).length, zasobow: (d.zasoby||[]).length, widok: TRM.widok, data: TRM.data }); })()", "opis": "czy prawdziwe dane doszły (odczyty przechodzą)" },
+    { "sprawdz": "!!(window.TRM && TRM.dane && (TRM.dane.pracownicy||[]).length > 0)", "opis": "Terminarz wczytał prawdziwe dane salonu" },
+    { "zrzut": "01-terminarz-na-dev" },
+
+    { "js": "(function(){ window.__chipyPrzed = document.querySelectorAll('.trm-filtry .trm-chip').length; TRM.ustawDate(TRM.data); return 'odświeżam dzień, chipów przed: ' + window.__chipyPrzed; })()", "opis": "F/R1: odświeżenie widoku (ta sama ścieżka, na której pękał renderFiltry)" },
+    { "czekaj": 4000 },
+    { "js": "(function(){ return JSON.stringify({ bledy: window.__bledy, chipy_przed: window.__chipyPrzed, chipy_po: document.querySelectorAll('.trm-filtry .trm-chip').length }); })()", "opis": "F/R1: stan po odświeżeniu" },
+    { "sprawdz": "window.__bledy.length === 0", "opis": "F/R1: odświeżenie bez błędu JS" },
+    { "sprawdz": "document.querySelectorAll('.trm-filtry .trm-chip').length === window.__chipyPrzed", "opis": "F/R1: filtry osób przeżyły odświeżenie" },
+
+    { "js": "(function(){ try { sessionStorage.removeItem('trm_szkic_wizyty'); } catch (e) {} TRM.nowaWizyta(); return 'formularz nowej wizyty, panel=' + TRM.panel; })()", "opis": "H: otwarcie formularza (nic nie zapisujemy)" },
+    { "czekaj": 2500 },
+    { "js": "(function(){ var u = (TRM.dane.uslugi || TRM.dane.katalog || []).filter(function(x){ return Number(x.czas_min) > 0 && !x.wymaga_gabinet && !(x.urzadzenia && x.urzadzenia.length) && x.aktywna !== 0; })[0]; if (!u) return 'BRAK pasującej usługi'; window.__usl = u.id; TRM.nowa.klient = { nazwa: 'Kontrola Wdrozenia', telefon: '000000000', id: null }; TRM.nowaDodajPoz(u.id); return 'wpisana klientka próbna i dodany zabieg ' + u.id; })()", "opis": "H/R12b: zmiana w formularzu ma zapisać szkic" },
+    { "czekaj": 3000 },
+    { "js": "(function(){ var s = sessionStorage.getItem('trm_szkic_wizyty'); return 'szkic: ' + (s ? s.slice(0, 130) : '(brak)'); })()", "opis": "H/R12b: szkic w pamięci przeglądarki" },
+    { "sprawdz": "/Kontrola Wdrozenia/.test(sessionStorage.getItem('trm_szkic_wizyty') || '')", "opis": "H/R12b: szkic zapisany bez klikania czegokolwiek" },
+    { "zrzut": "02-formularz-ze-szkicem" },
+
+    { "js": "(function(){ window.__dzienSzkicu = JSON.parse(sessionStorage.getItem('trm_szkic_wizyty')).data; TRM.nowa = null; TRM.panel = null; var p = document.getElementById('trm-panel'); if (p) { p.hidden = true; p.innerHTML = ''; } document.body.classList.remove('trm-panel-otwarty'); return 'formularz zniknął bez świadomego zamknięcia; dzień szkicu ' + window.__dzienSzkicu; })()", "opis": "H: symulacja utraty formularza (jak przy wygaśnięciu PIN-u)" },
+    { "js": "(function(){ window.trm_otworz(); return 'ponowne wejście w sekcję'; })()" },
+    { "czekaj": 5000 },
+    { "js": "(function(){ var p = document.getElementById('trm-pasek-szkic'); return 'pasek szkicu: ' + (p ? p.textContent.trim().slice(0, 130) : '(BRAK)'); })()", "opis": "H: pasek „Masz niedokończoną wizytę”" },
+    { "zrzut": "03-pasek-przywroc-szkic" },
+    { "sprawdz": "!!document.getElementById('trm-pasek-szkic')", "opis": "H: szkic nie przepadł — jest co przywrócić" },
+
+    { "js": "(function(){ TRM.szkicPrzywroc(); return 'przywracam szkic'; })()" },
+    { "czekaj": 4000 },
+    { "js": "(function(){ return JSON.stringify({ panel: TRM.panel, klientka: TRM.nowa && TRM.nowa.klient && TRM.nowa.klient.nazwa, pozycji: TRM.nowa ? TRM.nowa.pozycje.length : null, data_trm: TRM.data, pole_daty: (document.getElementById('trm-data') || {}).value, dzien_szkicu: window.__dzienSzkicu, pasek: !!document.getElementById('trm-pasek-szkic') }); })()", "opis": "H/R12a: stan po przywróceniu" },
+    { "zrzut": "04-szkic-przywrocony" },
+    { "sprawdz": "TRM.panel === 'nowa' && TRM.nowa && TRM.nowa.klient && TRM.nowa.klient.nazwa === 'Kontrola Wdrozenia' && TRM.nowa.pozycje.length === 1", "opis": "H/R12a: wróciła klientka i zabieg" },
+    { "sprawdz": "TRM.data === window.__dzienSzkicu && (document.getElementById('trm-data') || {}).value === window.__dzienSzkicu", "opis": "H/R12a: siatka i pole daty pokazują dzień szkicu" },
+    { "sprawdz": "!document.getElementById('trm-pasek-szkic')", "opis": "H/R12c: pasek nie zostaje martwy" },
+
+    { "js": "(function(){ window.trm_otworz(); return 'wejście w sekcję przy OTWARTYM formularzu (R17)'; })()" },
+    { "czekaj": 4000 },
+    { "sprawdz": "TRM.panel === 'nowa' && TRM.nowa && TRM.nowa.klient && TRM.nowa.klient.nazwa === 'Kontrola Wdrozenia'", "opis": "H/R17: ponowne wejście w sekcję nie wyrzuciło wpisanych danych" },
+    { "zrzut": "05-r17-formularz-przezyl" },
+
+    { "js": "(function(){ TRM.panelZamknij(); return 'świadome zamknięcie'; })()" },
+    { "czekaj": 1500 },
+    { "sprawdz": "!sessionStorage.getItem('trm_szkic_wizyty')", "opis": "H/R12c: świadome zamknięcie czyści szkic" },
+
+    { "sprawdz": "typeof TRM.ustPakietyZaladuj === 'function'", "opis": "J: funkcja ładowania pakietów widoczna z atrybutu onclick" },
+    { "js": "(function(){ TRM.widokZmien('ustawienia'); return 'ustawienia'; })()" },
+    { "czekaj": 3000 },
+    { "js": "(function(){ TRM.ustTab('pakiety'); return 'zakładka Pakiety'; })()" },
+    { "czekaj": 4000 },
+    { "zrzut": "06-ustawienia-pakiety" },
+    { "pomiar": true },
+
+    { "js": "(function(){ return JSON.stringify({ bledy: window.__bledy, zablokowane: (window.__proba.zablokowane || []).map(function(x){ return x.action || x; }) }); })()", "opis": "błędy JS i akcje zatrzymane przez blokadę zapisu" },
+    { "sprawdz": "window.__bledy.length === 0", "opis": "cały przebieg na dev bez błędu JS" },
+    { "sprawdz": "(window.__proba.zablokowane || []).length === 0", "opis": "KONTROLA BEZPIECZEŃSTWA: próba nie usiłowała nic zapisać" },
+    { "js": "(function(){ try { sessionStorage.removeItem('trm_szkic_wizyty'); } catch (e) {} return 'pamięć szkicu wyczyszczona'; })()" }
+  ]
+}

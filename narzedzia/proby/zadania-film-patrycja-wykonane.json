@@ -1,0 +1,30 @@
+{
+  "nazwa": "zadania-film-patrycja-wykonane",
+  "modul": "Zadania zespołu — lista wykonanych posortowana od najnowszego wykonania (film z lektorem Markiem, scena S15)",
+  "opis": "Patrycja (manager) w poniedziałek 16.11.2026 15:12: menu Zadania → chip Wykonane → sortowanie po kolumnie Wykonanie malejąco (dwa kliknięcia nagłówka), żeby B (Ania 15:05) i C (Zosia 08:55) były na górze listy nad zadaniami dema. Tylko odczyt. Prostokąty mierzone PO zrzucie.",
+  "pracownik": "Patrycja",
+  "pin": "4444",
+  "rola": "manager",
+  "dataSymulowana": "2026-11-16T15:12:00",
+  "sekcja": "zadania",
+  "korzen": "#an_view-zadania",
+  "czekajPoSekcji": 3500,
+  "kroki": [
+    { "viewport": [1440, 900] },
+    { "js": "(function(){ window.__m=function(sel){var e=typeof sel==='string'?document.querySelector(sel):sel; if(!e) return null; var r=e.getBoundingClientRect(); return {x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};}; window.__mt=function(sel,txt){var e=[...document.querySelectorAll(sel)].find(function(x){return x.textContent.replace(/\\s+/g,' ').trim().indexOf(txt)>=0;}); return window.__m(e);}; return 'ok'; })()", "opis": "pomocniki" },
+    { "czekaj": 1200 },
+    { "zrzut": "pw-aktywne" },
+    { "js": "(function(){ return JSON.stringify({naglowek: __mt('#an_view-zadania h1','Zadania zespołu'), chipy: [...document.querySelectorAll('#an_view-zadania .zd-chip')].map(function(b){return {t:b.textContent.trim(), r:__m(b)};}), tabela: __m('#zd-table'), wiersze: [...document.querySelectorAll('#zd-tbody tr')].map(function(tr){return {t:tr.textContent.replace(/\\s+/g,' ').trim().slice(0,120), r:__m(tr)};})}); })()", "opis": "lista aktywnych" },
+    { "js": "(function(){ var b=document.querySelector('#an_view-zadania .zd-chip[data-status=WYKONANE]'); zd_setFilter('WYKONANE', b); return 'Wykonane'; })()", "opis": "chip Wykonane" },
+    { "czekaj": 2000 },
+    { "js": "(function(){ zd_sort('data_wykonania'); zd_sort('data_wykonania'); return JSON.stringify({sortBy: zd_sortBy, dir: zd_sortDir}); })()", "opis": "sortowanie: Wykonanie malejąco" },
+    { "czekaj": 600 },
+    { "zrzut": "pw-wykonane" },
+    { "js": "(function(){ var tr=[...document.querySelectorAll('#zd-tbody tr')]; return JSON.stringify({chipWykonane: __m('#an_view-zadania .zd-chip[data-status=WYKONANE]'), chipy: [...document.querySelectorAll('#an_view-zadania .zd-chip')].map(function(b){return {t:b.textContent.trim(), r:__m(b)};}), naglowkiKolumn: [...document.querySelectorAll('#zd-table th')].map(function(th){return {t:th.textContent.replace(/\\s+/g,' ').trim(), r:__m(th)};}), tabela: __m('#zd-table'), wiersze: tr.slice(0,4).map(function(r){var td=[...r.querySelectorAll('td')]; return {t:r.textContent.replace(/\\s+/g,' ').trim().slice(0,200), r:__m(r), komorki: td.map(function(c){return {t:c.textContent.replace(/\\s+/g,' ').trim().slice(0,60), r:__m(c)};})};})}); })()", "opis": "miejsca: B i C na górze listy wykonanych" },
+    { "sprawdz": "(function(){ var tr=[...document.querySelectorAll('#zd-tbody tr')]; return tr.length>=2 && /Oddzwoń do Anny/.test(tr[0].textContent) && /Ania/.test(tr[0].textContent) && /15:05/.test(tr[0].textContent) && /Umyj półki/.test(tr[1].textContent) && /Zosia/.test(tr[1].textContent); })()", "opis": "pierwsze dwa wiersze: B (Ania 15:05) i C (Zosia 08:55)" },
+    { "js": "(function(){ var s=document.getElementById('zd-search'); s.value='Anny'; zd_render(); return 'filtr Anny'; })()", "opis": "wyszukiwarka: Anny (sama sprawa B)" },
+    { "czekaj": 500 },
+    { "zrzut": "pw-wykonane-anny" },
+    { "js": "(function(){ var tr=[...document.querySelectorAll('#zd-tbody tr')]; return JSON.stringify({szukaj: __m('#zd-search'), wiersze: tr.map(function(r){var td=[...r.querySelectorAll('td')]; return {t:r.textContent.replace(/\\s+/g,' ').trim().slice(0,200), r:__m(r), komorki: td.map(function(c){return {t:c.textContent.replace(/\\s+/g,' ').trim().slice(0,60), r:__m(c)};})};})}); })()", "opis": "miejsca wiersza B po filtrze" }
+  ]
+}

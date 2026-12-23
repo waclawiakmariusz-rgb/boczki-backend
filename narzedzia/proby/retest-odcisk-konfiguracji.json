@@ -1,0 +1,31 @@
+{
+  "nazwa": "retest-odcisk-konfiguracji",
+  "modul": "Terminarz",
+  "opis": "Ponowny test 14.11.2026, paczka D (#10): zmiana konfiguracji na „innym stanowisku” (POST trm_zasob_zapisz z tej samej sesji) → odświeżenie widoku Dnia ma dociągnąć dane i przemalować siatkę bez błędu JS. Sprzątanie: archiwizacja utworzonego zasobu.",
+  "pracownik": "Ola",
+  "pin": "1111",
+  "rola": "manager",
+  "sekcja": "terminarz",
+  "korzen": "#trm-root",
+  "kroki": [
+    { "viewport": [1440, 950] },
+    { "czekaj": 1500 },
+    { "js": "(function(){ TRM.widokZmien('dzien'); TRM.idz(0); return 'dzien ' + TRM.data; })()", "opis": "widok Dzień, dziś" },
+    { "czekaj": 2500 },
+    { "js": "(function(){ window.__bledy = []; window.addEventListener('error', function(e){ window.__bledy.push('error: ' + e.message); }); window.addEventListener('unhandledrejection', function(e){ window.__bledy.push('rejection: ' + (e.reason && e.reason.message || e.reason)); }); return 'nasłuch błędów włączony'; })()" },
+    { "js": "(function(){ var akt = (document.querySelector('#trm-root') || document.body).textContent.match(/Ostatnia aktualizacja \\d\\d:\\d\\d/); window.__przed = { odcisk: TRM.cfgOdcisk, aktualizacja: akt ? akt[0] : null, zasoby: (TRM.dane.zasoby || []).length, chipy: document.querySelectorAll('.trm-filtry .trm-chip').length }; return JSON.stringify(window.__przed); })()", "opis": "stan przed zmianą konfiguracji" },
+    { "zrzut": "00-dzien-przed" },
+    { "js": "(function(){ return fetch('/api', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-session-token': localStorage.getItem('boczki_session_token') }, body: JSON.stringify({ action: 'trm_zasob_zapisz', tenant_id: 'demo-test', pracownik: 'Ola', typ: 'gabinet', nazwa: 'Odcisk Test', pojemnosc: 1, aktywny: 1 }) }).then(function(r){ return r.json(); }).then(function(d){ var z = (d.zasoby || []).find(function(x){ return x.nazwa === 'Odcisk Test'; }); window.__zasobId = z ? z.id : null; return d.status + ' id=' + window.__zasobId + ' ' + (d.message || ''); }); })()", "opis": "„inne stanowisko” dodaje gabinet (zmiana odcisku konfiguracji)" },
+    { "czekaj": 600 },
+    { "js": "(function(){ TRM.ustawDate(TRM.data); return 'odświeżam ' + TRM.data; })()", "opis": "odświeżenie widoku Dnia (Dzisiaj)" },
+    { "czekaj": 3000 },
+    { "zrzut": "01-po-zmianie-konfiguracji" },
+    { "js": "(function(){ var akt = (document.querySelector('#trm-root') || document.body).textContent.match(/Ostatnia aktualizacja \\d\\d:\\d\\d/); return JSON.stringify({ bledy: window.__bledy, odcisk_zmieniony: TRM.cfgOdcisk !== window.__przed.odcisk, zasoby_po: (TRM.dane.zasoby || []).length, zasoby_przed: window.__przed.zasoby, aktualizacja_przed: window.__przed.aktualizacja, aktualizacja_po: akt ? akt[0] : null, toast: /Ustawienia salonu się zmieniły/.test(document.body.textContent) }); })()", "opis": "stan po odświeżeniu" },
+    { "sprawdz": "TRM.cfgOdcisk !== window.__przed.odcisk && (TRM.dane.zasoby || []).length === window.__przed.zasoby + 1", "opis": "A01: zmiana konfiguracji wykryta, dane dociągnięte (nowy zasób na liście)" },
+    { "sprawdz": "window.__bledy.length === 0", "opis": "A02: odświeżenie po zmianie konfiguracji przebiega bez błędu JS (oczekiwane FAIL: renderFiltry(d) dostaje odpowiedź zamiast listy osób)" },
+    { "js": "(function(){ TRM.ustawDate(TRM.data); return 'drugie odświeżenie'; })()" },
+    { "czekaj": 2500 },
+    { "sprawdz": "window.__bledy.length <= 1", "opis": "A03: drugie odświeżenie (odcisk już zgodny) nie dokłada błędu" },
+    { "js": "(function(){ if (!window.__zasobId) return 'brak id — nic do sprzątania'; return fetch('/api', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-session-token': localStorage.getItem('boczki_session_token') }, body: JSON.stringify({ action: 'trm_zasob_archiwizuj', tenant_id: 'demo-test', pracownik: 'Ola', id: window.__zasobId, wymus: true }) }).then(function(r){ return r.json(); }).then(function(d){ return 'sprzątanie: ' + d.status + ' ' + (d.message || ''); }); })()", "opis": "sprzątanie: archiwizacja gabinetu testowego" }
+  ]
+}

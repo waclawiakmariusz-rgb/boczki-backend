@@ -1,0 +1,57 @@
+{
+  "nazwa": "zgloszenia2-film-p2-przed",
+  "modul": "Zgłoszenia do Estelio (wersja z prawdziwymi historiami) — faza P2: STARY kod (worktree sprzed poprawek #27/#28/#29), sobota 14.11.2026 11:45 — stany „przed” (sceny S04, S07, S10, S13, S14, S15)",
+  "opis": "Tylko odczyt (nic nie zapisuje). Serwer uruchomiony z worktree C:/Users/aaell/estelio-przed-27-28 (commit c3e182f) na tej samej bazie izolowanej. Marta: (1) Pulpit → + Nowe zadanie → Więcej → pigułka przypisania pokazuje JĄ (przed #28), (2) Dark Mode → Zgłoszenia nieczytelne (przed #27) — ten zrzut jest załącznikiem do zgłoszenia B, (3) Magazyn → Stan magazynowy → ołówek przy Ręcznikach → stary napis pod ceną (przed #29). Pomiar PO zrzucie.",
+  "pracownik": "Marta",
+  "pin": "3333",
+  "rola": "recepcja",
+  "dataSymulowana": "2026-11-14T11:45:00",
+  "czekajPoStarcie": 9000,
+  "kroki": [
+    { "viewport": [1440, 900] },
+    { "js": "(function(){ window.__m=function(sel){var e=typeof sel==='string'?document.querySelector(sel):sel; if(!e) return null; var r=e.getBoundingClientRect(); return {x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};}; window.__mt=function(sel,txt){var e=[...document.querySelectorAll(sel)].find(function(x){return x.textContent.replace(/\\s+/g,' ').trim().indexOf(txt)>=0;}); return window.__m(e);}; window.__kolor=function(el){var cs=getComputedStyle(el); return {tekst:cs.color, tlo:cs.backgroundColor};}; window.__tlo=function(el){var p=el; while(p){var b=getComputedStyle(p).backgroundColor; if(b && b!=='rgba(0, 0, 0, 0)' && b!=='transparent') return b; p=p.parentElement;} return null;}; return 'pomocniki · ' + new Date().toString() + ' · ' + localStorage.getItem('boczki_pracownik_imie') + ' (' + localStorage.getItem('boczki_pracownik_rola') + ') · dark=' + document.body.classList.contains('dark-mode'); })()", "opis": "pomocniki (+ kolory tekstu/tła do dowodu nieczytelności)" },
+    { "czekaj": 1500 },
+    { "sprawdz": "!document.body.classList.contains('dark-mode')", "opis": "start w trybie jasnym" },
+
+    { "js": "(function(){ zd_addOpen(); return 'zd_addOpen'; })()", "opis": "S04A: + Nowe zadanie z Pulpitu" },
+    { "czekaj": 1800 },
+    { "js": "(function(){ var w=document.getElementById('zd-wiecej'); if(w) w.open=true; return 'Więcej rozwinięte, pigułki: ' + ((document.getElementById('zd-przypisani-badges')||{}).textContent||'').replace(/\\s+/g,' ').trim(); })()", "opis": "S04B: rozwinięcie sekcji Więcej (przypisania)" },
+    { "czekaj": 1200 },
+    { "zrzut": "b01-nowe-zadanie-przed" },
+    { "js": "(function(){ var ov=document.getElementById('zd-modal-overlay'); var modal=ov.firstElementChild; var badges=[...document.querySelectorAll('#zd-przypisani-badges > *')]; return JSON.stringify({ overlayWidoczny: ov.style.display, modal: __m(modal), tytulModalu: __m('#zd-modal-title'), tytulModaluTekst: (document.getElementById('zd-modal-title')||{}).textContent, poleTytul: __m('#zd-tytul'), wiecej: __m('#zd-wiecej'), badges: __m('#zd-przypisani-badges'), pigulki: badges.map(function(b){return {m:__m(b), tekst:b.textContent.replace(/\\s+/g,' ').trim()};}), lblDlaKogo: __mt('#zd-modal-overlay label, #zd-modal-overlay .etf-label', 'Dla kogo') || __mt('#zd-modal-overlay label, #zd-modal-overlay .etf-label', 'Przypisz'), btnZapisz: __m('#zd-save-btn') }); })()", "opis": "POMIAR b01 (900): formularz zadania — pigułka przypisania PRZED (ma być Marta)" },
+    { "sprawdz": "/Marta/.test((document.getElementById('zd-przypisani-badges')||{}).textContent || '') && !/Recepcja/.test((document.getElementById('zd-przypisani-badges')||{}).textContent || '')", "opis": "PRZED #28: domyślnie przypisana Marta, nie cała recepcja" },
+    { "js": "(function(){ var ov=document.getElementById('zd-modal-overlay'); ov.style.display='none'; return 'modal zamknięty'; })()" },
+    { "czekaj": 500 },
+
+    { "js": "(function(){ document.getElementById('themeSwitch').click(); return 'dark=' + document.body.classList.contains('dark-mode'); })()", "opis": "S07A: przełącznik Dark Mode" },
+    { "czekaj": 900 },
+    { "sprawdz": "document.body.classList.contains('dark-mode')", "opis": "tryb ciemny włączony" },
+    { "js": "(function(){ var b=document.querySelector(\".sidebar button[onclick*=\\\"'tickety'\\\"]\"); pokaz('tickety', b); return 'Zgłoszenia'; })()", "opis": "S07B: Zgłoszenia w trybie ciemnym" },
+    { "czekaj": 3500 },
+    { "zrzut": "b02-zgloszenia-dark-przed" },
+    { "js": "(function(){ var k=document.querySelector('#tk-lista .tk-karta') || document.querySelector('#tk-lista > div'); var opis=k && (k.querySelector('.tk-opis') || [...k.querySelectorAll('div')].find(function(d){return d.textContent.indexOf('Gdzie:')>=0 && d.children.length===0;})); var tyt=k && (k.querySelector('.tk-tytul') || k.querySelector('div')); return JSON.stringify({ dark: document.body.classList.contains('dark-mode'), karta: __m(k), tytul: __m(tyt), tytulKolor: tyt && __kolor(tyt), opis: __m(opis), opisKolor: opis && __kolor(opis), opisTloEfektywne: opis && __tlo(opis), meta: __m(k && k.querySelector('.tk-meta')), podsumowanie: __m('#tk-podsumowanie'), podsumowanieKolor: __kolor(document.getElementById('tk-podsumowanie')), filtry: __m('#tickety .filters'), btnNowe: __m('#tk-btn-nowe'), sidebar: __m('.sidebar'), themeSwitch: __m('#themeSwitch') }); })()", "opis": "POMIAR b02 (900, ciemny, PRZED): kolory tekstu i tła karty — dowód nieczytelności" },
+
+    { "js": "(function(){ var id=tk_dane[0].id; var b=document.getElementById('tk-btn-rozwin-'+id); if(b) b.click(); return 'rozmowa #' + id; })()", "opis": "S07B: rozmowa w trybie ciemnym" },
+    { "czekaj": 2000 },
+    { "zrzut": "b03-rozmowa-dark-przed" },
+    { "js": "(function(){ var id=tk_dane[0].id; var w=document.getElementById('tk-watek-'+id); var d=w ? [...w.querySelectorAll('.tk-dymek, [data-estelio]')] : []; return JSON.stringify({ watek: __m(w), dymki: d.map(function(x){return {m:__m(x), kolor:__kolor(x)};}), textarea: __m('#tk-dopisz-'+id) }); })()", "opis": "POMIAR b03 (900, ciemny, PRZED): wątek" },
+
+    { "js": "(function(){ document.getElementById('themeSwitch').click(); return 'dark=' + document.body.classList.contains('dark-mode'); })()", "opis": "S07C: powrót do trybu jasnego (obejście)" },
+    { "czekaj": 900 },
+    { "sprawdz": "!document.body.classList.contains('dark-mode')", "opis": "tryb jasny z powrotem" },
+    { "zrzut": "b04-zgloszenia-jasny" },
+
+    { "js": "(function(){ var b=document.querySelector(\".sidebar button[onclick*=\\\"'rap_magazyn'\\\"]\"); pokaz('rap_magazyn', b); if (typeof rap_initApp === 'function') rap_initApp(); return 'Stan magazynowy'; })()", "opis": "S10A: Magazyn → Stan magazynowy" },
+    { "czekaj": 3500 },
+    { "zrzut": "b05-magazyn-lista" },
+    { "js": "(function(){ var w=[...document.querySelectorAll('#rap_inventory-container tr, #rap_inventory-container .rap-row, #rap_inventory-container div')].find(function(r){return /Ręczniki/.test(r.textContent) && r.querySelector('button[onclick*=\"rap_edit\"]');}); var b=w && w.querySelector('button[onclick*=\"rap_edit\"]'); return JSON.stringify({ kontener: __m('#rap_inventory-container'), wiersz: __m(w), olowek: __m(b), szukaj: __m('#rap_search') }); })()", "opis": "POMIAR b05 (900): wiersz Ręczniki i ołówek" },
+    { "js": "(function(){ rap_edit('P4'); return 'rap_edit P4'; })()", "opis": "S10A: edycja produktu Ręczniki" },
+    { "czekaj": 1500 },
+    { "viewport": [1440, 1200] },
+    { "czekaj": 600 },
+    { "zrzut": "b06-edycja-produktu-przed" },
+    { "js": "(function(){ var lbl=document.querySelector('label[for=\"rap_p_price\"]'); var pole=lbl && lbl.closest('.ei-field'); var help=pole && pole.querySelector('.ei-help'); return JSON.stringify({ formularz: __m('#rap_product-form'), nazwa: __m('#rap_p_name'), nazwaWartosc: (document.getElementById('rap_p_name')||{}).value, poleCeny: __m(pole), lblCena: __m(lbl), lblCenaTekst: lbl && lbl.textContent.replace(/\\s+/g,' ').trim(), inputCena: __m('#rap_p_price'), podpis: __m(help), podpisTekst: help && help.textContent.trim(), btnZapisz: __mt('#rap_product-form button', 'Zapisz') }); })()", "opis": "POMIAR b06 (1200, PRZED #29): etykieta i podpis przy cenie" },
+    { "sprawdz": "/Uzupełnij, jeśli produkt sprzedajesz detalicznie/.test(document.querySelector('#rap_product-form').textContent)", "opis": "PRZED #29: stary napis pod ceną" },
+    { "pomiar": true }
+  ]
+}

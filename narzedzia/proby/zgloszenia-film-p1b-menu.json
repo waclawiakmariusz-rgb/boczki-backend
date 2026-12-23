@@ -1,0 +1,22 @@
+{
+  "nazwa": "zgloszenia-film-p1b-menu",
+  "modul": "Zgłoszenia do Estelio — dogrywka P1: menu Administracja → Zgłoszenia w kadrze 1440×900 (pasek boczny przewinięty) — scena S03",
+  "opis": "Tylko odczyt. Rozwija Administrację i przewija pasek boczny tak, żeby pozycja Zgłoszenia była w kadrze 900 px; zrzut PRZED pomiarem.",
+  "pracownik": "Kasia",
+  "pin": "2222",
+  "rola": "manager",
+  "dataSymulowana": "2026-11-13T16:38:00",
+  "czekajPoStarcie": 9000,
+  "kroki": [
+    { "viewport": [1440, 900] },
+    { "js": "(function(){ window.__m=function(sel){var e=typeof sel==='string'?document.querySelector(sel):sel; if(!e) return null; var r=e.getBoundingClientRect(); return {x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};}; window.__mt=function(sel,txt){var e=[...document.querySelectorAll(sel)].find(function(x){return x.textContent.replace(/\\s+/g,' ').trim().indexOf(txt)>=0;}); return window.__m(e);}; return 'pomocniki'; })()" },
+    { "czekaj": 1200 },
+    { "js": "(function(){ document.querySelector('#group-config > button').click(); return 'Administracja rozwinięta'; })()" },
+    { "czekaj": 700 },
+    { "js": "(function(){ var s=document.querySelector('.sidebar'); var przed=s.scrollTop; s.scrollTop = 470; return JSON.stringify({ overflow: getComputedStyle(s).overflowY, scrollPrzed: przed, scrollPo: s.scrollTop, scrollHeight: s.scrollHeight }); })()", "opis": "przewinięcie paska bocznego" },
+    { "czekaj": 700 },
+    { "zrzut": "a02-menu-administracja" },
+    { "js": "(function(){ return JSON.stringify({ sidebar: __m('.sidebar'), administracja: __m('#group-config > button'), podmenu: __m('#sub-config'), menuZgloszenia: __m(\"#sub-config button[onclick*=\\\"'tickety'\\\"]\"), menuZgloszeniaEtykieta: __mt('#sub-config .nav-label', 'Zgłoszenia'), menuPracownicy: __mt('#sub-config .nav-label', 'Pracownicy'), menuRabaty: __mt('#sub-config .nav-label', 'Rabaty'), menuSms: __mt('#sub-config .nav-label', 'Baza do akcji SMS'), menuDodatki: __m('#menu-dodatki') }); })()", "opis": "POMIAR a02 (900, pasek przewinięty): pozycja Zgłoszenia" },
+    { "sprawdz": "(function(){var r=document.querySelector(\"#sub-config button[onclick*=\\\"'tickety'\\\"]\").getBoundingClientRect(); return r.top > 0 && r.bottom < 900;})()", "opis": "pozycja Zgłoszenia w kadrze 900 px" }
+  ]
+}

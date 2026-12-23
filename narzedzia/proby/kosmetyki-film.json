@@ -1,0 +1,163 @@
+{
+  "nazwa": "kosmetyki-film",
+  "modul": "Kosmetyki",
+  "opis": "Jedna historia od początku do końca: witaminy zostały w jednej sztuce, raport każe je zamówić, przychodzi dostawa i stan wraca do normy. Ekrany w kolejności z pomocy (/pomoc/, rozdział Magazyn): stan magazynowy → produkt na wyczerpaniu → Co zamówić → przyjęcie partii → stan po dostawie → inwentaryzacja. Partia jest przyjmowana NAPRAWDĘ i sprzątana po próbie. Pomiar prostokątów zawsze PO zrzucie, nigdy przed.",
+  "sekcja": "magazyn",
+  "korzen": "#magazyn",
+  "czekajPoSekcji": 3500,
+  "posprzataj": "narzedzia/proby/skrypty/kosmetyki-film-sprzatanie.js",
+  "kroki": [
+    {
+      "viewport": [
+        1440,
+        900
+      ]
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "zrzut": "01-stan"
+    },
+    {
+      "js": "(function(){const b=[...document.querySelectorAll('#magazyn button')].filter(x=>/Po terminie|Mniej|3 m-ce|^. OK$/.test(x.textContent.trim())); const a=b[0].getBoundingClientRect(), z=b[b.length-1].getBoundingClientRect(); return JSON.stringify({krok:'chipy-stanow', x:Math.round(a.left)-10, y:Math.round(a.top)-10, w:Math.round(z.right-a.left)+20, h:Math.round(a.height)+20});})()",
+      "opis": "miejsce: chipy stanów"
+    },
+    {
+      "js": "(function(){const e=[...document.querySelectorAll('#magazyn *')].find(x=>x.children.length===0 && /^DETAL$/.test(x.textContent.trim())); const r=e.getBoundingClientRect(); return JSON.stringify({krok:'plakietka-detal', x:Math.round(r.left)-8, y:Math.round(r.top)-6, w:Math.round(r.width)+16, h:Math.round(r.height)+12});})()",
+      "opis": "miejsce: plakietka DETAL"
+    },
+    {
+      "js": "(function(){const w=[...document.querySelectorAll('#magazyn tbody tr')].find(x=>/Witamina D3/.test(x.textContent)); if(!w) return 'brak wiersza'; const r=w.getBoundingClientRect(); return JSON.stringify({krok:'wiersz-witaminy', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height), tekst:w.textContent.replace(/\\s+/g,' ').trim().slice(0,80)});})()",
+      "opis": "miejsce: wiersz produktu na wyczerpaniu"
+    },
+    {
+      "js": "(function(){ pokaz('co-zamowic', null); window.scrollTo(0,0); return 'co zamowic'; })()",
+      "opis": "raport co zamowic"
+    },
+    {
+      "czekaj": 3000
+    },
+    {
+      "zrzut": "02-co-zamowic"
+    },
+    {
+      "js": "(function(){const l=document.getElementById('lista-braki'); const k=l.closest('.card')||l.parentElement; const r=k.getBoundingClientRect(); return JSON.stringify({krok:'krytyczne-stany', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)});})()",
+      "opis": "miejsce: krytyczne stany"
+    },
+    {
+      "js": "(function(){const l=document.getElementById('lista-terminy'); const k=l.closest('.card')||l.parentElement; const r=k.getBoundingClientRect(); return JSON.stringify({krok:'krotka-data', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)});})()",
+      "opis": "miejsce: krótka data ważności"
+    },
+    {
+      "js": "(function(){ pokaz('nowy', null); window.scrollTo(0,0); return 'przyjecie towaru'; })()",
+      "opis": "przejscie do przyjecia towaru"
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "js": "(function(){const f=document.getElementById('n_firma'); f.value='BioVital'; f.dispatchEvent(new Event('change',{bubbles:true})); return 'wybrano marke BioVital';})()",
+      "opis": "wybor marki"
+    },
+    {
+      "czekaj": 1500
+    },
+    {
+      "js": "(function(){const m=document.getElementById('n_model'); const o=[...m.options].find(x=>/Witamina D3/.test(x.textContent)); if(!o) return 'brak modelu'; m.value=o.value; m.dispatchEvent(new Event('change',{bubbles:true})); return 'wybrano model: '+o.textContent.trim();})()",
+      "opis": "wybor modelu"
+    },
+    {
+      "czekaj": 1500
+    },
+    {
+      "js": "(function(){const u=(id,v)=>{const e=document.getElementById(id); if(e){e.value=v; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true}));}}; u('n_ilosc','6'); u('n_waznosc','2027-06-30'); u('n_netto','60'); u('n_brutto','79'); window.scrollTo(0,0); return 'wypelniono partie';})()",
+      "opis": "wypelnienie partii"
+    },
+    {
+      "czekaj": 1200
+    },
+    {
+      "zrzut": "03-przyjecie"
+    },
+    {
+      "js": "(function(){const f=document.getElementById('n_firma').getBoundingClientRect(); const t=document.getElementById('n_typ').getBoundingClientRect(); const x=Math.round(f.left)-16, y=Math.round(Math.min(f.top,t.top))-42; return JSON.stringify({krok:'wybor-produktu', x:x, y:y, w:Math.round(t.right)-x+16, h:Math.round(Math.max(f.bottom,t.bottom))-y+16});})()",
+      "opis": "miejsce: wybor produktu"
+    },
+    {
+      "js": "(function(){const i=document.getElementById('n_ilosc').getBoundingClientRect(); const d=document.getElementById('n_waznosc').getBoundingClientRect(); const x=Math.round(i.left)-16, y=Math.round(Math.min(i.top,d.top))-42; return JSON.stringify({krok:'partia', x:x, y:y, w:Math.round(d.right)-x+16, h:Math.round(Math.max(i.bottom,d.bottom))-y+16});})()",
+      "opis": "miejsce: partia — ilosc i data"
+    },
+    {
+      "js": "(function(){const b=[...document.querySelectorAll('#nowy button')].find(x=>/Przyjmij towar/i.test(x.textContent)); const r=b.getBoundingClientRect(); return JSON.stringify({krok:'przycisk-przyjmij', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)});})()",
+      "opis": "miejsce: przycisk Przyjmij towar"
+    },
+    {
+      "js": "(function(){const f=document.querySelector('#nowy form'); if(!f) return 'brak formularza'; if(f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})); return 'wyslano formularz przyjecia';})()",
+      "opis": "przyjecie partii"
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "js": "(function(){const t=[...document.querySelectorAll('body *')].filter(x=>x.children.length===0 && /dodan|przyj|błąd|blad|uzupe/i.test(x.textContent)).map(x=>x.textContent.trim().slice(0,70)); return 'komunikaty: '+(t.slice(0,4).join(' | ')||'brak');})()",
+      "opis": "komunikat po zapisie"
+    },
+    {
+      "js": "(function(){ location.reload(); return 'przeladowanie strony — swieze dane magazynu'; })()",
+      "opis": "przeladowanie strony"
+    },
+    {
+      "czekaj": 9000
+    },
+    {
+      "js": "(function(){ pokaz('magazyn', null); window.scrollTo(0,0); return 'stan magazynowy'; })()",
+      "opis": "wejscie na stan po przeladowaniu"
+    },
+    {
+      "czekaj": 4000
+    },
+    {
+      "js": "(function(){const i=document.querySelector('#magazyn input'); i.value='Witamina D3'; i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('keyup',{bubbles:true})); if(typeof szukajWMagazynie==='function') szukajWMagazynie(); return 'wyszukano witaminy';})()",
+      "opis": "wyszukanie witamin"
+    },
+    {
+      "czekaj": 1800
+    },
+    {
+      "czekaj": 1200
+    },
+    {
+      "zrzut": "04-partie-po-dostawie"
+    },
+    {
+      "sprawdz": "[...document.querySelectorAll('#magazyn tbody tr')].filter(x=>/Witamina D3/.test(x.textContent)).length >= 2",
+      "opis": "po dostawie sa dwie partie witamin"
+    },
+    {
+      "js": "(function(){const w=[...document.querySelectorAll('#magazyn tbody tr')].filter(x=>/Witamina D3/.test(x.textContent)); const a=w[0].getBoundingClientRect(); const z=w[w.length-1].getBoundingClientRect(); return JSON.stringify({krok:'partie-witamin', x:Math.round(a.left), y:Math.round(a.top), w:Math.round(a.width), h:Math.round(z.bottom-a.top), ile:w.length, tekst:w.map(x=>x.textContent.replace(/s+/g,' ').trim().slice(0,64)).join(' // ')});})()",
+      "opis": "miejsce: obie partie witamin"
+    },
+    {
+      "js": "(function(){ pokaz('inwentaryzacja', null); window.scrollTo(0,0); return 'inwentaryzacja'; })()",
+      "opis": "inwentaryzacja"
+    },
+    {
+      "czekaj": 3000
+    },
+    {
+      "zrzut": "05-inwentaryzacja"
+    },
+    {
+      "js": "(function(){const b=[...document.querySelectorAll('#inwentaryzacja button')].filter(x=>/Wszystkie|Profesja|Detal|Archiwum/.test(x.textContent.trim())); const a=b[0].getBoundingClientRect(), z=b[b.length-1].getBoundingClientRect(); return JSON.stringify({krok:'filtry-inwentaryzacji', x:Math.round(a.left)-10, y:Math.round(a.top)-10, w:Math.round(z.right-a.left)+20, h:Math.round(a.height)+20});})()",
+      "opis": "miejsce: filtry inwentaryzacji"
+    },
+    {
+      "js": "(function(){const r=[...document.querySelectorAll('#inwentaryzacja *')].filter(x=>/^[−+]$/.test(x.textContent.trim())); if(r.length<2) return 'brak przyciskow korekty'; const a=r[0].getBoundingClientRect(), z=r[1].getBoundingClientRect(); return JSON.stringify({krok:'korekta', x:Math.round(Math.min(a.left,z.left))-14, y:Math.round(Math.min(a.top,z.top))-14, w:Math.round(Math.max(a.right,z.right)-Math.min(a.left,z.left))+28, h:Math.round(Math.max(a.bottom,z.bottom)-Math.min(a.top,z.top))+28});})()",
+      "opis": "miejsce: przyciski korekty"
+    },
+    {
+      "pomiar": true
+    }
+  ]
+}

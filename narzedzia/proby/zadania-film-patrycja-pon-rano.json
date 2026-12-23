@@ -1,0 +1,25 @@
+{
+  "nazwa": "zadania-film-patrycja-pon-rano",
+  "modul": "Zadania zespołu — spokojny podgląd listy i szablonów (film z lektorem Markiem, scena S16, wariant poranny)",
+  "opis": "Patrycja (manager) w poniedziałek 16.11.2026 10:40: widget Zadania zespołu z zadaniem A na dziś i linkiem Szablony cykliczne (1). Tylko odczyt. Prostokąty mierzone PO zrzucie.",
+  "pracownik": "Patrycja",
+  "pin": "4444",
+  "rola": "manager",
+  "dataSymulowana": "2026-11-16T10:40:00",
+  "sekcja": "pulpit",
+  "korzen": "#pulpit",
+  "czekajPoSekcji": 2500,
+  "kroki": [
+    { "viewport": [1440, 900] },
+    { "js": "(function(){ window.__m=function(sel){var e=typeof sel==='string'?document.querySelector(sel):sel; if(!e) return null; var r=e.getBoundingClientRect(); return {x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};}; zaladujPulpit(); return 'pulpit'; })()", "opis": "pomocniki + Pulpit" },
+    { "czekaj": 4500 },
+    { "js": "(function(){ var s=document.getElementById('ds-zadania-section'); s.scrollIntoView({block:'start'}); var sc=document.scrollingElement||document.documentElement; sc.scrollTop=Math.max(0, sc.scrollTop-24); return 'przewinięto'; })()", "opis": "widget w kadrze" },
+    { "czekaj": 700 },
+    { "zrzut": "pr-widget" },
+    { "js": "(function(){ return JSON.stringify({sekcja: __m('#ds-zadania-section'), tytul: document.getElementById('ds-zadania-title').textContent, podsumowanie: document.getElementById('ds-zadania-summary').textContent, szablony: __m('#ds-zadania-szablony-btn'), szablonyTekst: document.getElementById('ds-zadania-szablony-btn').textContent, grupy: [...document.querySelectorAll('#ds-zadania-list .et-group-head h4')].map(function(h){return {t:h.textContent, r:__m(h)};}), wiersze: [...document.querySelectorAll('#ds-zadania-list .et-task')].map(function(x){return {t:x.querySelector('.et-title').textContent, r:__m(x), dataTekst:(x.querySelector('.et-date')||{textContent:''}).textContent};}), zlecone: __m('#ds-zadania-zlecone-wrap')}); })()", "opis": "widget rano" },
+    { "js": "ds_zd_toggleSzablony(); 'szablony'", "opis": "Szablony cykliczne" },
+    { "czekaj": 700 },
+    { "zrzut": "pr-szablony" },
+    { "js": "(function(){ return JSON.stringify({szablonyBox: __m('#ds-zadania-szablony'), pozycje: [...document.querySelectorAll('#ds-zadania-szablony li')].map(function(l){return {t:l.textContent.replace(/\\s+/g,' ').trim(), r:__m(l)};}), wiersze: [...document.querySelectorAll('#ds-zadania-list .et-task')].map(function(x){return {t:x.querySelector('.et-title').textContent, r:__m(x)};})}); })()", "opis": "miejsca szablonów" }
+  ]
+}

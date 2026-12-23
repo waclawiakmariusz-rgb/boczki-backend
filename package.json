@@ -10,7 +10,9 @@
     "start-pracy": "node narzedzia/praca-start.js",
     "koniec-pracy": "node narzedzia/praca-koniec.js",
     "zabezpiecz": "node narzedzia/zabezpiecz.js",
-    "panel-prob": "node narzedzia/panel-prob.js"
+    "panel-prob": "node narzedzia/panel-prob.js",
+    "pamiec-zapisz": "node narzedzia/pamiec-sync.js zapisz",
+    "pamiec-wczytaj": "node narzedzia/pamiec-sync.js wczytaj"
   },
   "jest": {
     "testEnvironment": "node",

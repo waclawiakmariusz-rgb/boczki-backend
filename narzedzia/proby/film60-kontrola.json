@@ -1,0 +1,60 @@
+{
+  "nazwa": "film60-kontrola",
+  "modul": "Kosmetyki → Co zamówić",
+  "opis": "Druga część materiału do filmu 60 s: raport „Co zamówić” po sprzedaży pięciu sztuk. Krem nawilżający 50 ml zostaje w jednej sztuce (sekcja krytycznych stanów), a Maska łagodząca ilustruje krótki termin — 30 dni względem daty demo 12.11.2026. Raport wchodzi bez filtra wyszukiwania, żeby oba produkty były widoczne w swoim prawdziwym układzie.",
+  "sekcja": "co-zamowic",
+  "korzen": "#co-zamowic",
+  "czekajPoSekcji": 4000,
+  "przygotuj": "narzedzia/proby/skrypty/film60-sprzedano-5.js",
+  "posprzataj": "narzedzia/proby/skrypty/film60-sprzatanie.js",
+  "kroki": [
+    {
+      "viewport": [
+        1440,
+        900
+      ]
+    },
+    {
+      "czekaj": 3000
+    },
+    {
+      "sprawdz": "/Krem nawilżający 50 ml/.test(document.getElementById('lista-braki').textContent)",
+      "opis": "krem jest w krytycznych stanach"
+    },
+    {
+      "sprawdz": "/Maska łagodząca/.test(document.getElementById('lista-terminy').textContent)",
+      "opis": "maska jest w krotkich terminach"
+    },
+    {
+      "js": "(function(){const e=[...document.querySelectorAll('#co-zamowic *')].find(x=>x.children.length===0 && /Krem nawilżający 50 ml/.test(x.textContent)); if(!e) return 'brak kremu'; e.scrollIntoView({block:'center'}); return 'przewinieto do kremu';})()",
+      "opis": "przewiniecie do kremu"
+    },
+    {
+      "czekaj": 1200
+    },
+    {
+      "zrzut": "10-braki"
+    },
+    {
+      "js": "(function(){const e=[...document.querySelectorAll('#co-zamowic *')].find(x=>x.children.length===0 && /Krem nawilżający 50 ml/.test(x.textContent)); const w=e.closest('tr')||e.parentElement; const r=w.getBoundingClientRect(); return JSON.stringify({krok:'wiersz-krem', x:Math.round(r.left)-8, y:Math.round(r.top)-8, w:Math.round(r.width)+16, h:Math.round(r.height)+16, tekst:w.textContent.replace(/s+/g,' ').trim().slice(0,80)});})()",
+      "opis": "miejsce: wiersz-krem"
+    },
+    {
+      "js": "(function(){const e=[...document.querySelectorAll('#co-zamowic *')].find(x=>x.children.length===0 && /Maska łagodząca/.test(x.textContent)); if(!e) return 'brak maski'; e.scrollIntoView({block:'center'}); return 'przewinieto do maski';})()",
+      "opis": "przewiniecie do maski"
+    },
+    {
+      "czekaj": 1200
+    },
+    {
+      "zrzut": "11-terminy"
+    },
+    {
+      "js": "(function(){const e=[...document.querySelectorAll('#co-zamowic *')].find(x=>x.children.length===0 && /Maska łagodząca/.test(x.textContent)); const w=e.closest('tr')||e.parentElement; const r=w.getBoundingClientRect(); return JSON.stringify({krok:'wiersz-maska', x:Math.round(r.left)-8, y:Math.round(r.top)-8, w:Math.round(r.width)+16, h:Math.round(r.height)+16, tekst:w.textContent.replace(/s+/g,' ').trim().slice(0,80)});})()",
+      "opis": "miejsce: wiersz-maska"
+    },
+    {
+      "pomiar": true
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "nazwa": "zgloszenia-film-p7-historia",
+  "modul": "Zgłoszenia do Estelio — faza P7: poniedziałek 23.11.2026 po zamknięciu obu spraw — Aktywne / Zamknięte / Wszystkie i historia zamkniętego zgłoszenia (S24–S25)",
+  "opis": "Tylko odczyt. Oba zgłoszenia zamknięte przez Estelio (skrypt krok zamknij-A, zamknij-B). Kasia klika zakładki i otwiera historię zamkniętego zgłoszenia A (góra i dół). Serwer z CZAS_UDAWANY=2026-11-23T13:30:00. Pomiar PO zrzucie.",
+  "pracownik": "Kasia",
+  "pin": "2222",
+  "rola": "manager",
+  "dataSymulowana": "2026-11-23T13:30:00",
+  "czekajPoStarcie": 9000,
+  "sekcja": "tickety",
+  "czekajPoSekcji": 3500,
+  "kroki": [
+    {
+      "viewport": [
+        1440,
+        900
+      ]
+    },
+    {
+      "js": "(function(){ window.__m=function(sel){var e=typeof sel==='string'?document.querySelector(sel):sel; if(!e) return null; var r=e.getBoundingClientRect(); return {x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};}; window.__mt=function(sel,txt){var e=[...document.querySelectorAll(sel)].find(function(x){return x.textContent.replace(/\\s+/g,' ').trim().indexOf(txt)>=0;}); return window.__m(e);}; window.__karta=function(id){var b=document.querySelector('#tk-btn-rozwin-'+id); return b?b.closest('.tk-karta'):null;}; window.__kontener=function(el){var p=el.parentElement; while(p){var cs=getComputedStyle(p); if(/(auto|scroll)/.test(cs.overflowY) && p.scrollHeight>p.clientHeight+5) return p; p=p.parentElement;} return document.scrollingElement;}; window.__doGory=function(el,margines){var k=__kontener(el); var r=el.getBoundingClientRect(); var kt=(k===document.scrollingElement)?0:k.getBoundingClientRect().top; k.scrollTop += r.top-kt-(margines||60); return k.scrollTop;}; window.__doDolu=function(el,margines){var k=__kontener(el); var r=el.getBoundingClientRect(); var kr=(k===document.scrollingElement)?{top:0,height:innerHeight}:k.getBoundingClientRect(); k.scrollTop += r.bottom-(kr.top+kr.height-(margines||40)); return k.scrollTop;}; window.__dymki=function(id){var w=document.getElementById('tk-watek-'+id); return [...(w?w.querySelectorAll('.tk-dymek'):[])].map(function(x){return {m:__m(x), kto:x.querySelector('.tk-dymek-kto').textContent, tresc:__m(x.querySelector('.tk-dymek-tresc')), estelio:x.getAttribute('data-estelio')};});};   return 'pomocniki · ' + new Date().toString(); })()"
+    },
+    {
+      "czekaj": 1500
+    },
+    {
+      "js": "(function(){ if (!Array.isArray(tk_dane) || !tk_dane.length) throw new Error('lista zgłoszeń jeszcze pusta — tk_dane=' + JSON.stringify(tk_dane)); window.__A=tk_dane.find(function(t){return /Stały układ/.test(t.tytul);}).id; window.__B=tk_dane.find(function(t){return /125/.test(t.tytul);}).id; return 'A=#' + window.__A + ' B=#' + window.__B + ' · kart na liście: ' + tk_dane.length; })()",
+      "opis": "numery zgłoszeń A i B z załadowanej listy"
+    },
+    {
+      "czekaj": 800
+    },
+    {
+      "zrzut": "g01-aktywne-puste"
+    },
+    {
+      "js": "(function(){ var f=[...document.querySelectorAll('#tickety .filter-btn')]; return JSON.stringify({ podsumowanieTekst: (document.getElementById('tk-podsumowanie')||{}).textContent, podsumowanie: __m('#tk-podsumowanie'), fAktywne: __m(f[0]), fZamkniete: __m(f[1]), fWszystkie: __m(f[2]), pusto: __m('#tk-lista .tk-pusto'), pustoTekst: (document.querySelector('#tk-lista .tk-pusto')||{}).textContent, kart: document.querySelectorAll('#tk-lista .tk-karta').length }); })()",
+      "opis": "POMIAR g01: Aktywne po zamknięciu obu spraw"
+    },
+    {
+      "sprawdz": "document.querySelectorAll('#tk-lista .tk-karta').length === 0 && tk_dane.length === 2 && tk_dane.every(function(t){return t.status === 'zamkniete';})",
+      "opis": "G07: oba zgłoszenia zamknięte, Aktywne puste"
+    },
+    {
+      "js": "(function(){ var f=[...document.querySelectorAll('#tickety .filter-btn')]; f[1].click(); return 'Zamknięte'; })()",
+      "opis": "S24B: zakładka Zamknięte"
+    },
+    {
+      "czekaj": 1200
+    },
+    {
+      "zrzut": "g02-zamkniete-oba"
+    },
+    {
+      "js": "(function(){ var a=__karta(__A), b=__karta(__B); var f=[...document.querySelectorAll('#tickety .filter-btn')]; return JSON.stringify({ fZamkniete: __m(f[1]), kartaB: __m(b), kartaA: __m(a), tytulB: __m(b.querySelector('.tk-tytul')), tytulA: __m(a.querySelector('.tk-tytul')), statusB: __m(b.querySelector('span[style*=\"border-radius:999px\"]')), statusBTekst: b.querySelector('span[style*=\"border-radius:999px\"]').textContent, statusA: __m(a.querySelector('span[style*=\"border-radius:999px\"]')), odpB: __m(b.querySelector('.tk-odp')), odpA: __m(a.querySelector('.tk-odp')), zamknieteB: __m(b.querySelector('.tk-zamkniete')), zamknieteBTekst: (b.querySelector('.tk-zamkniete')||{}).textContent, zamknieteA: __m(a.querySelector('.tk-zamkniete')), zamknieteATekst: (a.querySelector('.tk-zamkniete')||{}).textContent, btnRozmowaA: __m('#tk-btn-rozwin-'+__A), btnRozmowaATekst: document.getElementById('tk-btn-rozwin-'+__A).textContent }); })()",
+      "opis": "POMIAR g02: dwie zamknięte sprawy"
+    },
+    {
+      "js": "(function(){ var f=[...document.querySelectorAll('#tickety .filter-btn')]; f[2].click(); return 'Wszystkie'; })()",
+      "opis": "S24C: zakładka Wszystkie"
+    },
+    {
+      "czekaj": 1200
+    },
+    {
+      "zrzut": "g03-wszystkie"
+    },
+    {
+      "js": "(function(){ var f=[...document.querySelectorAll('#tickety .filter-btn')]; return JSON.stringify({ fWszystkie: __m(f[2]), kartaB: __m(__karta(__B)), kartaA: __m(__karta(__A)), kart: document.querySelectorAll('#tk-lista .tk-karta').length, podsumowanieTekst: (document.getElementById('tk-podsumowanie')||{}).textContent }); })()",
+      "opis": "POMIAR g03"
+    },
+    {
+      "js": "(function(){ document.getElementById('tk-btn-rozwin-'+__A).click(); return 'historia zamkniętego A'; })()",
+      "opis": "S24C: otwarcie historii zamkniętej sprawy"
+    },
+    {
+      "czekaj": 2000
+    },
+    {
+      "js": "(function(){ return 'scrollY=' + __doGory(__karta(__A), 60); })()"
+    },
+    {
+      "czekaj": 700
+    },
+    {
+      "zrzut": "g04-historia-A-gora"
+    },
+    {
+      "js": "(function(){ return JSON.stringify({ kartaA: __m(__karta(__A)), watek: __m(document.getElementById('tk-watek-'+__A)), dymki: __dymki(__A), kartaB: __m(__karta(__B)) }); })()",
+      "opis": "POMIAR g04 (góra): pełna historia A po zamknięciu"
+    },
+    {
+      "js": "(function(){ return 'scrollY=' + __doDolu(document.getElementById('tk-dopisz-'+__A).parentElement, 60); })()"
+    },
+    {
+      "czekaj": 700
+    },
+    {
+      "zrzut": "g05-historia-A-dol"
+    },
+    {
+      "js": "(function(){ return JSON.stringify({ kartaA: __m(__karta(__A)), dymki: __dymki(__A), textarea: __m('#tk-dopisz-'+__A), placeholder: document.getElementById('tk-dopisz-'+__A).placeholder, btnDopisz: __mt('#tk-watek-'+__A+' button', 'Dopisz') }); })()",
+      "opis": "POMIAR g05 (dół): pole dopisku z informacją o ponownym otwarciu"
+    },
+    {
+      "sprawdz": "document.querySelectorAll('#tk-watek-' + __A + ' .tk-dymek').length === 6 && /otworzy się ponownie/.test(document.getElementById('tk-dopisz-'+__A).placeholder)",
+      "opis": "G06/G07: historia dostępna po zamknięciu; dopisek otwiera sprawę ponownie"
+    },
+    {
+      "pomiar": true
+    }
+  ]
+}

@@ -1,0 +1,168 @@
+{
+  "nazwa": "terminarz-konfiguracja",
+  "modul": "Terminarz",
+  "opis": "Ustawianie terminarza przez managera, w kolejności z przewodnika (rozdziały 04–08): godziny salonu, zespół, gabinety i urządzenia, czasy usług, grafik zespołu, nieobecności. Każdy krok zwraca prostokąt kluczowego miejsca, żeby film podświetlał je co do piksela. Jedyna trwała zmiana — skopiowanie godzin salonu osobie bez grafiku — jest cofana po próbie.",
+  "sekcja": "terminarz",
+  "korzen": "#terminarz",
+  "czekajPoSekcji": 3500,
+  "posprzataj": "narzedzia/proby/skrypty/terminarz-konfiguracja-sprzatanie.js",
+  "kroki": [
+    {
+      "viewport": [
+        1440,
+        900
+      ]
+    },
+    {
+      "czekaj": 2000
+    },
+    {
+      "js": "(function(){const b=[...document.querySelectorAll('#terminarz button')].find(x=>/Ustawienia/.test(x.textContent)); const r=b.getBoundingClientRect(); return JSON.stringify({krok:'przycisk-ustawienia', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)});})()",
+      "opis": "miejsce: przycisk Ustawienia"
+    },
+    {
+      "zrzut": "00-kalendarz"
+    },
+    {
+      "js": "(function(){ TRM.widokZmien('ustawienia'); return 'ustawienia'; })()",
+      "opis": "wejscie w ustawienia"
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "zrzut": "01-godziny"
+    },
+    {
+      "js": "(function(){function karta(wzor, poziomow){\n  const e=[...document.querySelectorAll('#terminarz *')].find(x=>x.children.length===0 && wzor.test(x.textContent.trim()));\n  if(!e) return null;\n  let n=e; for(let i=0;i<(poziomow||1);i++){ if(n.parentElement) n=n.parentElement; }\n  const r=n.getBoundingClientRect();\n  return {x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)};\n} const k=karta(/^Godziny otwarcia salonu$/,1); if(!k) return 'nie znaleziono'; return JSON.stringify(Object.assign({krok:'godziny-salonu'},k));})()",
+      "opis": "miejsce: godziny otwarcia"
+    },
+    {
+      "js": "(function(){const c=document.querySelector('#terminarz'); const m=c.textContent.match(/Godziny otwarcia[^]{0,120}/); return m?m[0].replace(/\\s+/g,' '):'brak naglowka godzin';})()",
+      "opis": "co jest w zakladce godzin"
+    },
+    {
+      "js": "(function(){ TRM.ustTab('zespol'); return 'zespol'; })()",
+      "opis": "zakladka zespol"
+    },
+    {
+      "czekaj": 2000
+    },
+    {
+      "zrzut": "02-zespol"
+    },
+    {
+      "js": "(function(){const t=document.querySelector('#terminarz table'); const r=t.getBoundingClientRect(); return JSON.stringify({krok:'tabela-zespolu', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)});})()",
+      "opis": "miejsce: tabela zespolu"
+    },
+    {
+      "js": "(function(){ TRM.ustTab('zasoby'); return 'zasoby'; })()",
+      "opis": "zakladka zasoby"
+    },
+    {
+      "czekaj": 2000
+    },
+    {
+      "zrzut": "03-zasoby"
+    },
+    {
+      "js": "(function(){function karta(wzor, poziomow){\n  const e=[...document.querySelectorAll('#terminarz *')].find(x=>x.children.length===0 && wzor.test(x.textContent.trim()));\n  if(!e) return null;\n  let n=e; for(let i=0;i<(poziomow||1);i++){ if(n.parentElement) n=n.parentElement; }\n  const r=n.getBoundingClientRect();\n  return {x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)};\n} const k=karta(/^Endermolog LPG$/,2); if(!k) return 'nie znaleziono'; return JSON.stringify(Object.assign({krok:'lista-zasobow'},k));})()",
+      "opis": "miejsce: urzadzenie na liscie"
+    },
+    {
+      "js": "(function(){ TRM.ustTab('uslugi'); return 'uslugi'; })()",
+      "opis": "zakladka uslugi"
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "js": "(function(){function karta(wzor, poziomow){\n  const e=[...document.querySelectorAll('#terminarz *')].find(x=>x.children.length===0 && wzor.test(x.textContent.trim()));\n  if(!e) return null;\n  let n=e; for(let i=0;i<(poziomow||1);i++){ if(n.parentElement) n=n.parentElement; }\n  const r=n.getBoundingClientRect();\n  return {x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)};\n} const k=karta(/^Do ustawienia \\d+$/,0); if(!k) return 'nie znaleziono'; return JSON.stringify(Object.assign({krok:'licznik-do-ustawienia'},k));})()",
+      "opis": "miejsce: licznik uslug do ustawienia"
+    },
+    {
+      "zrzut": "04-uslugi-lista"
+    },
+    {
+      "js": "(function(){const w=[...document.querySelectorAll('.trm-usl-wiersz')].find(x=>/brak czasu trwania/.test(x.textContent)); if(!w) return 'brak uslugi bez czasu'; const r=w.getBoundingClientRect(); w.click(); return JSON.stringify({krok:'usluga-bez-czasu', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height), tekst:w.textContent.replace(/\\s+/g,' ').trim().slice(0,60)});})()",
+      "opis": "wybor uslugi bez czasu"
+    },
+    {
+      "czekaj": 1800
+    },
+    {
+      "zrzut": "05-usluga-edytor"
+    },
+    {
+      "js": "(function(){function karta(wzor, poziomow){\n  const e=[...document.querySelectorAll('#terminarz *')].find(x=>x.children.length===0 && wzor.test(x.textContent.trim()));\n  if(!e) return null;\n  let n=e; for(let i=0;i<(poziomow||1);i++){ if(n.parentElement) n=n.parentElement; }\n  const r=n.getBoundingClientRect();\n  return {x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)};\n} const k=karta(/^Czas zabiegu \\(min\\)$/,1); if(!k) return 'nie znaleziono'; return JSON.stringify(Object.assign({krok:'pole-czasu'},k));})()",
+      "opis": "miejsce: pole czasu zabiegu"
+    },
+    {
+      "js": "(function(){const b=[...document.querySelectorAll('#terminarz button')].find(x=>/Zapisz zmiany/.test(x.textContent)); if(!b) return 'brak przycisku zapisu'; const r=b.getBoundingClientRect(); return JSON.stringify({krok:'zapisz-usluge', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)});})()",
+      "opis": "miejsce: zapis usługi"
+    },
+    {
+      "js": "(function(){ TRM.ustTab('grafik'); return 'grafik'; })()",
+      "opis": "zakladka grafik"
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "zrzut": "06-grafik-przed"
+    },
+    {
+      "js": "(function(){const b=[...document.querySelectorAll('#terminarz button')].find(x=>/Skopiuj godziny salonu/.test(x.textContent)); if(!b) return 'brak przycisku'; const r=b.getBoundingClientRect(); return JSON.stringify({krok:'skopiuj-godziny', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)});})()",
+      "opis": "miejsce: przycisk kopiowania godzin"
+    },
+    {
+      "js": "(function(){const t=document.querySelector('#terminarz table'); const r=t.getBoundingClientRect(); return JSON.stringify({krok:'obsada', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)});})()",
+      "opis": "miejsce: tabela obsady"
+    },
+    {
+      "js": "(function(){const b=[...document.querySelectorAll('#terminarz button')].find(x=>/Skopiuj godziny salonu/.test(x.textContent)); b.click(); return 'kliknieto kopiowanie godzin';})()",
+      "opis": "kopiowanie godzin salonu"
+    },
+    {
+      "czekaj": 3000
+    },
+    {
+      "zrzut": "07-grafik-po"
+    },
+    {
+      "sprawdz": "!/Bez grafiku/.test(document.querySelector('#terminarz').textContent)",
+      "opis": "po kopiowaniu nikt nie zostaje bez grafiku"
+    },
+    {
+      "js": "(function(){ TRM.ustTab('nieobecnosci'); return 'nieobecnosci'; })()",
+      "opis": "zakladka nieobecnosci"
+    },
+    {
+      "czekaj": 2000
+    },
+    {
+      "zrzut": "08-nieobecnosci"
+    },
+    {
+      "js": "(function(){function karta(wzor, poziomow){\n  const e=[...document.querySelectorAll('#terminarz *')].find(x=>x.children.length===0 && wzor.test(x.textContent.trim()));\n  if(!e) return null;\n  let n=e; for(let i=0;i<(poziomow||1);i++){ if(n.parentElement) n=n.parentElement; }\n  const r=n.getBoundingClientRect();\n  return {x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)};\n} const k=karta(/^Nowa blokada$/,1); if(!k) return 'nie znaleziono'; return JSON.stringify(Object.assign({krok:'formularz-nieobecnosci'},k));})()",
+      "opis": "miejsce: formularz nieobecnosci"
+    },
+    {
+      "js": "(function(){function karta(wzor, poziomow){\n  const e=[...document.querySelectorAll('#terminarz *')].find(x=>x.children.length===0 && wzor.test(x.textContent.trim()));\n  if(!e) return null;\n  let n=e; for(let i=0;i<(poziomow||1);i++){ if(n.parentElement) n=n.parentElement; }\n  const r=n.getBoundingClientRect();\n  return {x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)};\n} const k=karta(/dotknie \\d+ wizyt/,1); if(!k) return 'brak ostrzezenia'; return JSON.stringify(Object.assign({krok:'ostrzezenie-blokady'},k));})()",
+      "opis": "miejsce: ostrzeżenie o dotkniętych wizytach"
+    },
+    {
+      "js": "(function(){ TRM.widokZmien('dzien'); return 'kalendarz'; })()",
+      "opis": "powrot do kalendarza"
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "zrzut": "09-kalendarz-gotowy"
+    },
+    {
+      "pomiar": true
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "nazwa": "materialy-menu",
+  "modul": "Magazyn — pozycje menu bocznego",
+  "opis": "Dopełnienie próby materialy-film: prostokąty pozycji menu „Magazyn” i „Kosmetyki” oraz okruszka nad formularzem. Sam odczyt, nic nie zapisuje.",
+  "sekcja": "rap_magazyn",
+  "korzen": "#rap_magazyn",
+  "czekajPoSekcji": 4000,
+  "kroki": [
+    {
+      "viewport": [
+        1440,
+        900
+      ]
+    },
+    {
+      "js": "(function(){ pokaz('rap_add', null); window.scrollTo(0,0); return 'formularz'; })()",
+      "opis": "ten sam ekran co w zrzucie 01"
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "zrzut": "kontrola-formularz"
+    },
+    {
+      "js": "(function(){const b=[...document.querySelectorAll('.sidebar button')].find(x=>/^Magazyn/.test(x.textContent.replace(/s+/g,' ').trim())); if(!b) return 'brak'; const r=b.getBoundingClientRect(); return JSON.stringify({miejsce:'menuMagazyn', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height), tekst:b.textContent.replace(/s+/g,' ').trim()});})()",
+      "opis": "miejsce: pozycja menu Magazyn"
+    },
+    {
+      "js": "(function(){const b=[...document.querySelectorAll('.sidebar button')].find(x=>/^Kosmetyki/.test(x.textContent.replace(/s+/g,' ').trim())); if(!b) return 'brak'; const r=b.getBoundingClientRect(); return JSON.stringify({miejsce:'menuKosmetyki', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)});})()",
+      "opis": "miejsce: pozycja menu Kosmetyki"
+    },
+    {
+      "js": "(function(){const n=document.querySelector('#rap_add .ei-top nav'); const r=n.getBoundingClientRect(); return JSON.stringify({miejsce:'okruszek', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)});})()",
+      "opis": "miejsce: okruszek"
+    },
+    {
+      "js": "(function(){const h=document.querySelector('#rap_add .ei-header'); const r=h.getBoundingClientRect(); return JSON.stringify({miejsce:'naglowekFormularza', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)});})()",
+      "opis": "miejsce: nagłówek formularza"
+    }
+  ]
+}

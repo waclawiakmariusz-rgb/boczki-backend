@@ -1,0 +1,27 @@
+{
+  "nazwa": "konsultacje-film-pdf",
+  "modul": "Raport reklamowy → Zapisz PDF: podgląd wydruku i prawdziwy plik PDF (film z lektorem Markiem, sceny S41–S42)",
+  "opis": "Ola (manager), 30.11.2026 15:10. UWAGA (znalezisko): w aplikacji reguła @media print `body[data-print-section] .section:not(.printing-target){display:none}` ukrywa sekcję z raportem, a żaden skrypt nie dodaje klasy printing-target — wydruk/PDF z przycisku „Zapisz PDF” wychodzi PUSTY. Ta próba dokłada klasę printing-target do sekcji PO STRONIE PRÓBY (tak, jak powinna robić poprawiona aplikacja), żeby pokazać zawartość raportu w PDF. Kod aplikacji nietknięty. TYLKO ODCZYT (plus plik PDF na dysku).",
+  "pracownik": "Ola",
+  "pin": "1111",
+  "rola": "manager",
+  "dataSymulowana": "2026-11-30T15:10:00",
+  "sekcja": "analiza-konsultacji",
+  "korzen": "#analiza-konsultacji",
+  "czekajPoSekcji": 4500,
+  "kroki": [
+    { "viewport": [1440, 900] },
+    { "js": "(function(){ window.__m=function(sel){var e=typeof sel==='string'?document.querySelector(sel):sel; if(!e) return null; var r=e.getBoundingClientRect(); return {x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};}; window.__z=function(o){var r={}; for(var k in o){ r[k]=(typeof o[k]==='string' && /^[#.\\[]/.test(o[k]))? __m(o[k]) : o[k]; } return JSON.stringify(r);}; akon_switchView('reklama', document.querySelectorAll('.akon-tab')[4]); return 'Raport reklamowy'; })()", "opis": "zakładka Raport reklamowy" },
+    { "czekaj": 2000 },
+    { "js": "(function(){ document.getElementById('akon_rr-od').value='2026-11'; document.getElementById('akon_rr-do').value='2026-11'; return akon_rr_pobierz().then(function(){ return document.getElementById('akon_rr-status').textContent; }); })()", "opis": "Pokaż 2026-11" },
+    { "czekaj": 1500 },
+    { "js": "(function(){ document.body.setAttribute('data-print-section','akon-reklama'); document.getElementById('analiza-konsultacji').classList.add('printing-target'); return 'tryb wydruku + printing-target (po stronie próby)'; })()", "opis": "sekcja do druku jak w oknie drukowania (z obejściem znaleziska)" },
+    { "media": "print", "czekajPo": 1000 },
+    { "js": "(function(){ window.scrollTo(0,0); var p=document.getElementById('akon_rr-print'); var r=p.getBoundingClientRect(); return JSON.stringify({wys: Math.round(r.height), szer: Math.round(r.width), x: Math.round(r.left), y: Math.round(r.top)}); })()", "opis": "rozmiar wydruku" },
+    { "zrzut": "p01-podglad-wydruku" },
+    { "pdf": "C:/Users/aaell/estelio-wideo/konsultacje-marek/pliki/Raport_reklamowy_2026-11.pdf" },
+    { "media": "screen", "czekajPo": 500 },
+    { "js": "(function(){ document.body.removeAttribute('data-print-section'); document.getElementById('analiza-konsultacji').classList.remove('printing-target'); return 'powrót'; })()", "opis": "koniec podglądu wydruku" },
+    { "sprawdz": "document.getElementById('akon_rr-print').textContent.indexOf('Raport skuteczności kampanii reklamowych')>=0", "opis": "raport dalej widoczny na ekranie" }
+  ]
+}

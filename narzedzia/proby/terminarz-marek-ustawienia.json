@@ -1,0 +1,33 @@
+{
+  "nazwa": "terminarz-marek-ustawienia",
+  "modul": "Terminarz — ustawienia managera (wstawka S02 filmu z lektorem Markiem)",
+  "opis": "Trzy spokojne ujęcia „przygotowane wcześniej przez managera”: usługa Endermologia 1x z czasem 60 i buforem 10, zespół z Julią i jej grafik, gabinety i Infinity 1. Tylko odczyt (manager). Uruchamiać po zasiewie terminarz-marek-zasiew.js.",
+  "sekcja": "terminarz",
+  "korzen": "#terminarz",
+  "czekajPoSekcji": 5000,
+  "kroki": [
+    { "viewport": [1440, 900] },
+    { "js": "(function(){ TRM.ust.tab='uslugi'; TRM.ust.uslWybrana='DEMO-U-A'; TRM.widokZmien('ustawienia'); return 'Ustawienia → Usługi → Endermologia 1x'; })()", "opis": "usługa z czasem i buforem" },
+    { "czekaj": 3000 },
+    { "js": "(function(){const e=[...document.querySelectorAll('#trm-main *')].find(x=>x.children.length===0&&/Endermologia/.test(x.textContent)&&/1x/.test((x.parentElement||x).textContent)); if(e) e.scrollIntoView({block:'center',behavior:'instant'}); return 'przewinięto do usługi';})()", "opis": "usługa w kadrze" },
+    { "czekaj": 800 },
+    { "zrzut": "ust-usluga" },
+    { "js": "(function(){const m=document.querySelector('#trm-main'); const t=m.textContent.replace(/\\s+/g,' '); const inp=[...m.querySelectorAll('input[type=number]')].map(i=>{const r=i.getBoundingClientRect(); const lab=(i.closest('label')||i.parentElement||{}).textContent||''; return {lab:lab.replace(/\\s+/g,' ').trim().slice(0,40), v:i.value, x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)};}).filter(x=>x.y>0&&x.y<900).slice(0,8); const chk=[...m.querySelectorAll('input[type=checkbox]')].map(c=>{const r=c.getBoundingClientRect(); const lab=(c.closest('label')||c.parentElement||{}).textContent||''; return {lab:lab.replace(/\\s+/g,' ').trim().slice(0,30), on:c.checked, x:Math.round(r.left), y:Math.round(r.top)};}).filter(x=>x.y>0&&x.y<900).slice(0,14); return JSON.stringify({liczby:inp, zaznaczenia:chk});})()", "opis": "miejsce: czas, bufor, osoby, gabinety, urządzenia" },
+
+    { "js": "(function(){ TRM.ustTab('zespol'); return 'Zespół'; })()", "opis": "zespół" },
+    { "czekaj": 2500 },
+    { "zrzut": "ust-zespol" },
+    { "js": "(function(){const tr=[...document.querySelectorAll('#trm-main tr')].find(x=>/Julia/.test(x.textContent)); if(!tr) return 'brak wiersza Julii'; const r=tr.getBoundingClientRect(); return JSON.stringify({miejsce:'wierszJulii', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height), tekst:tr.textContent.replace(/\\s+/g,' ').trim().slice(0,80)});})()", "opis": "miejsce: Julia w zespole" },
+
+    { "js": "(function(){ TRM.ust.tab='grafik'; TRM.ust.prac='Julia'; TRM.widokZmien('ustawienia'); return 'Grafik → Julia'; })()", "opis": "grafik Julii" },
+    { "czekaj": 3000 },
+    { "zrzut": "ust-grafik-julia" },
+    { "js": "(function(){const m=document.querySelector('#trm-main'); const t=m.textContent.replace(/\\s+/g,' ').trim(); const el=[...m.querySelectorAll('*')].find(x=>x.children.length<4&&/09:00/.test(x.textContent)&&/19:00/.test(x.textContent)&&x.textContent.length<80); const r=el?el.getBoundingClientRect():null; return JSON.stringify({godziny:r?{x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height),t:el.textContent.replace(/\\s+/g,' ').trim().slice(0,60)}:null, tekst:t.slice(0,300)});})()", "opis": "miejsce: godziny Julii" },
+
+    { "js": "(function(){ TRM.ustTab('zasoby'); return 'Gabinety i urządzenia'; })()", "opis": "zasoby" },
+    { "czekaj": 2500 },
+    { "zrzut": "ust-zasoby" },
+    { "js": "(function(){const m=document.querySelector('#trm-main'); const w=['Gabinet 1','Gabinet 2','Infinity 1'].map(n=>{const e=[...m.querySelectorAll('*')].find(x=>x.children.length<3&&x.textContent.replace(/\\s+/g,' ').trim().startsWith(n)&&x.textContent.length<60); if(!e) return {n, brak:true}; const el=e.closest('tr, .trm-card, li')||e; const r=el.getBoundingClientRect(); return {n, x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)};}); return JSON.stringify(w);})()", "opis": "miejsce: gabinety i Infinity 1" },
+    { "js": "(function(){ TRM.wrocDoKalendarza(); return 'powrót'; })()", "opis": "powrót do kalendarza" }
+  ]
+}

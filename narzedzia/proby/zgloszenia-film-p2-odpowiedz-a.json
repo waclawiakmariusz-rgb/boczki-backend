@@ -1,0 +1,42 @@
+{
+  "nazwa": "zgloszenia-film-p2-odpowiedz-a",
+  "modul": "Zgłoszenia do Estelio — faza P2: poniedziałek 16.11.2026, odpowiedź Estelio (A2) i dopisek Kasi (A3) — scena S10",
+  "opis": "Kasia wraca do Zgłoszeń po odpowiedzi twórcy (A2 dopisane skryptem zgloszenia-film-krok.js A2 jak przez panel admina). Lista pokazuje kartę z „Ostatnia odpowiedź Estelio · NOWA”, Kasia otwiera rozmowę, czyta pytanie i dopisuje A3 przez prawdziwe pole „Dopisz”. Przy otwartym wątku strona jest przewijana tak, żeby karta mieściła się w kadrze 900 px. Serwer z CZAS_UDAWANY=2026-11-16T11:00:00. Pomiar PO zrzucie.",
+  "pracownik": "Kasia",
+  "pin": "2222",
+  "rola": "manager",
+  "dataSymulowana": "2026-11-16T11:00:00",
+  "czekajPoStarcie": 9000,
+  "sekcja": "tickety",
+  "czekajPoSekcji": 3500,
+  "kroki": [
+    { "viewport": [1440, 900] },
+    { "js": "(function(){ window.__m=function(sel){var e=typeof sel==='string'?document.querySelector(sel):sel; if(!e) return null; var r=e.getBoundingClientRect(); return {x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};}; window.__mt=function(sel,txt){var e=[...document.querySelectorAll(sel)].find(function(x){return x.textContent.replace(/\\s+/g,' ').trim().indexOf(txt)>=0;}); return window.__m(e);}; window.__ustaw=function(sel,v){var e=document.querySelector(sel); e.value=v; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); return e.value.length;}; window.__karta=function(id){return document.querySelector('#tk-btn-rozwin-'+id).closest('.tk-karta');}; window.__kontener=function(el){var p=el.parentElement; while(p){var cs=getComputedStyle(p); if(/(auto|scroll)/.test(cs.overflowY) && p.scrollHeight>p.clientHeight+5) return p; p=p.parentElement;} return document.scrollingElement;}; window.__doGory=function(el,margines){var k=__kontener(el); var r=el.getBoundingClientRect(); var kt=(k===document.scrollingElement)?0:k.getBoundingClientRect().top; k.scrollTop += r.top-kt-(margines||60); return k.scrollTop;}; window.__doDolu=function(el,margines){var k=__kontener(el); var r=el.getBoundingClientRect(); var kr=(k===document.scrollingElement)?{top:0,height:innerHeight}:k.getBoundingClientRect(); k.scrollTop += r.bottom-(kr.top+kr.height-(margines||40)); return k.scrollTop;}; return 'pomocniki gotowe · ' + new Date().toString(); })()" },
+    { "czekaj": 800 },
+    { "zrzut": "b01-lista-z-odpowiedzia" },
+    { "js": "(function(){ var k=document.querySelector('#tk-lista .tk-karta'); var id=tk_dane[0].id; window.__A=id; return JSON.stringify({ id: id, podsumowanieTekst: (document.getElementById('tk-podsumowanie')||{}).textContent, badge: (document.getElementById('tickety-badge')||{}).textContent, karta: __m(k), status: __m(k.querySelector('span[style*=\"border-radius:999px\"]')), statusTekst: k.querySelector('span[style*=\"border-radius:999px\"]').textContent, odp: __m(k.querySelector('.tk-odp')), odpNaglowek: __m(k.querySelector('.tk-odp-naglowek')), odpNaglowekTekst: (k.querySelector('.tk-odp-naglowek')||{}).textContent, odpTresc: __m(k.querySelector('.tk-odp-tresc')), odpTrescTekst: (k.querySelector('.tk-odp-tresc')||{}).textContent, nowa: __m(k.querySelector('.tk-nowa')), btnPrzeczytane: __mt('#tk-lista .tk-karta button', 'Przeczytane'), btnRozmowa: __m('#tk-btn-rozwin-' + id), btnRozmowaTekst: (document.getElementById('tk-btn-rozwin-' + id)||{}).textContent }); })()", "opis": "POMIAR b01: karta z ostatnią odpowiedzią Estelio (NOWA)" },
+    { "sprawdz": "tk_dane.length === 1 && !!tk_dane[0].odpowiedz && Number(tk_dane[0].odpowiedz_przeczytana) === 0", "opis": "G06: odpowiedź Estelio widoczna na karcie jako nowa" },
+
+    { "js": "(function(){ document.getElementById('tk-btn-rozwin-' + __A).click(); return 'otwieram rozmowę'; })()", "opis": "S10A: otwarcie wątku" },
+    { "czekaj": 2000 },
+    { "js": "(function(){ return 'scrollY=' + __doGory(__karta(__A), 60); })()" },
+    { "czekaj": 700 },
+    { "zrzut": "b02-rozmowa-A1-A2" },
+    { "js": "(function(){ var w=document.getElementById('tk-watek-'+__A); var d=[...w.querySelectorAll('.tk-dymek')]; return JSON.stringify({ karta: __m(__karta(__A)), watek: __m(w), dymki: d.map(function(x){return {m:__m(x), kto:x.querySelector('.tk-dymek-kto').textContent, tresc:__m(x.querySelector('.tk-dymek-tresc')), estelio:x.getAttribute('data-estelio')};}), textarea: __m('#tk-dopisz-'+__A), btnDopisz: __mt('#tk-watek-'+__A+' button', 'Dopisz') }); })()", "opis": "POMIAR b02: pytanie twórcy (A2) w wątku" },
+    { "sprawdz": "document.querySelectorAll('#tk-lista .tk-dymek[data-estelio=\"1\"]').length === 1", "opis": "G06: w wątku jest jedna wiadomość Estelio" },
+
+    { "js": "(function(){ __ustaw('#tk-dopisz-'+__A, 'Wspólny dla salonu. Podsumowanie przygotowuję ja albo właścicielka i obie potrzebujemy takiej samej kolejności kolumn.'); return 'A3 wpisane'; })()", "opis": "S10C: Kasia dopisuje A3" },
+    { "czekaj": 500 },
+    { "zrzut": "b03-dopisz-A3-wpisane" },
+    { "js": "(function(){ return JSON.stringify({ karta: __m(__karta(__A)), textarea: __m('#tk-dopisz-'+__A), btnDopisz: __mt('#tk-watek-'+__A+' button', 'Dopisz') }); })()", "opis": "POMIAR b03" },
+
+    { "js": "(function(){ [...document.querySelectorAll('#tk-watek-'+__A+' button')].find(function(b){return /Dopisz/.test(b.textContent);}).click(); return 'klik Dopisz'; })()", "opis": "S10C: wysłanie dopisku" },
+    { "czekaj": 3500 },
+    { "js": "(function(){ return 'scrollY=' + __doGory(__karta(__A), 60); })()" },
+    { "czekaj": 700 },
+    { "zrzut": "b04-po-dopisaniu-A3" },
+    { "js": "(function(){ var w=document.getElementById('tk-watek-'+__A); var d=[...(w?w.querySelectorAll('.tk-dymek'):[])]; return JSON.stringify({ karta: __m(__karta(__A)), watek: __m(w), dymki: d.map(function(x){return {m:__m(x), kto:x.querySelector('.tk-dymek-kto').textContent, tresc:__m(x.querySelector('.tk-dymek-tresc')), estelio:x.getAttribute('data-estelio')};}), msg: (document.getElementById('tk-dopisz-msg-'+__A)||{}).textContent, btnRozmowaTekst: (document.getElementById('tk-btn-rozwin-' + __A)||{}).textContent, textarea: __m('#tk-dopisz-'+__A) }); })()", "opis": "POMIAR b04: trzy wiadomości w jednym wątku" },
+    { "sprawdz": "document.querySelectorAll('#tk-lista .tk-dymek').length === 3", "opis": "G06: wątek ma trzy wiadomości (A1, A2, A3) w tym samym zgłoszeniu" },
+    { "pomiar": true }
+  ]
+}

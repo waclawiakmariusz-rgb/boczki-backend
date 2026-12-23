@@ -1,0 +1,32 @@
+{
+  "nazwa": "terminarz-marek-diag",
+  "modul": "Terminarz — rozpoznanie DOM (siatka dnia i panel nowej wizyty)",
+  "opis": "Diagnostyka selektorów pod film z lektorem Markiem: klasy kolumn i osi godzin w widoku Dzień, zawartość panelu po wyborze klientki (kroki, przyciski, pola). Tylko odczyt, bez zasiewu.",
+  "sekcja": "terminarz",
+  "korzen": "#terminarz",
+  "czekajPoSekcji": 5000,
+  "kroki": [
+    { "viewport": [1440, 900] },
+    { "js": "(function(){ TRM.ustawDate('2026-11-13'); return 'dzień'; })()", "opis": "dzień 13.11" },
+    { "czekaj": 2500 },
+    { "js": "(function(){const m=document.getElementById('trm-main'); const kl=[...m.querySelectorAll('[class]')].map(e=>e.className.toString().split(' ')[0]).filter(c=>/trm/.test(c)); const u=[...new Set(kl)]; return 'klasy w siatce: '+u.slice(0,60).join(' ');})()", "opis": "klasy elementów siatki" },
+    { "js": "(function(){const h=[...document.querySelectorAll('#trm-main *')].filter(e=>e.children.length===0&&e.textContent.trim()==='Julia'); return JSON.stringify(h.map(e=>{const r=e.getBoundingClientRect(); return {tag:e.tagName, cls:e.className, parent:e.parentElement.className, x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)};}));})()", "opis": "gdzie stoi nagłówek Julia" },
+    { "js": "(function(){const h=[...document.querySelectorAll('#trm-main *')].filter(e=>e.children.length===0&&/^1[67]:00$/.test(e.textContent.trim())); return JSON.stringify(h.map(e=>{const r=e.getBoundingClientRect(); return {t:e.textContent.trim(), cls:e.className, parent:e.parentElement.className, x:Math.round(r.left), y:Math.round(r.top)};}));})()", "opis": "etykiety 16:00 i 17:00" },
+    { "js": "(function(){const k=[...document.querySelectorAll('.trm-karta')].find(x=>/Magdalena/.test(x.textContent)); if(!k) return 'brak'; let p=k, lan=[]; for(let i=0;i<5&&p;i++){ lan.push(p.className); p=p.parentElement; } const r=k.getBoundingClientRect(); return 'przodkowie karty: '+lan.join(' < ')+' | pozycja karty y='+Math.round(r.top)+' | scroll kontenera: '+(k.closest('[style*=overflow], .trm-siatka, .trm-dzien')||{}).className;})()", "opis": "przodkowie karty wizyty (kontener kolumny)" },
+    { "js": "(function(){[...document.querySelectorAll('#terminarz button')].find(x=>/Nowa wizyta/.test(x.textContent)).click(); return 'panel';})()", "opis": "otwarcie panelu" },
+    { "czekaj": 2000 },
+    { "js": "(function(){const i=document.getElementById('trm-k-fraza'); i.value='1017'; i.dispatchEvent(new Event('input',{bubbles:true})); return 'szukam';})()", "opis": "ID 1017" },
+    { "czekaj": 1800 },
+    { "js": "(function(){[...document.querySelectorAll('#trm-panel .trm-klient-karta')].find(x=>/Anna Kowalska/.test(x.textContent)).click(); return 'wybrano';})()", "opis": "wybór Anny" },
+    { "czekaj": 1800 },
+    { "zrzut": "panel-po-klientce" },
+    { "js": "(function(){const p=document.getElementById('trm-panel'); return 'TEKST PANELU: '+p.innerText.replace(/\\s+/g,' ').slice(0,700);})()", "opis": "tekst panelu po wyborze klientki" },
+    { "js": "(function(){const p=document.getElementById('trm-panel'); const inp=[...p.querySelectorAll('input,select,textarea')].map(e=>e.tagName+'#'+(e.id||'')+'['+(e.placeholder||e.type||'')+']'); const btn=[...p.querySelectorAll('button')].map(b=>b.textContent.trim().slice(0,30)); return 'POLA: '+inp.join(' , ')+' || PRZYCISKI: '+btn.join(' | ');})()", "opis": "pola i przyciski panelu" },
+    { "js": "(function(){const n=TRM.nowa; return 'TRM.nowa: krok='+n.krok+' szybka='+n.szybka+' pozycje='+(n.pozycje||[]).length+' start='+n.start+' klucze='+Object.keys(n).join(',');})()", "opis": "stan TRM.nowa" },
+    { "js": "(function(){const d=[...document.querySelectorAll('#trm-panel button')].find(b=>/Dalej|Zabiegi|Następny/i.test(b.textContent)); if(!d) return 'brak przycisku Dalej'; d.click(); return 'kliknięto: '+d.textContent.trim();})()", "opis": "próba przejścia dalej" },
+    { "czekaj": 1800 },
+    { "zrzut": "panel-krok-2" },
+    { "js": "(function(){const p=document.getElementById('trm-panel'); const inp=[...p.querySelectorAll('input,select,textarea')].map(e=>e.tagName+'#'+(e.id||'')+'['+(e.placeholder||e.type||'')+']'); const btn=[...p.querySelectorAll('button')].map(b=>b.textContent.trim().slice(0,30)); return 'POLA: '+inp.join(' , ')+' || PRZYCISKI: '+btn.join(' | ')+' || karty usług: '+p.querySelectorAll('.trm-usl-karta').length+' || tekst: '+p.innerText.replace(/\\s+/g,' ').slice(0,400);})()", "opis": "panel po Dalej" },
+    { "js": "(function(){ TRM.panelZamknij(); return 'zamknięto'; })()", "opis": "porządek" }
+  ]
+}

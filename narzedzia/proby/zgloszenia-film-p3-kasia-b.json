@@ -1,0 +1,71 @@
+{
+  "nazwa": "zgloszenia-film-p3-kasia-b",
+  "modul": "Zgłoszenia do Estelio — faza P3: środa 18.11.2026, A4 na liście (S12–S13), Kasia zakłada zgłoszenie B z załącznikiem (S17–S20A)",
+  "opis": "Lista pokazuje A w toku z odpowiedzią A4. Kasia otwiera wątek A (A1–A4), potem NOWE ZGŁOSZENIE: tytuł i treść B1 (DANE_HISTORII.json), kategoria Błąd, pilność Wysoka, załącznik = neutralny schemat PNG (bez danych klientek) przez prawdziwe pole plików, wysyła, otwiera wątek B i podgląd załącznika. Pole opisu powiększone jak uchwytem textarea, żeby cały opis był widoczny. Serwer z CZAS_UDAWANY=2026-11-18T12:15:00. Pomiar PO zrzucie.",
+  "pracownik": "Kasia",
+  "pin": "2222",
+  "rola": "manager",
+  "dataSymulowana": "2026-11-18T12:15:00",
+  "czekajPoStarcie": 9000,
+  "sekcja": "tickety",
+  "czekajPoSekcji": 3500,
+  "kroki": [
+    { "viewport": [1440, 900] },
+    { "js": "(function(){ window.__m=function(sel){var e=typeof sel==='string'?document.querySelector(sel):sel; if(!e) return null; var r=e.getBoundingClientRect(); return {x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};}; window.__mt=function(sel,txt){var e=[...document.querySelectorAll(sel)].find(function(x){return x.textContent.replace(/\\s+/g,' ').trim().indexOf(txt)>=0;}); return window.__m(e);}; window.__ustaw=function(sel,v){var e=document.querySelector(sel); e.value=v; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); return e.value.length;}; window.__karta=function(id){return document.querySelector('#tk-btn-rozwin-'+id).closest('.tk-karta');}; return 'pomocniki · ' + new Date().toString(); })()" },
+    { "czekaj": 800 },
+    { "zrzut": "c01-lista-A-w-toku" },
+    { "js": "(function(){ var a=tk_dane.find(function(t){return /Stały układ/.test(t.tytul);}); var k=__karta(a.id); window.__A=a.id; return JSON.stringify({ idA: a.id, status: a.status, podsumowanieTekst: (document.getElementById('tk-podsumowanie')||{}).textContent, karta: __m(k), statusBadge: __m(k.querySelector('span[style*=\"border-radius:999px\"]')), statusTekst: k.querySelector('span[style*=\"border-radius:999px\"]').textContent, odp: __m(k.querySelector('.tk-odp')), odpNaglowekTekst: (k.querySelector('.tk-odp-naglowek')||{}).textContent, odpTresc: __m(k.querySelector('.tk-odp-tresc')), btnRozmowa: __m('#tk-btn-rozwin-'+a.id), btnRozmowaTekst: document.getElementById('tk-btn-rozwin-'+a.id).textContent }); })()", "opis": "POMIAR c01: karta A ze stanem W toku i odpowiedzią A4 (S12C)" },
+    { "sprawdz": "tk_dane[0].status === 'w_toku' && /Taki zakres jest możliwy/.test(tk_dane[0].odpowiedz || '')", "opis": "G07/G08: A jest „W toku”, na karcie odpowiedź A4" },
+
+    { "js": "(function(){ document.getElementById('tk-btn-rozwin-'+__A).click(); return 'wątek A'; })()" },
+    { "czekaj": 2000 },
+    { "zrzut": "c02-rozmowa-A1-A4" },
+    { "js": "(function(){ var w=document.getElementById('tk-watek-'+__A); var d=[...w.querySelectorAll('.tk-dymek')]; return JSON.stringify({ watek: __m(w), karta: __m(__karta(__A)), dymki: d.map(function(x){return {m:__m(x), kto:x.querySelector('.tk-dymek-kto').textContent, estelio:x.getAttribute('data-estelio')};}), textarea: __m('#tk-dopisz-'+__A) }); })()", "opis": "POMIAR c02: cztery wiadomości wątku A" },
+    { "sprawdz": "document.querySelectorAll('#tk-watek-' + __A + ' .tk-dymek').length === 4", "opis": "G06: wątek A ma A1–A4" },
+    { "js": "(function(){ document.getElementById('tk-btn-rozwin-'+__A).click(); window.scrollTo(0,0); return 'wątek A zwinięty'; })()" },
+    { "czekaj": 600 },
+
+    { "viewport": [1440, 1200] },
+    { "czekaj": 600 },
+    { "js": "(function(){ document.getElementById('tk-btn-nowe').click(); return 'formularz'; })()", "opis": "S17A: NOWE ZGŁOSZENIE dla osobnego tematu" },
+    { "czekaj": 900 },
+    { "zrzut": "c03-formularz-B-pusty" },
+    { "js": "(function(){ return JSON.stringify({ formularz: __m('#tk-formularz'), autoTekst: (document.getElementById('tk-auto')||{}).textContent, tytul: __m('#tk-tytul'), opis: __m('#tk-opis'), btnNowe: __m('#tk-btn-nowe') }); })()", "opis": "POMIAR c03 (1200)" },
+
+    { "js": "(function(){ __ustaw('#tk-tytul', 'Przycisk zapisania zadania poza widokiem przy powiększeniu 125 procent'); var o=document.getElementById('tk-opis'); o.style.height='300px'; __ustaw('#tk-opis', 'Miejsce: formularz nowego zadania, laptop recepcji, Chrome.\\n\\nKroki: 1. Ustawiamy powiększenie strony 125%. 2. Otwieramy formularz nowego zadania. 3. Wpisujemy treść i przechodzimy do zapisania.\\n\\nOczekiwany efekt: można dotrzeć do przycisku i zapisać zadanie. Rzeczywisty efekt: dolna część formularza jest poza widokiem, a przewijanie nie odsłania przycisku.\\n\\nPrzy 100% przycisk jest dostępny. Przy 125% problem powtarza się. W tym ustawieniu recepcja nie może zakończyć dodawania zadania. Nie zaobserwowaliśmy problemu w innych czynnościach.'); __ustaw('#tk-kategoria','blad'); __ustaw('#tk-pilnosc','wysoka'); return 'B1 wpisane; pole opisu rozciągnięte do 300 px; kategoria ' + document.getElementById('tk-kategoria').selectedOptions[0].textContent + ' · pilność ' + document.getElementById('tk-pilnosc').selectedOptions[0].textContent; })()", "opis": "S17B–S18: tytuł, treść B1, kategoria Błąd, pilność Wysoka" },
+    { "czekaj": 600 },
+    { "zrzut": "c04-formularz-B-wypelniony" },
+    { "js": "(function(){ var o=document.getElementById('tk-opis'); return JSON.stringify({ formularz: __m('#tk-formularz'), tytul: __m('#tk-tytul'), opis: __m('#tk-opis'), miesciSie: o.scrollHeight <= o.clientHeight + 2, kategoria: __m('#tk-kategoria'), pilnosc: __m('#tk-pilnosc'), pliki: __m('#tk-pliki'), lblPliki: __mt('#tk-formularz label', 'Zrzuty ekranu'), btnWyslij: __m('#tk-btn-wyslij'), wiersze: (function(){ var cs=getComputedStyle(o); var lh=parseFloat(cs.lineHeight)||22; var pt=parseFloat(cs.paddingTop)||0; var akapity=o.value.split('\\n'); return {lineHeight: lh, paddingTop: pt, akapity: akapity.map(function(a){return a.length;})}; })() }); })()", "opis": "POMIAR c04 (1200): formularz B — czy cały opis widoczny" },
+    { "sprawdz": "(function(){var o=document.getElementById('tk-opis'); return o.scrollHeight <= o.clientHeight + 2;})()", "opis": "cały opis B1 mieści się w powiększonym polu" },
+
+    { "plik": "#tk-pliki", "sciezki": ["C:/Users/aaell/estelio-wideo/zgloszenia-marek/pliki/schemat-formularz-125.png"], "czekajPo": 1500 },
+    { "zrzut": "c05-zalacznik-dodany" },
+    { "js": "(function(){ return JSON.stringify({ listaPlikow: __m('#tk-pliki-lista'), chip: __m('#tk-pliki-lista span'), chipTekst: (document.querySelector('#tk-pliki-lista span')||{}).textContent, btnWyslij: __m('#tk-btn-wyslij'), komunikatTekst: (document.getElementById('tk-komunikat')||{}).textContent }); })()", "opis": "POMIAR c05 (1200): załącznik na liście przed wysłaniem (G09)" },
+    { "sprawdz": "document.querySelectorAll('#tk-pliki-lista span').length === 1", "opis": "G09: jeden załącznik dodany do formularza" },
+
+    { "js": "(function(){ document.getElementById('tk-btn-wyslij').click(); return 'Wyślij'; })()", "opis": "S20A: wysłanie B" },
+    { "czekaj": 2200 },
+    { "zrzut": "c06-po-wyslaniu-B" },
+    { "js": "(function(){ return JSON.stringify({ komunikat: __m('#tk-komunikat'), komunikatTekst: (document.getElementById('tk-komunikat')||{}).textContent }); })()", "opis": "POMIAR c06 (1200): komunikat po zapisie B z załącznikiem" },
+    { "sprawdz": "/Zgłoszenie #\\d+ zapisane \\(załączniki: 1 OK\\)/.test((document.getElementById('tk-komunikat')||{}).textContent)", "opis": "G05/G09: zapis B z jednym załącznikiem" },
+
+    { "czekaj": 3200 },
+    { "viewport": [1440, 900] },
+    { "czekaj": 700 },
+    { "zrzut": "c07-lista-B-i-A" },
+    { "js": "(function(){ var b=tk_dane.find(function(t){return /125/.test(t.tytul);}); window.__B=b.id; var k=__karta(b.id); return JSON.stringify({ idB: b.id, podsumowanieTekst: (document.getElementById('tk-podsumowanie')||{}).textContent, kartaB: __m(k), tytul: __m(k.querySelector('.tk-tytul')), tytulTekst: k.querySelector('.tk-tytul').textContent, meta: __m(k.querySelector('.tk-meta')), metaTekst: k.querySelector('.tk-meta').textContent, statusBadge: __m(k.querySelector('span[style*=\"border-radius:999px\"]')), opis: __m(k.querySelector('.tk-opis')), czeka: __m(k.querySelector('.tk-czeka')), btnRozmowa: __m('#tk-btn-rozwin-'+b.id), btnRozmowaTekst: document.getElementById('tk-btn-rozwin-'+b.id).textContent, kartaA: __m(__karta(__A)) }); })()", "opis": "POMIAR c07 (900): karta B nad kartą A" },
+    { "sprawdz": "tk_dane.length === 2 && tk_dane[0].kategoria === 'blad' && tk_dane[0].pilnosc === 'wysoka' && Number(tk_dane[0].zalaczniki) === 1", "opis": "G04/G09: B zapisane jako Błąd / Wysoka z jednym załącznikiem" },
+
+    { "js": "(function(){ document.getElementById('tk-btn-rozwin-'+__B).click(); return 'wątek B'; })()" },
+    { "czekaj": 2000 },
+    { "zrzut": "c08-rozmowa-B1-zalacznik" },
+    { "js": "(function(){ var w=document.getElementById('tk-watek-'+__B); var d=[...w.querySelectorAll('.tk-dymek')]; return JSON.stringify({ watek: __m(w), kartaB: __m(__karta(__B)), dymki: d.map(function(x){return {m:__m(x), kto:x.querySelector('.tk-dymek-kto').textContent, tresc:__m(x.querySelector('.tk-dymek-tresc'))};}), zalLabel: __m(w.querySelector('.tk-zal-label')), zalBtn: __mt('#tk-watek-'+__B+' button', 'schemat-formularz'), textarea: __m('#tk-dopisz-'+__B) }); })()", "opis": "POMIAR c08 (900): wątek B z załącznikiem" },
+
+    { "js": "(function(){ [...document.querySelectorAll('#tk-watek-'+__B+' button')].find(function(b){return /schemat-formularz/.test(b.textContent);}).click(); return 'podgląd załącznika'; })()", "opis": "S19C: otwarcie podglądu załącznika" },
+    { "czekaj": 1800 },
+    { "zrzut": "c09-podglad-zalacznika" },
+    { "js": "(function(){ return JSON.stringify({ overlay: __m('#tk-podglad-overlay'), obraz: __m('#tk-podglad-tresc img'), zamknij: __m('#tk-podglad-overlay button') }); })()", "opis": "POMIAR c09 (900): podgląd załącznika" },
+    { "js": "(function(){ document.getElementById('tk-podglad-overlay').style.display='none'; return 'podgląd zamknięty'; })()" },
+    { "pomiar": true }
+  ]
+}

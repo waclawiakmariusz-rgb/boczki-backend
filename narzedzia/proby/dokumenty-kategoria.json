@@ -1,0 +1,19 @@
+{
+  "nazwa": "dokumenty-kategoria",
+  "modul": "Magazyn — pozycja nowej kategorii w drzewie",
+  "opis": "Dopełnienie próby dokumenty-film: dokładny prostokąt wiersza „Dokumenty dla klientek” na liście kategorii i prostokąt całej karty „Twoje kategorie”. Sam odczyt, nic nie zapisuje. Wymaga kategorii założonej przez próbę dokumenty-film (uruchom przed sprzątaniem).",
+  "sekcja": "rap_magazyn",
+  "korzen": "#rap_categories",
+  "czekajPoSekcji": 4000,
+  "kroki": [
+    { "viewport": [1440, 900] },
+    { "js": "(function(){ if(typeof rap_initApp==='function') rap_initApp(); return 'init'; })()", "opis": "inicjalizacja" },
+    { "czekaj": 3500 },
+    { "js": "(function(){ pokaz('rap_categories', null); window.scrollTo(0,0); return 'kategorie'; })()", "opis": "Magazyn → Kategorie" },
+    { "czekaj": 3000 },
+    { "zrzut": "kontrola-drzewo" },
+    { "js": "(function(){const c=document.getElementById('rap_tree-container'); const w=[...c.querySelectorAll('*')].filter(x=>x.children.length<=2 && /^\\s*Dokumenty dla klientek\\s*$/.test(x.textContent.replace(/\\s+/g,' '))); if(!w.length) return 'nie znalazłem wiersza'; const el=w[w.length-1]; let r=el.getBoundingClientRect(); let p=el; while(p && r.width<300){ p=p.parentElement; if(!p) break; r=p.getBoundingClientRect(); } return JSON.stringify({miejsce:'wierszKategorii', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height), tag:(p||el).tagName+'.'+((p||el).className||'').toString().slice(0,30)});})()", "opis": "miejsce: wiersz nowej kategorii" },
+    { "js": "(function(){const c=document.getElementById('rap_tree-container'); const karta=c.closest('.card, [class*=card], [class*=kat]')||c.parentElement; const r=karta.getBoundingClientRect(); return JSON.stringify({miejsce:'kartaDrzewa', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)});})()", "opis": "miejsce: karta Twoje kategorie" },
+    { "js": "(function(){const f=document.getElementById('rap_cat-form'); const karta=f.closest('div'); const r=karta.getBoundingClientRect(); return JSON.stringify({miejsce:'kartaFormularza', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)});})()", "opis": "miejsce: karta Dodaj kategorię" }
+  ]
+}

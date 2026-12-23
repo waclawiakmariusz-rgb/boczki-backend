@@ -1,0 +1,239 @@
+{
+  "nazwa": "klienci-film-szerszy-widok",
+  "modul": "Klienci i karta klientki — Klub, Ranking, Wygasające karnety, Urodziny i zakończenie (film z lektorem Markiem, sceny S34–S37, S40)",
+  "opis": "Marta (recepcja), piątek 20.11.2026 15:30: kafelek Klubu w karcie Anny (kod do apki), Ranking → Wydatki (01–30.11.2026, sortowanie, zabieg), Ranking → Aktywne pakiety (Endermologia: ważny / po terminie), Kartoteka → Wygasające karnety (Anny po przedłużeniu nie ma), Urodziny → listopad (Anna 18.11), końcowa karta Anny. Zapisuje tylko kod aktywacyjny Klubu (baza izolowana). Prostokąty mierzone PO zrzucie.",
+  "pracownik": "Marta",
+  "pin": "3333",
+  "rola": "recepcja",
+  "dataSymulowana": "2026-11-20T15:30:00",
+  "sekcja": "klient-profil",
+  "korzen": "#klient-profil",
+  "czekajPoSekcji": 4000,
+  "kroki": [
+    {
+      "viewport": [
+        1440,
+        900
+      ]
+    },
+    {
+      "js": "(function(){ window.__m=function(sel){var e=typeof sel==='string'?document.querySelector(sel):sel; if(!e) return null; var r=e.getBoundingClientRect(); return {x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};}; window.__mt=function(sel,txt){var e=[...document.querySelectorAll(sel)].find(function(x){return x.textContent.replace(/\\s+/g,' ').trim().indexOf(txt)>=0;}); return window.__m(e);}; window.__z=function(o){var r={}; for(var k in o){ r[k]=(typeof o[k]==='string' && /^[#.\\[]/.test(o[k]))? __m(o[k]) : o[k]; } return JSON.stringify(r);}; window.__mc=function(){var mc=document.querySelector('.main-content'); mc.style.scrollBehavior='auto'; return mc;}; window.__scroll=function(y){var mc=__mc(); mc.scrollTop=y; return mc.scrollTop;}; window.__do=function(sel,m){var mc=__mc(); var e=typeof sel==='string'?document.querySelector(sel):sel; if(!e) return 'brak '+sel; var r=e.getBoundingClientRect(); mc.scrollTop = mc.scrollTop + r.top - (m||40); return mc.scrollTop;}; window.__tab=function(n){var i=['podsumowanie','wizyty','produkty','zadatki','analityki','dokumenty'].indexOf(n); przelaczTabProfilu(n, document.querySelectorAll('.pp-tab')[i]); return n;}; otworzProfil('234'); return 'karta 234'; })()",
+      "opis": "pomocniki + karta Anny"
+    },
+    {
+      "czekaj": 3500
+    },
+    {
+      "js": "(function(){ return __do('#klub-profil-box', 60); })()",
+      "opis": "S34: kafelek Klubu w kadrze"
+    },
+    {
+      "czekaj": 700
+    },
+    {
+      "zrzut": "s01-klub-kafel"
+    },
+    {
+      "js": "(function(){ return __z({box:'#klub-profil-box', nazwa:'#klub-nazwa', nazwaTekst:document.getElementById('klub-nazwa').textContent, przyciski:[...document.querySelectorAll('#klub-profil-box button')].map(function(b){return {t:b.textContent.trim(), r:__m(b)};}), saldo:'#klub-saldo', saldoTekst:document.getElementById('klub-saldo').textContent, zasada:'#klub-zasada', zasadaTekst:document.getElementById('klub-zasada').textContent, historia:'#klub-historia', historiaTekst:document.getElementById('klub-historia').textContent.trim()}); })()",
+      "opis": "kafelek Klubu: miejsca"
+    },
+    {
+      "js": "(function(){ loj_generujKod(); return 'kod do apki'; })()",
+      "opis": "Kod do apki (bezpieczny podgląd w karcie)"
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "zrzut": "s02-klub-kod"
+    },
+    {
+      "js": "(function(){ return __z({area:'#klub-aktywacja-area', areaTekst:document.getElementById('klub-aktywacja-area').textContent.replace(/\\s+/g,' ').trim().slice(0,300), areaWidoczne:document.getElementById('klub-aktywacja-area').style.display, box:'#klub-profil-box'}); })()",
+      "opis": "kod aktywacyjny: miejsca"
+    },
+    {
+      "js": "(function(){ pokaz('ranking-klientow', null); return 'ranking'; })()",
+      "opis": "S35: Klienci → Ranking → Wydatki"
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "wpisz": "#rnk-od",
+      "wartosc": "2026-11-01"
+    },
+    {
+      "wpisz": "#rnk-do",
+      "wartosc": "2026-11-30"
+    },
+    {
+      "czekaj": 300
+    },
+    {
+      "js": "(function(){ return __scroll(0); })()",
+      "opis": "góra"
+    },
+    {
+      "czekaj": 400
+    },
+    {
+      "zrzut": "s03-ranking-filtry"
+    },
+    {
+      "js": "(function(){ return __z({naglowek:__mt('#ranking-klientow h1','Ranking'), trybWydatki:'#rnk-tryb-btn-wydatki', trybPakiety:'#rnk-tryb-btn-pakiety', od:'#rnk-od', doD:'#rnk-do', zabieg:'#rnk-zabieg', pokaz:__mt('#rnk-tryb-wydatki button','Pokaż'), najwiecej:'[data-rnk-sort=malejaco]', najmniej:'[data-rnk-sort=rosnaco]', lista:'#rnk-lista'}); })()",
+      "opis": "filtry rankingu: miejsca"
+    },
+    {
+      "js": "(function(){ return rnk_zaladuj(true).then(function(){ return 'załadowano'; }); })()",
+      "opis": "Pokaż"
+    },
+    {
+      "czekaj": 2000
+    },
+    {
+      "zrzut": "s04-ranking-wynik"
+    },
+    {
+      "js": "(function(){ return __z({podsumowanie:'#rnk-podsumowanie', podsumowanieTekst:document.getElementById('rnk-podsumowanie').textContent, lista:'#rnk-lista', wiersze:[...document.querySelectorAll('#rnk-lista > div')].map(function(d){return {t:d.textContent.replace(/\\s+/g,' ').trim().slice(0,100), r:__m(d), kwota:__m(d.lastElementChild)};}), opcje:[...document.querySelectorAll('#rnk-zabieg option')].map(function(o){return o.textContent;})}); })()",
+      "opis": "wynik rankingu: miejsca"
+    },
+    {
+      "js": "(function(){ var sel=document.getElementById('rnk-zabieg'); var o=[...sel.options].find(function(x){return /Krem odżywczy/.test(x.textContent);}) || sel.options[1]; sel.value=o.value; return rnk_zaladuj(true).then(function(){ return 'zabieg: ' + o.textContent; }); })()",
+      "opis": "wybór zabiegu/pakietu i Pokaż"
+    },
+    {
+      "czekaj": 2000
+    },
+    {
+      "zrzut": "s05-ranking-zabieg"
+    },
+    {
+      "js": "(function(){ return __z({zabieg:'#rnk-zabieg', zabiegTekst:document.getElementById('rnk-zabieg').selectedOptions[0].textContent, podsumowanieTekst:document.getElementById('rnk-podsumowanie').textContent, wiersze:[...document.querySelectorAll('#rnk-lista > div')].map(function(d){return {t:d.textContent.replace(/\\s+/g,' ').trim().slice(0,100), r:__m(d), kwota:__m(d.lastElementChild)};})}); })()",
+      "opis": "ranking po zabiegu: miejsca"
+    },
+    {
+      "js": "(function(){ rnk_przelaczTryb('pakiety'); return 'pakiety'; })()",
+      "opis": "S36: Aktywne pakiety"
+    },
+    {
+      "czekaj": 2000
+    },
+    {
+      "js": "(function(){ var sel=document.getElementById('rnk-pak-select'); var o=[...sel.options].find(function(x){return /^Endermologia/.test(x.textContent);}); sel.value=o.value; return rnk_szukajPakietow().then(function(){ return 'Endermologia: ' + o.textContent; }); })()",
+      "opis": "wybór Endermologia"
+    },
+    {
+      "czekaj": 2000
+    },
+    {
+      "zrzut": "s06-aktywne-pakiety"
+    },
+    {
+      "js": "(function(){ return __z({trybPakiety:'#rnk-tryb-btn-pakiety', select:'#rnk-pak-select', selectTekst:document.getElementById('rnk-pak-select').selectedOptions[0].textContent, opis:__m(document.querySelector('#rnk-tryb-pakiety p, #rnk-tryb-pakiety .card > div')), podsumowanie:'#rnk-pak-podsumowanie', podsumowanieTekst:document.getElementById('rnk-pak-podsumowanie').textContent, lista:'#rnk-pak-lista', wiersze:[...document.querySelectorAll('#rnk-pak-lista > div')].map(function(d){return {t:d.textContent.replace(/\\s+/g,' ').trim().slice(0,160), r:__m(d), pakiety:[...d.querySelectorAll('div > div')].map(function(p){return {t:p.textContent.replace(/\\s+/g,' ').trim().slice(0,80), r:__m(p)};})};})}); })()",
+      "opis": "aktywne pakiety: miejsca"
+    },
+    {
+      "sprawdz": "/Anna Kowalska/.test(document.getElementById('rnk-pak-lista').textContent) && /wygasł/.test(document.getElementById('rnk-pak-lista').textContent) && /14\\.12\\.2026/.test(document.getElementById('rnk-pak-lista').textContent)",
+      "opis": "lista: Anna (ważny do 14.12) i karnet po terminie"
+    },
+    {
+      "js": "(function(){ pokaz('klient-profil', null); return 'kartoteka'; })()",
+      "opis": "S37: Kartoteka → Wygasające karnety"
+    },
+    {
+      "czekaj": 3000
+    },
+    {
+      "js": "(function(){ przelaczTabKlienci('karnety'); return 'wygasające'; })()",
+      "opis": "zakładka Wygasające"
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "zrzut": "s07-wygasajace"
+    },
+    {
+      "js": "(function(){ return __z({tabKartoteka:'#ktab-btn-kartoteka', tabKarnety:'#ktab-btn-karnety', opis:__m(document.querySelector('#ktab-karnety p')), lista:'#lista-wygasajacych', wiersze:[...document.querySelectorAll('#lista-wygasajacych > div')].map(function(d){return {t:d.textContent.replace(/\\s+/g,' ').trim().slice(0,140), r:__m(d), czesci:[...d.children].map(function(c){return {t:c.textContent.replace(/\\s+/g,' ').trim().slice(0,60), r:__m(c)};})};})}); })()",
+      "opis": "wygasające: miejsca"
+    },
+    {
+      "sprawdz": "!/Anna Kowalska/.test(document.getElementById('lista-wygasajacych').textContent) && document.querySelectorAll('#lista-wygasajacych > div').length>=1",
+      "opis": "Anny nie ma w krótkim horyzoncie; inne karnety są"
+    },
+    {
+      "js": "(function(){ przelaczTabKlienci('kartoteka'); pokaz('urodziny', null); return 'urodziny'; })()",
+      "opis": "Klienci → Urodziny"
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "js": "(function(){ var s=document.getElementById('bd-month-select'); var o=[...s.options].find(function(x){return /Listopad/i.test(x.textContent) || /Listopad/i.test(x.value);}); if(o){ s.value=o.value; zmienMiesiac(); } pobierzUrodziny(); return 'listopad: ' + (o? o.value : 'brak'); })()",
+      "opis": "miesiąc: Listopad"
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "zrzut": "s08-urodziny-listopad"
+    },
+    {
+      "js": "(function(){ var el=[...document.querySelectorAll('#urodziny *')].filter(function(e){return e.children.length<4 && /Kowalska/.test(e.textContent) && e.textContent.length<120;}); return __z({naglowek:'#bd-title', miesiac:'#bd-month-select', miesiacTekst:document.getElementById('bd-month-select').selectedOptions[0].textContent, wczytaj:__mt('#urodziny button','Wczytaj'), upcoming:'#upcoming-box', upcomingWidoczny:document.getElementById('upcoming-box').style.display, anna:__m(el[0]), annaTekst:el[0]? el[0].textContent.replace(/\\s+/g,' ').trim():null, listaTekst:document.getElementById('urodziny').textContent.replace(/\\s+/g,' ').trim().slice(0,500)}); })()",
+      "opis": "urodziny: miejsca (Anna 18.11)"
+    },
+    {
+      "sprawdz": "/Kowalska/.test(document.getElementById('urodziny').textContent) && /18/.test(document.getElementById('urodziny').textContent)",
+      "opis": "Anna Kowalska 18.11 na liście listopada"
+    },
+    {
+      "js": "(function(){ pokaz('klient-profil', null); return 'kartoteka'; })()",
+      "opis": "S40: końcowa karta Anny"
+    },
+    {
+      "czekaj": 3000
+    },
+    {
+      "js": "(function(){ otworzProfil('234'); return 'karta'; })()",
+      "opis": "karta Anny"
+    },
+    {
+      "czekaj": 3500
+    },
+    {
+      "js": "(function(){ return __scroll(0); })()",
+      "opis": "góra"
+    },
+    {
+      "czekaj": 400
+    },
+    {
+      "zrzut": "s09-karta-koniec"
+    },
+    {
+      "js": "(function(){ return __z({srodki:document.getElementById('wallet-balance').textContent, wizyty:document.getElementById('profil-stat-wizyty').textContent, wydano:document.getElementById('profil-stat-wartosc').textContent, memoHero:'#memo-hero', memoTekst:document.getElementById('memo-hero').textContent, prefHero:'#pref-hero', pigulki:[...document.querySelectorAll('#dd-hero-pigulki > *')].map(function(p){return {t:p.textContent.trim(), r:__m(p)};}), telRow:'#profil-tel-row', kafle:[...document.querySelectorAll('.pp-hero-stats > div')].map(function(d){return __m(d);}), hero:__m(document.querySelector('.pp-hero-top')), produktyTekst:document.getElementById('profil-sidebar-produkty').textContent.replace(/\\s+/g,' ').trim(), ostatnieProdukty:__m(document.getElementById('profil-sidebar-produkty').parentElement)}); })()",
+      "opis": "końcowa karta: miejsca"
+    },
+    {
+      "sprawdz": "document.getElementById('wallet-balance').textContent.indexOf('120,00')===0 && /14\\.12\\.2026/.test(document.getElementById('memo-hero').textContent)",
+      "opis": "koniec: 120 zł środków, notatka o karnecie do 14.12"
+    },
+    {
+      "js": "(function(){ __tab('wizyty'); return 'wizyty'; })()",
+      "opis": "karnet do 14.12 na koniec"
+    },
+    {
+      "czekaj": 1200
+    },
+    {
+      "js": "(function(){ return __do('.pp-tab', 60); })()",
+      "opis": "w kadrze"
+    },
+    {
+      "czekaj": 500
+    },
+    {
+      "zrzut": "s10-karnet-koniec"
+    }
+  ]
+}

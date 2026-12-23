@@ -115,6 +115,19 @@ if (zmienioneReczne.length) {
   console.log('Szczegoly: PRZENOSINY-NA-DELL.md, czesc A punkt 3.');
 }
 
+// --- 3b. Pamiec Claude do OneDrive (zeby drugi komputer wiedzial to samo) ----
+// Katalog ~/.claude/projects/<projekt>/memory jest poza gitem. Odkladamy nowsze pliki do OneDrive;
+// "start-pracy" na drugim komputerze je dociagnie. Nic nie jest kasowane; brak OneDrive = komunikat.
+try {
+  const pamiec = require('./pamiec-sync');
+  const w = pamiec.zapiszDoChmury();
+  console.log('\n' + pamiec.opisz(w, 'zapisz'));
+  if (w.brakChmury) wszystkoBezpieczne = false;
+} catch (e) {
+  console.log('\nPamiec Claude: nie udalo sie odlozyc do OneDrive (' + e.message + ')');
+  wszystkoBezpieczne = false;
+}
+
 // --- 4. Podsumowanie --------------------------------------------------------
 console.log('');
 if (wszystkoBezpieczne) {

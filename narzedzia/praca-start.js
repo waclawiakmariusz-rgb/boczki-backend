@@ -47,6 +47,16 @@ if (git(['rev-parse', '--is-inside-work-tree'], true) !== 'true') {
 const galaz = git(['rev-parse', '--abbrev-ref', 'HEAD']);
 console.log(`Galaz: ${galaz}`);
 
+// --- 1b. Pamiec Claude z OneDrive (drugi komputer mogl ja uzupelnic) ---------
+// Git pamieci nie przenosi (sa w niej notatki z haslami). "koniec-pracy" odklada ja do OneDrive,
+// tu dociagamy nowsze pliki. Nic nie jest kasowane; brak OneDrive = komunikat.
+try {
+  const pamiec = require('./pamiec-sync');
+  console.log(pamiec.opisz(pamiec.wczytajZChmury(), 'wczytaj'));
+} catch (e) {
+  console.log('Pamiec Claude: nie udalo sie dociagnac z OneDrive (' + e.message + ')');
+}
+
 // --- 2. Sciagniecie stanu z GitHuba ----------------------------------------
 process.stdout.write('Sprawdzam GitHub... ');
 try {

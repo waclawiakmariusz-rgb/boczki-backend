@@ -1,0 +1,113 @@
+{
+  "nazwa": "magazyn-film",
+  "modul": "Magazyn",
+  "opis": "Magazyn gabinetu (profesja) — ten, z którego zużywa się preparaty przy zabiegach: drzewo kategorii, zadania na dziś, braki z trzema decyzjami, dodawanie produktu. Treść z /pomoc/ (rozdziały o magazynie i raporcie zamówień). Pomiar prostokątów zawsze PO zrzucie. Próba niczego nie zapisuje — same ekrany i rozwijanie sekcji.",
+  "sekcja": "rap_magazyn",
+  "korzen": "#rap_magazyn",
+  "czekajPoSekcji": 4000,
+  "kroki": [
+    {
+      "viewport": [
+        1440,
+        900
+      ]
+    },
+    {
+      "js": "(function(){ if(typeof rap_initApp==='function') rap_initApp(); return 'zainicjowano magazyn pro'; })()",
+      "opis": "inicjalizacja"
+    },
+    {
+      "czekaj": 3500
+    },
+    {
+      "zrzut": "01-drzewo"
+    },
+    {
+      "js": "(function(){const g=[...document.querySelectorAll('#rap_magazyn *')].filter(x=>/Inwentaryzacja .*>/.test(x.textContent)&&x.children.length<4); if(!g.length) return 'brak grup'; const a=g[0].getBoundingClientRect(); return JSON.stringify({krok:'grupa-kategorii', x:Math.round(a.left), y:Math.round(a.top), w:Math.round(a.width), h:Math.round(a.height), tekst:g[0].textContent.replace(/\\s+/g,' ').trim().slice(0,70)});})()",
+      "opis": "miejsce: grupa kategorii"
+    },
+    {
+      "js": "(function(){const e=[...document.querySelectorAll('#rap_magazyn *')].find(x=>x.children.length===0 && /ILOŚĆ OK/.test(x.textContent)); if(!e) return 'brak plakietki'; const r=e.getBoundingClientRect(); return JSON.stringify({krok:'plakietka-ilosc', x:Math.round(r.left)-8, y:Math.round(r.top)-6, w:Math.round(r.width)+16, h:Math.round(r.height)+12});})()",
+      "opis": "miejsce: plakietka ILOŚĆ OK"
+    },
+    {
+      "js": "(function(){const g=[...document.querySelectorAll('#rap_magazyn *')].find(x=>x.children.length===0 && /Inwentaryzacja .*>/.test(x.textContent)); if(!g) return 'brak naglowka'; (g.closest('[onclick]')||g).click(); return 'kliknieto naglowek grupy';})()",
+      "opis": "rozwiniecie grupy"
+    },
+    {
+      "czekaj": 2000
+    },
+    {
+      "zrzut": "02-grupa-rozwinieta"
+    },
+    {
+      "js": "(function(){const s=document.getElementById('rap_magazyn'); return 'tresc po rozwinieciu: '+s.textContent.replace(/\\s+/g,' ').trim().slice(0,300);})()",
+      "opis": "co widac po rozwinieciu"
+    },
+    {
+      "js": "(function(){ pokaz('rap_report', null); if(typeof rap_initApp==='function') rap_initApp(); window.scrollTo(0,0); return 'zadania magazynowe'; })()",
+      "opis": "zadania na dzis"
+    },
+    {
+      "czekaj": 3500
+    },
+    {
+      "zrzut": "03-zadania"
+    },
+    {
+      "js": "(function(){const e=[...document.querySelectorAll('#rap_report *')].find(x=>x.children.length===0 && /Pozostałe Braki/.test(x.textContent)); if(!e) return 'brak sekcji brakow'; const k=e.closest('div'); const r=k.getBoundingClientRect(); return JSON.stringify({krok:'sekcja-braki', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)});})()",
+      "opis": "miejsce: sekcja Pozostałe Braki"
+    },
+    {
+      "js": "(function(){const b=[...document.querySelectorAll('#rap_report button')].find(x=>/ROZWIŃ WSZYSTKIE/i.test(x.textContent)); if(!b) return 'brak przycisku rozwijania'; b.click(); return 'rozwinieto wszystkie sekcje';})()",
+      "opis": "rozwiniecie sekcji zadan"
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "zrzut": "04-braki-rozwiniete"
+    },
+    {
+      "js": "(function(){const s=document.getElementById('rap_report'); return 'tresc brakow: '+s.textContent.replace(/\\s+/g,' ').trim().slice(0,400);})()",
+      "opis": "tresc po rozwinieciu"
+    },
+    {
+      "js": "(function(){const b=[...document.querySelectorAll('#rap_report button')].filter(x=>/Wyrównaj|Nie zamawiam|Usuń/i.test(x.textContent)); if(b.length<2) return 'brak przyciskow decyzji: '+b.length; const a=b[0].getBoundingClientRect(); const z=b[Math.min(2,b.length-1)].getBoundingClientRect(); return JSON.stringify({krok:'trzy-decyzje', x:Math.round(Math.min(a.left,z.left))-10, y:Math.round(Math.min(a.top,z.top))-10, w:Math.round(Math.max(a.right,z.right)-Math.min(a.left,z.left))+20, h:Math.round(Math.max(a.bottom,z.bottom)-Math.min(a.top,z.top))+20, etykiety:b.slice(0,3).map(x=>x.textContent.trim()).join(' | ')});})()",
+      "opis": "miejsce: trzy decyzje przy produkcie"
+    },
+    {
+      "js": "(function(){ pokaz('rap_add', null); window.scrollTo(0,0); return 'nowy produkt'; })()",
+      "opis": "nowy produkt"
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "zrzut": "05-nowy-produkt"
+    },
+    {
+      "js": "(function(){const e=document.getElementById('rap_p_cat'); if(!e) return 'brak pola kategorii'; const r=e.getBoundingClientRect(); return JSON.stringify({krok:'pole-kategorii', x:Math.round(r.left)-14, y:Math.round(r.top)-40, w:Math.round(r.width)+28, h:Math.round(r.height)+56});})()",
+      "opis": "miejsce: wybor kategorii"
+    },
+    {
+      "js": "(function(){ pokaz('rap_categories', null); window.scrollTo(0,0); return 'kategorie'; })()",
+      "opis": "kategorie"
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "zrzut": "06-kategorie"
+    },
+    {
+      "js": "(function(){const s=document.getElementById('rap_categories'); const k=s.querySelector('.card')||s.firstElementChild; const r=k.getBoundingClientRect(); return JSON.stringify({krok:'drzewo-kategorii', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height)});})()",
+      "opis": "miejsce: drzewo kategorii"
+    },
+    {
+      "pomiar": true
+    }
+  ],
+  "przygotuj": "narzedzia/proby/skrypty/magazyn-film-zasiew.js",
+  "posprzataj": "narzedzia/proby/skrypty/magazyn-film-sprzatanie.js"
+}

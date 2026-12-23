@@ -1,0 +1,47 @@
+{
+  "nazwa": "sprzedaz-film",
+  "modul": "Sprzedaż",
+  "opis": "Zrzuty do filmu o sprzedaży: rejestracja z wyborem sprzedawcy i klientki, dodanie zabiegu, zapis, a potem Historia Sprzedaży i Podsumowanie Dnia. Zasiew dokłada tło dnia (różne płatności i sprzedawcy), sama sprzedaż jest rejestrowana naprawdę przez formularz. Wszystko na bazie izolowanej, sprzątane po próbie.",
+  "sekcja": "sprzedaz",
+  "korzen": "#sprzedaz",
+  "czekajPoSekcji": 2500,
+  "przygotuj": "narzedzia/proby/skrypty/sprzedaz-film-zasiew.js",
+  "posprzataj": "narzedzia/proby/skrypty/sprzedaz-film-sprzatanie.js",
+  "kroki": [
+    { "viewport": [1440, 900] },
+    { "czekaj": 2000 },
+    { "zrzut": "01-pusty-formularz" },
+
+    { "js": "(function(){const k=[...document.querySelectorAll('#seller-grid .seller-chip')].find(e=>/Marta/.test(e.textContent)); if(!k) return 'brak kafelka'; k.click(); const zazn=[...document.querySelectorAll('input[name=seller]')].filter(i=>i.checked).map(i=>i.value); return 'zaznaczeni: '+(zazn.join(', ')||'NIKT');})()", "opis": "wybor sprzedawcy" },
+    { "czekaj": 500 },
+    { "zrzut": "02-sprzedawca-wybrany" },
+
+    { "js": "(function(){const i=document.getElementById('multi_klient'); i.value='Patrycja Adamczyk'; i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true})); const d=document.getElementById('lista-klientow'); return 'wpisano klientke, podpowiedzi w kartotece: '+(d?d.options.length:0);})()", "opis": "wpisanie klientki" },
+    { "czekaj": 900 },
+    { "zrzut": "03-klientka-wybrana" },
+
+    { "js": "(function(){const r=document.querySelector('.item-row'); const sel=[...r.querySelectorAll('select')]; const kat=sel[0]; const op=[...kat.options].filter(o=>o.value); if(!op.length) return 'brak kategorii'; kat.value=op[0].value; kat.dispatchEvent(new Event('change',{bubbles:true})); return 'kategoria: '+op[0].textContent.trim();})()", "opis": "wybor kategorii zabiegu" },
+    { "czekaj": 1200 },
+    { "js": "(function(){const r=document.querySelector('.item-row'); const sel=[...r.querySelectorAll('select')]; const w=sel[1]; const op=[...w.options].filter(o=>o.value); if(!op.length) return 'brak wariantow'; w.value=op[0].value; w.dispatchEvent(new Event('change',{bubbles:true})); return 'wariant: '+op[0].textContent.trim();})()", "opis": "wybor wariantu" },
+    { "czekaj": 900 },
+    { "js": "(function(){const r=document.querySelector('.item-row'); const k=[...r.querySelectorAll('input')].find(i=>/pcjonaln/.test(i.placeholder||'')); if(k){k.value='pierwsza wizyta'; k.dispatchEvent(new Event('input',{bubbles:true}));} const s=document.getElementById('total-sum'); return 'komentarz ustawiony, suma: '+(s?s.textContent.trim():'?');})()", "opis": "komentarz i suma" },
+    { "czekaj": 500 },
+    { "zrzut": "04-zabieg-wybrany" },
+
+    { "js": "(function(){const b=[...document.querySelectorAll('#sprzedaz button')].find(x=>/ZAREJESTRUJ/.test(x.textContent)); if(!b) return 'brak przycisku'; b.click(); return 'kliknieto: '+b.textContent.trim();})()", "opis": "rejestracja sprzedazy" },
+    { "czekaj": 2500 },
+    { "zrzut": "05-po-rejestracji" },
+
+    { "js": "(function(){ pokaz('historia', null); return 'historia'; })()", "opis": "przejscie do historii sprzedazy" },
+    { "czekaj": 2500 },
+    { "zrzut": "06-historia-sprzedazy" },
+    { "sprawdz": "document.querySelector('#historia').textContent.includes('Patrycja Adamczyk')", "opis": "zarejestrowana sprzedaz jest na liscie" },
+
+    { "js": "(function(){ pokaz('podsumowanie', null); return 'podsumowanie'; })()", "opis": "przejscie do podsumowania dnia" },
+    { "czekaj": 2500 },
+    { "zrzut": "07-podsumowanie-dnia" },
+    { "sprawdz": "[...document.querySelectorAll('#podsumowanie *')].some(e=>/Przelew/i.test(e.textContent))", "opis": "podsumowanie rozbija dzien na metody platnosci" },
+
+    { "pomiar": true }
+  ]
+}

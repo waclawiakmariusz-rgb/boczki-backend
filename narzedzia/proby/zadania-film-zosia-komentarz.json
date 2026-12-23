@@ -1,0 +1,24 @@
+{
+  "nazwa": "zadania-film-zosia-komentarz",
+  "modul": "Zadania zespołu — komentarz Zosi z poniedziałkowym znacznikiem czasu (film z lektorem Markiem, scena S09, dogrywka)",
+  "opis": "Zosia (praktykantka) 16.11.2026 08:56: okno komentarzy poniedziałkowego zadania C po przestawieniu czasu zapisu na 16.11 08:54 (zadania-film-czas.js po-zosi). Tylko odczyt. Identyfikator instancji C z zasiewu (czas.js instancja).",
+  "pracownik": "Zosia",
+  "pin": "6666",
+  "rola": "praktykantka",
+  "dataSymulowana": "2026-11-16T08:56:00",
+  "sekcja": "pulpit",
+  "korzen": "#pulpit",
+  "czekajPoSekcji": 2500,
+  "kroki": [
+    { "viewport": [1440, 900] },
+    { "js": "(function(){ window.__m=function(sel){var e=typeof sel==='string'?document.querySelector(sel):sel; if(!e) return null; var r=e.getBoundingClientRect(); return {x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};}; window.__mt=function(sel,txt){var e=[...document.querySelectorAll(sel)].find(function(x){return x.textContent.replace(/\\s+/g,' ').trim().indexOf(txt)>=0;}); return window.__m(e);}; zaladujPulpit(); return 'pulpit'; })()", "opis": "pomocniki + Pulpit" },
+    { "czekaj": 4500 },
+    { "js": "(function(){ var s=document.getElementById('ds-zadania-section'); s.scrollIntoView({block:'start'}); var sc=document.scrollingElement||document.documentElement; sc.scrollTop=Math.max(0, sc.scrollTop-24); return 'przewinięto'; })()", "opis": "widget w kadrze" },
+    { "czekaj": 500 },
+    { "js": "(function(){ zd_openComments('af8e401e-42e2-473e-bc2e-3c89cc5bf730', 'Umyj półki w szafce z ręcznikami'); return 'komentarze C'; })()", "opis": "okno komentarzy C" },
+    { "czekaj": 1500 },
+    { "zrzut": "zk-komentarz" },
+    { "js": "(function(){ var ov=document.getElementById('zd-comments-modal-overlay'); var box=ov.firstElementChild; return JSON.stringify({okno: __m(box), lista: __m('#zd-comments-list'), wpis: __m(document.querySelector('#zd-comments-list > div')), tekst: document.getElementById('zd-comments-list').textContent.replace(/\\s+/g,' ').trim(), pole: __m('#zd-comment-input'), wyslij: __mt('#zd-comments-modal-overlay button','Wyślij'), zamknij: __mt('#zd-comments-modal-overlay button','Zamknij')}); })()", "opis": "miejsce komentarza Zosi (16.11, 08:54)" },
+    { "sprawdz": "/Zosia/.test(document.getElementById('zd-comments-list').textContent) && /16\\.11/.test(document.getElementById('zd-comments-list').textContent) && /08:54/.test(document.getElementById('zd-comments-list').textContent)", "opis": "komentarz Zosi z datą 16.11 08:54" }
+  ]
+}

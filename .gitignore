@@ -16,3 +16,8 @@ memory-backup/
 
 # wyniki prob ekranu (zrzuty, raporty) — lokalne
 proby-wyniki/
+
+# poza gitem: hasla produkcyjne, logi lokalne, kopie logow serwera
+.env.produkcja
+logi/
+docs/runtime-logi/

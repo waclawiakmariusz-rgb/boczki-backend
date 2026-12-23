@@ -1,0 +1,69 @@
+{
+  "nazwa": "zgloszenia2-film-p1-marta-a",
+  "modul": "Zgłoszenia do Estelio (wersja z prawdziwymi historiami) — faza P1: sobota 14.11.2026 11:40, Marta z recepcji zakłada zgłoszenie A (sceny S02–S06)",
+  "opis": "Marta (recepcja, PIN 3333) na Pulpicie, menu Administracja → Zgłoszenia, pusta lista, formularz: tytuł, kategoria Prośba o zmianę, pilność Normalna, opis w czterech krótkich akapitach (gdzie / co teraz / prośba / dlaczego), Wyślij, karta Nowe. Treść = parafraza prawdziwego ticketu #28. Zapis NA BAZIE IZOLOWANEJ przez prawdziwy formularz. Serwer NOWY z CZAS_UDAWANY=2026-11-14T11:40:00. Pomiar PO zrzucie.",
+  "pracownik": "Marta",
+  "pin": "3333",
+  "rola": "recepcja",
+  "dataSymulowana": "2026-11-14T11:40:00",
+  "czekajPoStarcie": 9000,
+  "kroki": [
+    { "viewport": [1440, 900] },
+    { "js": "(function(){ window.__m=function(sel){var e=typeof sel==='string'?document.querySelector(sel):sel; if(!e) return null; var r=e.getBoundingClientRect(); return {x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};}; window.__mt=function(sel,txt){var e=[...document.querySelectorAll(sel)].find(function(x){return x.textContent.replace(/\\s+/g,' ').trim().indexOf(txt)>=0;}); return window.__m(e);}; window.__ustaw=function(sel,v){var e=document.querySelector(sel); e.value=v; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); return e.value.length;}; window.__wiersze=function(o){var cs=getComputedStyle(o); var lh=parseFloat(cs.lineHeight)||22; var pt=parseFloat(cs.paddingTop)||0; var pl=parseFloat(cs.paddingLeft)||0; var r=o.getBoundingClientRect(); var ak=o.value.split('\\n'); var y=r.top+pt; var out=[]; ak.forEach(function(a){ var n=a.length?Math.max(1,Math.ceil(a.length*7.1/(r.width-2*pl))):1; if(a.length) out.push({x:Math.round(r.left+pl), y:Math.round(y), w:Math.round(r.width-2*pl), h:Math.round(n*lh), tekst:a.slice(0,40)}); y+=n*lh; }); return out;}; return 'pomocniki gotowe · data strony: ' + new Date().toString() + ' · osoba: ' + localStorage.getItem('boczki_pracownik_imie') + ' (' + localStorage.getItem('boczki_pracownik_rola') + ')'; })()", "opis": "pomocniki pomiarowe (__wiersze = przybliżone prostokąty akapitów textarea)" },
+    { "czekaj": 1500 },
+    { "zrzut": "a01-pulpit-marta" },
+    { "js": "(function(){ return JSON.stringify({ sidebar: __m('.sidebar'), administracja: __m('#group-config > button'), powitanie: __mt('h1, h2, .ds-hello, .dashboard-header', 'Dzień dobry'), widgetZadania: __mt('.et-head, .et-card-head, h3', 'Zadania zespołu') }); })()", "opis": "POMIAR a01 (900): Pulpit recepcji, pasek boczny, Administracja" },
+    { "sprawdz": "localStorage.getItem('boczki_pracownik_imie') === 'Marta' && /recepcja/i.test(localStorage.getItem('boczki_pracownik_rola') || '')", "opis": "zalogowana Marta z rolą recepcja" },
+
+    { "js": "(function(){ document.querySelector('#group-config > button').click(); return 'Administracja rozwinięta'; })()", "opis": "S02B: rozwinięcie Administracji" },
+    { "czekaj": 700 },
+    { "js": "(function(){ var s=document.querySelector('.sidebar'); s.scrollTop = 470; return 'scrollTop=' + s.scrollTop; })()", "opis": "przewinięcie paska bocznego (pozycja Zgłoszenia leży nisko)" },
+    { "czekaj": 700 },
+    { "zrzut": "a02-menu-administracja" },
+    { "js": "(function(){ return JSON.stringify({ sidebar: __m('.sidebar'), administracja: __m('#group-config > button'), podmenu: __m('#sub-config'), menuZgloszenia: __m(\"#sub-config button[onclick*=\\\"'tickety'\\\"]\"), menuZgloszeniaEtykieta: __mt('#sub-config .nav-label', 'Zgłoszenia') }); })()", "opis": "POMIAR a02 (900, pasek przewinięty): pozycja Zgłoszenia" },
+    { "sprawdz": "(function(){var r=document.querySelector(\"#sub-config button[onclick*=\\\"'tickety'\\\"]\").getBoundingClientRect(); return r.top > 0 && r.bottom < 900;})()", "opis": "pozycja Zgłoszenia w kadrze 900 px" },
+
+    { "js": "(function(){ document.querySelector(\"#sub-config button[onclick*=\\\"'tickety'\\\"]\").click(); return 'klik Zgłoszenia'; })()", "opis": "S02C: wejście w Zgłoszenia" },
+    { "czekaj": 3000 },
+    { "zrzut": "a03-zgloszenia-pusta-lista" },
+    { "js": "(function(){ var f=[...document.querySelectorAll('#tickety .filter-btn')]; return JSON.stringify({ naglowek: __m('#tickety .header h1'), btnNowe: __m('#tk-btn-nowe'), btnOdswiez: __mt('#tickety .header button', 'Odśwież'), filtry: __m('#tickety .filters'), fAktywne: __m(f[0]), fZamkniete: __m(f[1]), fWszystkie: __m(f[2]), podsumowanie: __m('#tk-podsumowanie'), podsumowanieTekst: (document.getElementById('tk-podsumowanie')||{}).textContent, lista: __m('#tk-lista'), pusto: __m('#tk-lista .tk-pusto'), pustoTekst: (document.querySelector('#tk-lista .tk-pusto')||{}).textContent, kartaListy: __m('#tickety .card:not(#tk-formularz)') }); })()", "opis": "POMIAR a03 (900): nagłówek, przyciski, zakładki, pusta lista" },
+    { "sprawdz": "document.querySelectorAll('#tk-lista .tk-karta').length === 0", "opis": "lista salonu jest pusta przed historią" },
+
+    { "viewport": [1440, 1200] },
+    { "czekaj": 600 },
+    { "js": "(function(){ document.getElementById('tk-btn-nowe').click(); return 'formularz otwarty'; })()", "opis": "S03A: klik NOWE ZGŁOSZENIE" },
+    { "czekaj": 900 },
+    { "zrzut": "a04-formularz-pusty" },
+    { "js": "(function(){ var l=[...document.querySelectorAll('#tk-formularz label')]; return JSON.stringify({ formularz: __m('#tk-formularz'), h3: __m('#tk-formularz h3'), wstep: __m('#tk-formularz .tk-wstep'), auto: __m('#tk-auto'), autoTekst: (document.getElementById('tk-auto')||{}).textContent, lblTytul: __m(l[0]), tytul: __m('#tk-tytul'), lblKategoria: __m(l[1]), kategoria: __m('#tk-kategoria'), lblPilnosc: __m(l[2]), pilnosc: __m('#tk-pilnosc'), lblOpis: __m(l[3]), opis: __m('#tk-opis'), lblPliki: __m(l[4]), pliki: __m('#tk-pliki'), btnWyslij: __m('#tk-btn-wyslij'), btnAnuluj: __mt('#tk-formularz button', 'Anuluj'), btnNowe: __m('#tk-btn-nowe'), kategorieOpcje: [...document.querySelectorAll('#tk-kategoria option')].map(function(o){return o.value+' = '+o.textContent;}), pilnosciOpcje: [...document.querySelectorAll('#tk-pilnosc option')].map(function(o){return o.value+' = '+o.textContent;}) }); })()", "opis": "POMIAR a04 (1200): pola formularza" },
+
+    { "js": "(function(){ __ustaw('#tk-tytul', 'Nowe zadanie domyślnie dla całej recepcji'); return 'tytuł wpisany'; })()", "opis": "S05A: tytuł" },
+    { "czekaj": 400 },
+    { "zrzut": "a05-tytul" },
+    { "js": "(function(){ return JSON.stringify({ tytul: __m('#tk-tytul'), wartosc: document.getElementById('tk-tytul').value, kategoria: __m('#tk-kategoria'), pilnosc: __m('#tk-pilnosc') }); })()", "opis": "POMIAR a05 (1200)" },
+
+    { "js": "(function(){ __ustaw('#tk-kategoria', 'prosba'); __ustaw('#tk-pilnosc', 'normalna'); return 'kategoria: ' + document.getElementById('tk-kategoria').selectedOptions[0].textContent + ' · pilność: ' + document.getElementById('tk-pilnosc').selectedOptions[0].textContent; })()", "opis": "S05B/C: kategoria Prośba o zmianę, pilność Normalna" },
+    { "czekaj": 400 },
+    { "zrzut": "a06-kategoria-pilnosc" },
+    { "js": "(function(){ return JSON.stringify({ kategoria: __m('#tk-kategoria'), pilnosc: __m('#tk-pilnosc'), kategoriaTekst: document.getElementById('tk-kategoria').selectedOptions[0].textContent, pilnoscTekst: document.getElementById('tk-pilnosc').selectedOptions[0].textContent }); })()", "opis": "POMIAR a06 (1200)" },
+
+    { "js": "(function(){ var o=document.getElementById('tk-opis'); o.style.height='230px'; __ustaw('#tk-opis', 'Gdzie: Pulpit → Zadania zespołu → Nowe zadanie.\\n\\nCo teraz: nowe zadanie jest przypisane do osoby, która je wpisuje, i za każdym razem zmieniam to na całą recepcję.\\n\\nProśba: zadanie zakładane z recepcji domyślnie dla całej recepcji.\\n\\nDlaczego: telefon odbiera ta z nas, która akurat jest na zmianie.'); return 'opis wpisany (' + o.value.length + ' znaków)'; })()", "opis": "S06A: opis w czterech akapitach (pole rozciągnięte jak uchwytem textarea)" },
+    { "czekaj": 500 },
+    { "zrzut": "a07-opis" },
+    { "js": "(function(){ var o=document.getElementById('tk-opis'); return JSON.stringify({ opis: __m('#tk-opis'), miesciSie: o.scrollHeight <= o.clientHeight + 2, akapity: __wiersze(o), formularz: __m('#tk-formularz'), btnWyslij: __m('#tk-btn-wyslij'), pliki: __m('#tk-pliki'), tytul: __m('#tk-tytul') }); })()", "opis": "POMIAR a07 (1200): akapity opisu, Wyślij" },
+    { "sprawdz": "(function(){var o=document.getElementById('tk-opis'); return o.scrollHeight <= o.clientHeight + 2 && document.getElementById('tk-btn-wyslij').getBoundingClientRect().bottom < 1200;})()", "opis": "cały opis widoczny, Wyślij w kadrze" },
+
+    { "js": "(function(){ document.getElementById('tk-btn-wyslij').click(); return 'klik Wyślij zgłoszenie'; })()", "opis": "S06B: wysłanie" },
+    { "czekaj": 1400 },
+    { "zrzut": "a08-komunikat" },
+    { "js": "(function(){ return JSON.stringify({ komunikat: __m('#tk-komunikat'), komunikatTekst: (document.getElementById('tk-komunikat')||{}).textContent, btnWyslij: __m('#tk-btn-wyslij'), formularz: __m('#tk-formularz') }); })()", "opis": "POMIAR a08 (1200): komunikat po zapisie" },
+    { "sprawdz": "/Zgłoszenie #\\d+ zapisane/.test((document.getElementById('tk-komunikat')||{}).textContent)", "opis": "prawdziwy komunikat zapisu" },
+
+    { "czekaj": 3200 },
+    { "viewport": [1440, 900] },
+    { "czekaj": 700 },
+    { "zrzut": "a09-lista-z-A" },
+    { "js": "(function(){ var k=document.querySelector('#tk-lista .tk-karta'); var id=(tk_dane[0]||{}).id; return JSON.stringify({ id: id, podsumowanie: __m('#tk-podsumowanie'), podsumowanieTekst: (document.getElementById('tk-podsumowanie')||{}).textContent, filtry: __m('#tickety .filters'), karta: __m(k), tytul: __m(k.querySelector('.tk-tytul')), tytulTekst: k.querySelector('.tk-tytul').textContent, meta: __m(k.querySelector('.tk-meta')), metaTekst: k.querySelector('.tk-meta').textContent, status: __m(k.querySelector('span[style*=\"border-radius:999px\"]')), statusTekst: k.querySelector('span[style*=\"border-radius:999px\"]').textContent, opis: __m(k.querySelector('.tk-opis')), czeka: __m(k.querySelector('.tk-czeka')), czekaTekst: (k.querySelector('.tk-czeka')||{}).textContent, btnRozmowa: __m('#tk-btn-rozwin-' + id) }); })()", "opis": "POMIAR a09 (900): karta zgłoszenia A" },
+    { "sprawdz": "tk_dane.length === 1 && tk_dane[0].status === 'nowe' && tk_dane[0].kategoria === 'prosba' && tk_dane[0].pilnosc === 'normalna' && /Marta/.test(tk_dane[0].pracownik || '')", "opis": "zgłoszenie A: Nowe, Prośba, Normalna, od Marty" },
+    { "pomiar": true }
+  ]
+}

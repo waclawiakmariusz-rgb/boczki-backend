@@ -1,0 +1,64 @@
+{
+  "nazwa": "terminarz-film",
+  "modul": "Terminarz",
+  "opis": "Zrzuty do filmu o Terminarzu, układane według przewodnika /pomoc-terminarz/: widok Dzień z kolorami kategorii i stanami, Agenda pokazująca trzy osie wizyty wprost, szczegóły wizyty, widok Zasoby (gabinety i urządzenia), panel nowej wizyty i czerwony wynik kompletu. Zasiew wstawia jeden pełny dzień salonu na bazie izolowanej, sprzątany po próbie.",
+  "sekcja": "terminarz",
+  "korzen": "#terminarz",
+  "czekajPoSekcji": 3500,
+  "przygotuj": "narzedzia/proby/skrypty/terminarz-film-zasiew.js",
+  "posprzataj": "narzedzia/proby/skrypty/terminarz-film-sprzatanie.js",
+  "kroki": [
+    { "viewport": [1440, 900] },
+    { "czekaj": 2500 },
+    { "zrzut": "01-dzien" },
+    { "sprawdz": "document.querySelectorAll('.trm-karta').length >= 9", "opis": "siatka ma pelny dzien wizyt" },
+
+    { "js": "(function(){ TRM.widokZmien('agenda'); return 'agenda'; })()", "opis": "widok agenda" },
+    { "czekaj": 2500 },
+    { "zrzut": "02-agenda" },
+    { "sprawdz": "/Do rozliczenia/.test(document.querySelector('#terminarz').textContent) && /Rozliczona/.test(document.querySelector('#terminarz').textContent)", "opis": "agenda pokazuje os pieniedzy" },
+
+    { "js": "(function(){ TRM.widokZmien('dzien'); return 'dzien'; })()", "opis": "powrot do dnia" },
+    { "czekaj": 2000 },
+    { "js": "(function(){const k=[...document.querySelectorAll('.trm-karta')].find(x=>/Karolina/.test(x.textContent)); if(!k) return 'brak karty'; TRM.otworzSzczegoly(Number(k.getAttribute('data-rezerwacja'))); return 'otwarto szczegoly';})()", "opis": "szczegoly wizyty w trakcie" },
+    { "czekaj": 2000 },
+    { "zrzut": "03-szczegoly" },
+    { "sprawdz": "/W trakcie/.test(document.getElementById('trm-panel').textContent) && /obecność/.test(document.getElementById('trm-panel').textContent)", "opis": "panel pokazuje stan i obecnosc osobno" },
+
+    { "js": "(function(){ TRM.panelZamknij(); TRM.widokZmien('zasoby'); return 'zasoby'; })()", "opis": "widok zasoby" },
+    { "czekaj": 2500 },
+    { "zrzut": "04-zasoby-gabinety" },
+    { "js": "(function(){const b=[...document.querySelectorAll('#terminarz button')].find(x=>/^Urządzenia$/.test(x.textContent.trim())); if(!b) return 'brak przelacznika'; b.click(); return 'urzadzenia';})()", "opis": "przelaczenie na urzadzenia" },
+    { "czekaj": 2000 },
+    { "zrzut": "05-zasoby-urzadzenia" },
+
+    { "js": "(function(){ TRM.widokZmien('dzien'); return 'dzien'; })()", "opis": "powrot do dnia" },
+    { "czekaj": 2000 },
+    { "js": "(function(){const d=new Date().toISOString().slice(0,10); TRM.nowaWizyta({start: d+' 16:00', pracownik:'Anna'}); return 'panel nowej wizyty';})()", "opis": "nowa wizyta" },
+    { "czekaj": 1500 },
+    { "js": "(function(){const i=document.getElementById('trm-k-fraza'); i.value='Lena'; i.dispatchEvent(new Event('input',{bubbles:true})); return 'szukam klientki';})()", "opis": "szukanie klientki w kartotece" },
+    { "czekaj": 1500 },
+    { "js": "(function(){const w=[...document.querySelectorAll('#trm-panel button, #trm-panel li')].filter(e=>/Lena/.test(e.textContent)); if(!w.length) return 'brak wynikow'; w[0].click(); return 'wybrano klientke';})()", "opis": "wybor klientki" },
+    { "czekaj": 1500 },
+    { "zrzut": "06-nowa-klientka" },
+
+    { "js": "(function(){ TRM.nowaDodajPoz('DEMO-U-MAS'); return 'dodano zabieg z cennika'; })()", "opis": "dodanie zabiegu" },
+    { "czekaj": 2000 },
+    { "js": "(function(){const d=new Date(Date.now()+86400000).toISOString().slice(0,10); const i=document.getElementById('trm-n-data'); if(!i) return 'brak pola daty'; i.value=d; i.dispatchEvent(new Event('change',{bubbles:true})); return 'data: '+d;})()", "opis": "termin na jutro — w przeszlosc terminarz nie umawia" },
+    { "czekaj": 2500 },
+    { "js": "(function(){const p=document.getElementById(\"trm-panel\"); const c=p.querySelector(\".trm-panel-body\")||p; c.scrollTop=c.scrollHeight; return \"przewinieto panel do wyniku\";})()", "opis": "przewiniecie panelu do wyniku kompletu" },
+    { "czekaj": 700 },
+    { "zrzut": "07-nowa-zabieg" },
+    { "js": "(function(){const p=document.getElementById('trm-panel'); const sloty=[...p.querySelectorAll('button')].filter(b=>/^\\d{1,2}:\\d{2}$/.test(b.textContent.trim())); return 'wolnych godzin: '+sloty.length+' · pierwsze: '+sloty.slice(0,6).map(b=>b.textContent.trim()).join(' ');})()", "opis": "lista wolnych godzin" },
+
+    { "js": "(function(){const g=document.getElementById('trm-n-godz'); if(!g) return 'brak pola godziny'; g.value='12:15'; g.dispatchEvent(new Event('change',{bubbles:true})); return 'ustawiono godzine zajeta przez inna wizyte';})()", "opis": "proba terminu zajetego" },
+    { "czekaj": 2500 },
+    { "js": "(function(){const p=document.getElementById(\"trm-panel\"); const c=p.querySelector(\".trm-panel-body\")||p; c.scrollTop=c.scrollHeight; return \"przewinieto panel do wyniku\";})()", "opis": "przewiniecie panelu do wyniku kompletu" },
+    { "czekaj": 700 },
+    { "zrzut": "08-konflikt" },
+    { "sprawdz": "/zajęt|inną wizytę|nie pracuje|Zajęte/i.test(document.getElementById('trm-panel').textContent)", "opis": "wynik kompletu wskazuje konkretna przeszkode" },
+    { "js": "(function(){const p=document.getElementById('trm-panel'); return 'wynik: '+p.textContent.replace(/\\s+/g,' ').trim().slice(-320);})()", "opis": "tresc wyniku kompletu" },
+
+    { "pomiar": true }
+  ]
+}

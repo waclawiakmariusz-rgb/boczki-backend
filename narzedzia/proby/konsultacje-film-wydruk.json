@@ -1,0 +1,28 @@
+{
+  "nazwa": "konsultacje-film-wydruk",
+  "modul": "Raport reklamowy → podgląd wydruku w całości (jeden wysoki zrzut) — film z lektorem Markiem, sceny S41–S42",
+  "opis": "Ola (manager), 30.11.2026 15:10. Tryb drukowania (emulacja @media print) z klasą printing-target dodaną PO STRONIE PRÓBY (znalezisko: aplikacja jej nie dodaje, wydruk wychodzi pusty). Viewport 1440×1800, żeby cała treść wydruku zmieściła się na jednym zrzucie. TYLKO ODCZYT.",
+  "pracownik": "Ola",
+  "pin": "1111",
+  "rola": "manager",
+  "dataSymulowana": "2026-11-30T15:10:00",
+  "sekcja": "analiza-konsultacji",
+  "korzen": "#analiza-konsultacji",
+  "czekajPoSekcji": 4500,
+  "kroki": [
+    { "viewport": [1440, 900] },
+    { "js": "(function(){ akon_switchView('reklama', document.querySelectorAll('.akon-tab')[4]); return 'Raport reklamowy'; })()", "opis": "zakładka" },
+    { "czekaj": 2000 },
+    { "js": "(function(){ document.getElementById('akon_rr-od').value='2026-11'; document.getElementById('akon_rr-do').value='2026-11'; return akon_rr_pobierz().then(function(){ return document.getElementById('akon_rr-status').textContent; }); })()", "opis": "Pokaż 2026-11" },
+    { "czekaj": 1500 },
+    { "js": "(function(){ document.body.setAttribute('data-print-section','akon-reklama'); document.getElementById('analiza-konsultacji').classList.add('printing-target'); return 'tryb wydruku'; })()", "opis": "sekcja do druku (z obejściem znaleziska)" },
+    { "media": "print", "czekajPo": 800 },
+    { "viewport": [1440, 1800] },
+    { "czekaj": 800 },
+    { "js": "(function(){ window.scrollTo(0,0); var p=document.getElementById('akon_rr-print'); var r=p.getBoundingClientRect(); var h2=[...p.querySelectorAll('h2')].map(function(h){var q=h.getBoundingClientRect(); return {t:h.textContent.trim(), y:Math.round(q.top), h:Math.round(q.height)};}); var tabs=[...p.querySelectorAll('table')].map(function(t){var q=t.getBoundingClientRect(); return {y:Math.round(q.top), h:Math.round(q.height)};}); return JSON.stringify({wys: Math.round(r.height), szer: Math.round(r.width), h2: h2, tabele: tabs, head: (function(){var q=p.querySelector('.rr-head').getBoundingClientRect(); return {y:Math.round(q.top),h:Math.round(q.height)};})(), kafle:(function(){var q=p.querySelector('.rr-tiles').getBoundingClientRect(); return {y:Math.round(q.top),h:Math.round(q.height)};})(), nota:(function(){var q=p.querySelector('.rr-note').getBoundingClientRect(); return {y:Math.round(q.top),h:Math.round(q.height)};})(), stopka:(function(){var q=p.querySelector('.rr-foot').getBoundingClientRect(); return {y:Math.round(q.top),h:Math.round(q.height)};})()}); })()", "opis": "wydruk: miejsca (viewport 1440×1800)" },
+    { "zrzut": "w01-wydruk-caly" },
+    { "viewport": [1440, 900] },
+    { "media": "screen", "czekajPo": 500 },
+    { "js": "(function(){ document.body.removeAttribute('data-print-section'); document.getElementById('analiza-konsultacji').classList.remove('printing-target'); return 'powrót'; })()", "opis": "koniec" }
+  ]
+}

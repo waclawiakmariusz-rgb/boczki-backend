@@ -1,0 +1,152 @@
+{
+  "nazwa": "zgloszenia-film-p5-wdrozenie-a",
+  "modul": "Zgłoszenia do Estelio — faza P5: piątek 20.11.2026, A5 „rozwiązanie dostępne” i potwierdzenie Kasi A6 (S13–S14), B4 w wątku B (S21)",
+  "opis": "Lista: A w toku z odpowiedzią A5 (NOWA), B w toku z B4. Kasia otwiera wątek A (A1–A5): zrzut góry karty i dołu wątku (pole dopisku), dopisuje A6. Potem wątek B (B1–B4). Serwer z CZAS_UDAWANY=2026-11-20T17:05:00. Pomiar PO zrzucie.",
+  "pracownik": "Kasia",
+  "pin": "2222",
+  "rola": "manager",
+  "dataSymulowana": "2026-11-20T17:05:00",
+  "czekajPoStarcie": 9000,
+  "sekcja": "tickety",
+  "czekajPoSekcji": 3500,
+  "kroki": [
+    {
+      "viewport": [
+        1440,
+        900
+      ]
+    },
+    {
+      "js": "(function(){ window.__m=function(sel){var e=typeof sel==='string'?document.querySelector(sel):sel; if(!e) return null; var r=e.getBoundingClientRect(); return {x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};}; window.__mt=function(sel,txt){var e=[...document.querySelectorAll(sel)].find(function(x){return x.textContent.replace(/\\s+/g,' ').trim().indexOf(txt)>=0;}); return window.__m(e);}; window.__ustaw=function(sel,v){var e=document.querySelector(sel); e.value=v; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); return e.value.length;}; window.__karta=function(id){return document.querySelector('#tk-btn-rozwin-'+id).closest('.tk-karta');}; window.__kontener=function(el){var p=el.parentElement; while(p){var cs=getComputedStyle(p); if(/(auto|scroll)/.test(cs.overflowY) && p.scrollHeight>p.clientHeight+5) return p; p=p.parentElement;} return document.scrollingElement;}; window.__doGory=function(el,margines){var k=__kontener(el); var r=el.getBoundingClientRect(); var kt=(k===document.scrollingElement)?0:k.getBoundingClientRect().top; k.scrollTop += r.top-kt-(margines||60); return k.scrollTop;}; window.__doDolu=function(el,margines){var k=__kontener(el); var r=el.getBoundingClientRect(); var kr=(k===document.scrollingElement)?{top:0,height:innerHeight}:k.getBoundingClientRect(); k.scrollTop += r.bottom-(kr.top+kr.height-(margines||40)); return k.scrollTop;}; window.__dymki=function(id){var w=document.getElementById('tk-watek-'+id); return [...(w?w.querySelectorAll('.tk-dymek'):[])].map(function(x){return {m:__m(x), kto:x.querySelector('.tk-dymek-kto').textContent, tresc:__m(x.querySelector('.tk-dymek-tresc')), estelio:x.getAttribute('data-estelio')};});};   return 'pomocniki · ' + new Date().toString(); })()"
+    },
+    {
+      "czekaj": 1500
+    },
+    {
+      "js": "(function(){ if (!Array.isArray(tk_dane) || !tk_dane.length) throw new Error('lista zgłoszeń jeszcze pusta — tk_dane=' + JSON.stringify(tk_dane)); window.__A=tk_dane.find(function(t){return /Stały układ/.test(t.tytul);}).id; window.__B=tk_dane.find(function(t){return /125/.test(t.tytul);}).id; return 'A=#' + window.__A + ' B=#' + window.__B + ' · kart na liście: ' + tk_dane.length; })()",
+      "opis": "numery zgłoszeń A i B z załadowanej listy"
+    },
+    {
+      "czekaj": 800
+    },
+    {
+      "zrzut": "e01-lista-A5-B4"
+    },
+    {
+      "js": "(function(){ var a=__karta(__A), b=__karta(__B); return JSON.stringify({ podsumowanieTekst: (document.getElementById('tk-podsumowanie')||{}).textContent, kartaA: __m(a), kartaB: __m(b), odpA: __m(a.querySelector('.tk-odp')), odpANaglowek: (a.querySelector('.tk-odp-naglowek')||{}).textContent, odpATresc: __m(a.querySelector('.tk-odp-tresc')), odpB: __m(b.querySelector('.tk-odp')), odpBNaglowek: (b.querySelector('.tk-odp-naglowek')||{}).textContent, btnRozmowaA: __m('#tk-btn-rozwin-'+__A), btnRozmowaB: __m('#tk-btn-rozwin-'+__B), statusA: a.querySelector('span[style*=\"border-radius:999px\"]').textContent, statusB: b.querySelector('span[style*=\"border-radius:999px\"]').textContent }); })()",
+      "opis": "POMIAR e01: dwie karty z odpowiedziami A5 i B4"
+    },
+    {
+      "js": "(function(){ document.getElementById('tk-btn-rozwin-'+__A).click(); return 'wątek A'; })()"
+    },
+    {
+      "czekaj": 2000
+    },
+    {
+      "js": "(function(){ return 'scrollY=' + __doGory(__karta(__A), 60); })()"
+    },
+    {
+      "czekaj": 700
+    },
+    {
+      "zrzut": "e02-rozmowa-A-gora"
+    },
+    {
+      "js": "(function(){ return JSON.stringify({ kartaA: __m(__karta(__A)), watek: __m(document.getElementById('tk-watek-'+__A)), dymki: __dymki(__A), odpA: __m(__karta(__A).querySelector('.tk-odp')) }); })()",
+      "opis": "POMIAR e02 (góra karty A): A1–A5 od góry"
+    },
+    {
+      "sprawdz": "document.querySelectorAll('#tk-watek-' + __A + ' .tk-dymek').length === 5",
+      "opis": "G06: wątek A ma A1–A5"
+    },
+    {
+      "js": "(function(){ return 'scrollY=' + __doDolu(document.getElementById('tk-dopisz-'+__A).parentElement, 60); })()"
+    },
+    {
+      "czekaj": 700
+    },
+    {
+      "zrzut": "e03-rozmowa-A-dol"
+    },
+    {
+      "js": "(function(){ return JSON.stringify({ kartaA: __m(__karta(__A)), dymki: __dymki(__A), textarea: __m('#tk-dopisz-'+__A), btnDopisz: __mt('#tk-watek-'+__A+' button', 'Dopisz') }); })()",
+      "opis": "POMIAR e03 (dół wątku A): A5 i pole dopisku"
+    },
+    {
+      "js": "(function(){ __ustaw('#tk-dopisz-'+__A, 'Sprawdziłam przy kolejnym podsumowaniu. Kolumny są w ustalonej kolejności i nie muszę ich ponownie przekładać. O to nam chodziło, dziękuję.'); return 'A6 wpisane'; })()",
+      "opis": "S14B: potwierdzenie A6"
+    },
+    {
+      "czekaj": 500
+    },
+    {
+      "zrzut": "e04-dopisz-A6"
+    },
+    {
+      "js": "(function(){ return JSON.stringify({ textarea: __m('#tk-dopisz-'+__A), btnDopisz: __mt('#tk-watek-'+__A+' button', 'Dopisz'), dymki: __dymki(__A) }); })()",
+      "opis": "POMIAR e04"
+    },
+    {
+      "js": "(function(){ [...document.querySelectorAll('#tk-watek-'+__A+' button')].find(function(b){return /Dopisz/.test(b.textContent);}).click(); return 'Dopisz'; })()"
+    },
+    {
+      "czekaj": 3500
+    },
+    {
+      "js": "(function(){ return 'scrollY=' + __doDolu(document.getElementById('tk-dopisz-'+__A).parentElement, 60); })()"
+    },
+    {
+      "czekaj": 700
+    },
+    {
+      "zrzut": "e05-po-dopisaniu-A6"
+    },
+    {
+      "js": "(function(){ return JSON.stringify({ kartaA: __m(__karta(__A)), dymki: __dymki(__A), textarea: __m('#tk-dopisz-'+__A), msg: (document.getElementById('tk-dopisz-msg-'+__A)||{}).textContent }); })()",
+      "opis": "POMIAR e05 (dół wątku A): A6 dopisane"
+    },
+    {
+      "sprawdz": "document.querySelectorAll('#tk-watek-' + __A + ' .tk-dymek').length === 6",
+      "opis": "G06: wątek A ma A1–A6"
+    },
+    {
+      "js": "(function(){ document.getElementById('tk-btn-rozwin-'+__A).click(); window.scrollTo(0,0); document.getElementById('tk-btn-rozwin-'+__B).click(); return 'wątek A zwinięty, B otwarty'; })()"
+    },
+    {
+      "czekaj": 2000
+    },
+    {
+      "js": "(function(){ return 'scrollY=' + __doGory(__karta(__B), 60); })()"
+    },
+    {
+      "czekaj": 700
+    },
+    {
+      "zrzut": "e06-rozmowa-B-gora"
+    },
+    {
+      "js": "(function(){ return JSON.stringify({ kartaB: __m(__karta(__B)), statusB: __karta(__B).querySelector('span[style*=\"border-radius:999px\"]').textContent, watek: __m(document.getElementById('tk-watek-'+__B)), dymki: __dymki(__B) }); })()",
+      "opis": "POMIAR e06 (góra karty B): B1–B4 (S21)"
+    },
+    {
+      "js": "(function(){ return 'scrollY=' + __doDolu(document.getElementById('tk-dopisz-'+__B).parentElement, 60); })()"
+    },
+    {
+      "czekaj": 700
+    },
+    {
+      "zrzut": "e07-rozmowa-B-dol"
+    },
+    {
+      "js": "(function(){ return JSON.stringify({ kartaB: __m(__karta(__B)), dymki: __dymki(__B), textarea: __m('#tk-dopisz-'+__B) }); })()",
+      "opis": "POMIAR e07 (dół wątku B): B4"
+    },
+    {
+      "sprawdz": "document.querySelectorAll('#tk-watek-' + __B + ' .tk-dymek').length === 4",
+      "opis": "G06: wątek B ma B1–B4"
+    },
+    {
+      "pomiar": true
+    }
+  ]
+}

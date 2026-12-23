@@ -144,3 +144,19 @@ usuwasz starą funkcję) — wyślij `git push --no-verify`. Jeśli nie wiesz �
 
 Bezpiecznik pilnuje tylko `public/*.html`, `routes/*.js` i `server.js` — plików,
 w których masowe kasowanie prawie zawsze oznacza pomyłkę.
+
+---
+
+# CZĘŚĆ C — Pamięć Claude przez OneDrive (od 23.12.2026)
+
+Pamięć Claude (`C:\Users\aaell\.claude\projects\<klucz-projektu>\memory\`) nadal NIE jedzie przez git,
+bo są w niej notatki z hasłami. Zamiast ręcznego kopiowania:
+
+- `npm run koniec-pracy` odkłada nowsze pliki pamięci do `OneDrive\Estelio\pamiec-claude\<klucz-projektu>\memory\`,
+- `npm run start-pracy` dociąga z OneDrive pliki nowsze niż lokalne,
+- osobno: `npm run pamiec-zapisz` / `npm run pamiec-wczytaj`.
+
+Zasady: wygrywa nowszy plik (w obie strony, po dacie modyfikacji), nic nie jest kasowane, brak OneDrive
+to tylko komunikat. Na DELL wystarczy zalogowany OneDrive na tym samym koncie i projekt pod tą samą ścieżką;
+pierwszy `npm run start-pracy` założy katalog pamięci i wypełni go z chmury. Transkrypty rozmów (`*.jsonl`,
+setki MB) celowo nie są kopiowane.

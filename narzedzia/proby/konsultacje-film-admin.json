@@ -1,0 +1,221 @@
+{
+  "nazwa": "konsultacje-film-admin",
+  "modul": "Konsultacje — Panel admin: konsultanci, akcja „Kriolipoliza dla mężczyzn”, próg 500, ustawienia standardu (film z lektorem Markiem, sceny S04–S10)",
+  "opis": "Ola (manager), czwartek 13.11.2026 9:10: menu Konsultacje i Analiza, Panel admin → lista konsultantów (Anna, Julia, Ola), dodanie akcji Kriolipoliza dla mężczyzn (Ciało, 300 zł, próg 500 zł, opis oferty), ponowne otwarcie zapisanej akcji, lista typów, ustawienia konsultacji standardowej 100/400. Zapisuje NA BAZIE IZOLOWANEJ. Prostokąty mierzone PO zrzucie.",
+  "pracownik": "Ola",
+  "pin": "1111",
+  "rola": "manager",
+  "dataSymulowana": "2026-11-13T09:10:00",
+  "sekcja": "kon_raportowanie",
+  "korzen": "#kon_raportowanie",
+  "czekajPoSekcji": 3500,
+  "kroki": [
+    {
+      "viewport": [
+        1440,
+        900
+      ]
+    },
+    {
+      "js": "(function(){ window.__m=function(sel){var e=typeof sel==='string'?document.querySelector(sel):sel; if(!e) return null; var r=e.getBoundingClientRect(); return {x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};}; window.__mt=function(sel,txt){var e=[...document.querySelectorAll(sel)].find(function(x){return x.textContent.replace(/\\s+/g,' ').trim().indexOf(txt)>=0;}); return window.__m(e);}; window.__z=function(o){var r={}; for(var k in o){ r[k]=(typeof o[k]==='string' && /^[#.\\[]/.test(o[k]))? __m(o[k]) : o[k]; } return JSON.stringify(r);}; window.__mc=function(){var mc=document.querySelector('.main-content'); mc.style.scrollBehavior='auto'; return mc;}; window.__scroll=function(y){var mc=__mc(); mc.scrollTop=y; [...document.querySelectorAll('.section')].forEach(function(s){ if(s.scrollHeight>s.clientHeight+1){ s.style.scrollBehavior='auto'; s.scrollTop=y; } }); return mc.scrollTop;}; window.__sc=function(e){var n=e; while(n && n!==document.body){ var cs=getComputedStyle(n); if(/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight>n.clientHeight+1){ n.style.scrollBehavior='auto'; return n; } n=n.parentElement; } return __mc();}; window.__do=function(sel,m){var e=typeof sel==='string'?document.querySelector(sel):sel; if(!e) return 'brak '+sel; var sc=__sc(e); var r=e.getBoundingClientRect(); var rs=sc.getBoundingClientRect(); sc.scrollTop = sc.scrollTop + (r.top - rs.top) - (m||40); return sc.scrollTop;}; return 'pomocniki; data strony: ' + new Date().toString(); })()",
+      "opis": "pomocniki"
+    },
+    {
+      "js": "(function(){ var m=document.getElementById('menu-konsultacje'); if(m && m.style.display==='none') toggleKonMenu(); var sub=document.getElementById('sub-analysis'); var par=document.querySelector('[onclick*=\"sub-analysis\"]'); if(sub && par && (sub.style.display==='none' || !sub.style.display)) toggleMenu('sub-analysis', par); var sb=document.querySelector('.sidebar'); if(sb){ sb.style.scrollBehavior='auto'; var b=document.querySelector('button[onclick*=\"kon_raportowanie\"]'); if(b) sb.scrollTop = Math.max(0, b.getBoundingClientRect().top + sb.scrollTop - 260); } return 'menu rozwinięte'; })()",
+      "opis": "S04: rozwinięte menu Konsultacje i Analiza"
+    },
+    {
+      "czekaj": 700
+    },
+    {
+      "zrzut": "a01-menu"
+    },
+    {
+      "js": "(function(){ var kon=document.querySelector('button[onclick=\"toggleKonMenu()\"]'); return __z({konsultacjeGrupa:__m(kon), menuKonsultacje:'#menu-konsultacje', raportowanie:__m(document.querySelector('#menu-konsultacje button[onclick*=\"kon_raportowanie\"]')), panelAdmin:__m(document.querySelector('#menu-konsultacje button[onclick*=\"kon_admin-panel\"]')), analizaGrupa:__m(document.querySelector('[onclick*=\"sub-analysis\"]')), analizaKonsultacji:__m([...document.querySelectorAll('button[onclick*=\"analiza-konsultacji\"]')].find(function(b){return b.getBoundingClientRect().width>0;})), teksty:{raport:(document.querySelector('#menu-konsultacje button[onclick*=\"kon_raportowanie\"]')||{}).textContent, admin:(document.querySelector('#menu-konsultacje button[onclick*=\"kon_admin-panel\"]')||{}).textContent}}); })()",
+      "opis": "menu: miejsca"
+    },
+    {
+      "js": "(function(){ var sb=document.querySelector('.sidebar'); var b=[...document.querySelectorAll('button[onclick*=\"analiza-konsultacji\"]')].find(function(x){return x.getBoundingClientRect().width>0;}); if(sb && b){ sb.style.scrollBehavior='auto'; sb.scrollTop = Math.max(0, b.getBoundingClientRect().top + sb.scrollTop - 300); } return sb? sb.scrollTop : 'brak sidebar'; })()",
+      "opis": "S04: menu Analiza → Analiza Konsultacji w kadrze"
+    },
+    {
+      "czekaj": 500
+    },
+    {
+      "zrzut": "a01b-menu-analiza"
+    },
+    {
+      "js": "(function(){ return __z({analizaGrupa:__m(document.querySelector('[onclick*=\"sub-analysis\"]')), analizaKonsultacji:__m([...document.querySelectorAll('button[onclick*=\"analiza-konsultacji\"]')].find(function(b){return b.getBoundingClientRect().width>0;})), pozycje:[...document.querySelectorAll('#sub-analysis button')].filter(function(b){return b.getBoundingClientRect().width>0;}).map(function(b){return {t:b.textContent.replace(/s+/g,' ').trim(), r:__m(b)};})}); })()",
+      "opis": "menu Analiza: miejsca"
+    },
+    {
+      "pokaz": "kon_admin-panel",
+      "czekajPo": 3000
+    },
+    {
+      "js": "(function(){ return __scroll(0); })()",
+      "opis": "góra"
+    },
+    {
+      "czekaj": 400
+    },
+    {
+      "zrzut": "a02-panel-admin-konsultanci"
+    },
+    {
+      "js": "(function(){ return __z({naglowek:__mt('#kon_admin-panel h1','Zarządzanie'), kartaKonsultanci:__m(document.querySelector('#kon_admin-panel .kon_card')), tytulKonsultanci:__mt('#kon_admin-panel h3','Konsultanci'), imie:'#kon_adm_imie', status:'#kon_adm_status', dodaj:__mt('#kon_admin-panel button','Dodaj Konsultanta'), lista:'#kon_admin-list', konsultanci:[...document.querySelectorAll('#kon_admin-list li')].map(function(li){return {t:li.textContent.replace(/\\s+/g,' ').trim(), r:__m(li)};}), kartaUstawienia:__m(document.querySelectorAll('#kon_admin-panel .kon_card')[1]), kartaAkcje:__m(document.querySelectorAll('#kon_admin-panel .kon_card')[2])}); })()",
+      "opis": "S05: konsultanci — miejsca"
+    },
+    {
+      "sprawdz": "/Julia/.test(document.getElementById('kon_admin-list').textContent) && /Ola/.test(document.getElementById('kon_admin-list').textContent)",
+      "opis": "na liście konsultantów są Julia i Ola"
+    },
+    {
+      "js": "(function(){ return __do('#kon_camp_nazwa', 150); })()",
+      "opis": "S06: formularz akcji w kadrze"
+    },
+    {
+      "czekaj": 400
+    },
+    {
+      "zrzut": "a03-akcja-pusta"
+    },
+    {
+      "wpisz": "#kon_camp_nazwa",
+      "wartosc": "Kriolipoliza dla mężczyzn"
+    },
+    {
+      "wybierz": "#kon_camp_obszar",
+      "wartosc": "Ciało"
+    },
+    {
+      "wpisz": "#kon_camp_cena",
+      "wartosc": "300"
+    },
+    {
+      "wpisz": "#kon_camp_opis",
+      "wartosc": "Oferta z reklamy: konsultacja i 1× kriolipoliza w cenie 300 zł"
+    },
+    {
+      "czekaj": 300
+    },
+    {
+      "zrzut": "a04-akcja-nazwa-obszar-cena"
+    },
+    {
+      "js": "(function(){ return __z({karta:__m(document.querySelectorAll('#kon_admin-panel .kon_card')[2]), tytul:__mt('#kon_admin-panel h3','Akcje Promocyjne'), nazwa:'#kon_camp_nazwa', nazwaLabel:__m(document.getElementById('kon_camp_nazwa').previousElementSibling), obszar:'#kon_camp_obszar', obszarLabel:__m(document.getElementById('kon_camp_obszar').previousElementSibling), cena:'#kon_camp_cena', cenaLabel:__m(document.getElementById('kon_camp_cena').previousElementSibling), prog:'#kon_camp_prog', progLabel:__m(document.getElementById('kon_camp_prog').previousElementSibling), opis:'#kon_camp_opis', opisLabel:__m(document.getElementById('kon_camp_opis').previousElementSibling), zapisz:__mt('#kon_admin-panel button','Zapisz Akcję'), anuluj:__mt('#kon_admin-panel button','Anuluj'), tabela:'#kon_campaigns-list', wartosci:{nazwa:document.getElementById('kon_camp_nazwa').value, obszar:document.getElementById('kon_camp_obszar').value, cena:document.getElementById('kon_camp_cena').value, prog:document.getElementById('kon_camp_prog').value}}); })()",
+      "opis": "formularz akcji: miejsca (bez progu)"
+    },
+    {
+      "wpisz": "#kon_camp_prog",
+      "wartosc": "500"
+    },
+    {
+      "czekaj": 300
+    },
+    {
+      "zrzut": "a05-akcja-prog-500"
+    },
+    {
+      "js": "(function(){ return __z({prog:'#kon_camp_prog', progLabel:__m(document.getElementById('kon_camp_prog').previousElementSibling), cena:'#kon_camp_cena', zapisz:__mt('#kon_admin-panel button','Zapisz Akcję'), wartosci:{prog:document.getElementById('kon_camp_prog').value}}); })()",
+      "opis": "S08: próg 500 — miejsca"
+    },
+    {
+      "js": "(function(){ kon_zapiszKampanie(); return 'zapis akcji'; })()",
+      "opis": "Zapisz Akcję"
+    },
+    {
+      "czekaj": 3000
+    },
+    {
+      "js": "(function(){ return __do('#kon_campaigns-list', 260); })()",
+      "opis": "lista akcji w kadrze"
+    },
+    {
+      "czekaj": 500
+    },
+    {
+      "zrzut": "a06-lista-akcji-po-zapisie"
+    },
+    {
+      "js": "(function(){ return __z({tabela:'#kon_campaigns-list', naglowkiKolumn:[...document.querySelectorAll('#kon_admin-panel .kon_res-table th')].map(function(th){return {t:th.textContent.trim(), r:__m(th)};}), wiersze:[...document.querySelectorAll('#kon_campaigns-list tr')].map(function(tr){return {t:tr.textContent.replace(/\\s+/g,' ').trim().slice(0,120), r:__m(tr), komorki:[...tr.querySelectorAll('td')].map(function(td){return {t:td.textContent.trim().slice(0,40), r:__m(td)};}), edytuj:__m(tr.querySelector('button[title=Edytuj]'))};})}); })()",
+      "opis": "S09: lista typów — miejsca"
+    },
+    {
+      "sprawdz": "/Kriolipoliza dla mężczyzn/.test(document.getElementById('kon_campaigns-list').textContent) && /Mezoterapia twarzy/.test(document.getElementById('kon_campaigns-list').textContent) && /Modelowanie sylwetki/.test(document.getElementById('kon_campaigns-list').textContent)",
+      "opis": "trzy akcje filmu na liście"
+    },
+    {
+      "js": "(function(){ var c=kon_campaignsData.find(function(x){return x.nazwa==='Kriolipoliza dla mężczyzn';}); kon_edytujKampanieUI(c.id); return 'edycja ' + c.id + ' cena ' + c.cena + ' prog ' + c.prog; })()",
+      "opis": "S08: ponowne otwarcie zapisanej akcji"
+    },
+    {
+      "czekaj": 900
+    },
+    {
+      "js": "(function(){ return __do('#kon_camp_nazwa', 150); })()",
+      "opis": "formularz w kadrze"
+    },
+    {
+      "czekaj": 400
+    },
+    {
+      "zrzut": "a07-akcja-ponownie-otwarta"
+    },
+    {
+      "js": "(function(){ return __z({nazwa:'#kon_camp_nazwa', obszar:'#kon_camp_obszar', cena:'#kon_camp_cena', prog:'#kon_camp_prog', opis:'#kon_camp_opis', wartosci:{nazwa:document.getElementById('kon_camp_nazwa').value, obszar:document.getElementById('kon_camp_obszar').value, cena:document.getElementById('kon_camp_cena').value, prog:document.getElementById('kon_camp_prog').value, opis:document.getElementById('kon_camp_opis').value}}); })()",
+      "opis": "odczyt po zapisie: miejsca"
+    },
+    {
+      "sprawdz": "document.getElementById('kon_camp_cena').value==='300' && document.getElementById('kon_camp_prog').value==='500' && document.getElementById('kon_camp_obszar').value==='Ciało'",
+      "opis": "odczyt konfiguracji po ponownym otwarciu: 300 / 500 / Ciało"
+    },
+    {
+      "js": "(function(){ kon_resetCampForm(); return 'formularz wyczyszczony'; })()",
+      "opis": "Anuluj"
+    },
+    {
+      "js": "(function(){ return __do('#kon_set_cena', 150); })()",
+      "opis": "S10: ustawienia standardu w kadrze"
+    },
+    {
+      "czekaj": 400
+    },
+    {
+      "zrzut": "a08-ustawienia-standard-przed"
+    },
+    {
+      "wpisz": "#kon_set_cena",
+      "wartosc": "100"
+    },
+    {
+      "wpisz": "#kon_set_prog",
+      "wartosc": "400"
+    },
+    {
+      "czekaj": 300
+    },
+    {
+      "zrzut": "a09-ustawienia-standard-100-400"
+    },
+    {
+      "js": "(function(){ return __z({karta:__m(document.querySelectorAll('#kon_admin-panel .kon_card')[1]), tytul:__mt('#kon_admin-panel h3','Ustawienia Konsultacji'), cena:'#kon_set_cena', cenaLabel:__m(document.getElementById('kon_set_cena').previousElementSibling), prog:'#kon_set_prog', progLabel:__m(document.getElementById('kon_set_prog').previousElementSibling), opis:__m(document.querySelectorAll('#kon_admin-panel .kon_card')[1].querySelector('p')), opisTekst:document.querySelectorAll('#kon_admin-panel .kon_card')[1].querySelector('p').textContent, zapisz:__mt('#kon_admin-panel button','Zapisz Ustawienia')}); })()",
+      "opis": "ustawienia standardu: miejsca"
+    },
+    {
+      "js": "(function(){ kon_zapiszUstawienia(); return 'zapis ustawień'; })()",
+      "opis": "Zapisz Ustawienia"
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "js": "(function(){ return JSON.stringify({alerty: window.__proba.alerty.slice(-2), cena: kon_cenaStandard, prog: kon_progStandard}); })()",
+      "opis": "po zapisie ustawień"
+    },
+    {
+      "sprawdz": "kon_cenaStandard===100 && kon_progStandard===400",
+      "opis": "ustawienia standardu: cena 100, próg 400"
+    }
+  ]
+}

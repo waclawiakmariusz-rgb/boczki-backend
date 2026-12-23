@@ -1,0 +1,203 @@
+{
+  "nazwa": "film60-obieg",
+  "modul": "Kosmetyki + Administracja",
+  "opis": "Materiał do pionowego filmu 60 s „Od nowego kosmetyku do kontroli magazynu”. Jeden produkt przechodzi cztery ekrany: katalog (Administracja → Kosmetyki), Przyjęcie towaru, Stan Magazynowy, Co zamówić. Wszystko dzieje się naprawdę na bazie izolowanej; stan 6 → 1 ustawia osobny skrypt między próbami, bo film pokazuje upływ czasu, a nie pięć transakcji. Zrzuty w widoku pełnym 1440×900: w układzie wąskim karty raportu obcinają wartości (etykieta „Stan” bez liczby), więc film kadruje wąskie wycinki tabeli zamiast przełączać aplikację w tryb mobilny. Pomiar prostokątów zawsze PO zrzucie.",
+  "sekcja": "nowy",
+  "korzen": "#nowy",
+  "czekajPoSekcji": 3500,
+  "przygotuj": "narzedzia/proby/skrypty/film60-zasiew.js",
+  "kroki": [
+    {
+      "viewport": [
+        1440,
+        900
+      ]
+    },
+    {
+      "czekaj": 2500
+    },
+    {
+      "zrzut": "01-przyjecie-puste"
+    },
+    {
+      "js": "(function(){const f=document.getElementById('n_firma'); const t=document.getElementById('n_typ'); const a=f.getBoundingClientRect(), b=t.getBoundingClientRect(); const x=Math.round(a.left)-18, y=Math.round(Math.min(a.top,b.top))-46; return JSON.stringify({krok:'formularz-pusty', x:x, y:y, w:Math.round(b.right)-x+18, h:Math.round(Math.max(a.bottom,b.bottom))-y+18});})()",
+      "opis": "miejsce: pusty formularz przyjęcia"
+    },
+    {
+      "js": "(function(){ pokaz('slownik', null); window.scrollTo(0,0); return 'katalog kosmetykow'; })()",
+      "opis": "administracja - kosmetyki"
+    },
+    {
+      "czekaj": 3000
+    },
+    {
+      "zrzut": "02-katalog-pusty"
+    },
+    {
+      "js": "(function(){const f=document.getElementById('s_firma_select'); const c=document.getElementById('s_cena'); const a=f.getBoundingClientRect(), b=c.getBoundingClientRect(); const x=Math.round(Math.min(a.left,b.left))-18, y=Math.round(a.top)-46; return JSON.stringify({krok:'formularz-katalogu', x:x, y:y, w:Math.round(Math.max(a.right,b.right))-x+18, h:Math.round(b.bottom)-y+18});})()",
+      "opis": "miejsce: formularz katalogu"
+    },
+    {
+      "js": "(function(){const s=document.getElementById('s_firma_select'); const o=[...s.options].find(x=>/Marka Demo/.test(x.textContent)); if(!o) return 'brak marki demo'; s.value=o.value; s.dispatchEvent(new Event('change',{bubbles:true})); return 'wybrano marke: '+o.textContent.trim();})()",
+      "opis": "wybor istniejacej marki"
+    },
+    {
+      "czekaj": 1200
+    },
+    {
+      "zrzut": "03-marka-wybrana"
+    },
+    {
+      "js": "(function(){const s=document.getElementById('s_firma_select'); const r=s.getBoundingClientRect(); return JSON.stringify({krok:'pole-firmy', x:Math.round(r.left)-14, y:Math.round(r.top)-42, w:Math.round(r.width)+28, h:Math.round(r.height)+56});})()",
+      "opis": "miejsce: pole firmy"
+    },
+    {
+      "js": "(function(){const m=document.getElementById('s_model'); m.value='Krem nawilżający 50 ml'; m.dispatchEvent(new Event('input',{bubbles:true})); const c=document.getElementById('s_cena'); c.value='180'; c.dispatchEvent(new Event('input',{bubbles:true})); return 'wpisano model i cene';})()",
+      "opis": "wpisanie modelu i ceny"
+    },
+    {
+      "czekaj": 1200
+    },
+    {
+      "zrzut": "04-katalog-wypelniony"
+    },
+    {
+      "js": "(function(){const m=document.getElementById('s_model'); const r=m.getBoundingClientRect(); return JSON.stringify({krok:'pole-modelu', x:Math.round(r.left)-14, y:Math.round(r.top)-42, w:Math.round(r.width)+28, h:Math.round(r.height)+56});})()",
+      "opis": "miejsce: pole modelu"
+    },
+    {
+      "js": "(function(){const c=document.getElementById('s_cena'); const r=c.getBoundingClientRect(); return JSON.stringify({krok:'pole-ceny', x:Math.round(r.left)-14, y:Math.round(r.top)-42, w:Math.round(r.width)+28, h:Math.round(r.height)+56});})()",
+      "opis": "miejsce: pole ceny"
+    },
+    {
+      "js": "(function(){const b=[...document.querySelectorAll('#slownik button')].find(x=>/^Dodaj produkt$/.test(x.textContent.trim())); if(!b) return 'brak przycisku'; const r=b.getBoundingClientRect(); return JSON.stringify({krok:'przycisk-dodaj', x:Math.round(r.left)-8, y:Math.round(r.top)-8, w:Math.round(r.width)+16, h:Math.round(r.height)+16, tekst:b.textContent.trim()});})()",
+      "opis": "miejsce: przycisk Dodaj produkt"
+    },
+    {
+      "js": "(function(){const b=[...document.querySelectorAll('#slownik button')].find(x=>/^Dodaj produkt$/.test(x.textContent.trim())); b.click(); return 'kliknieto Dodaj produkt';})()",
+      "opis": "zapis produktu w katalogu"
+    },
+    {
+      "czekaj": 3000
+    },
+    {
+      "js": "(function(){const i=document.getElementById('szukaj-slownik'); if(i){i.value='Krem nawilżający'; i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('keyup',{bubbles:true}));} window.scrollTo(0,0); return 'wyszukano w katalogu';})()",
+      "opis": "wyszukanie nowego produktu w katalogu"
+    },
+    {
+      "czekaj": 1800
+    },
+    {
+      "zrzut": "05-katalog-po-dodaniu"
+    },
+    {
+      "sprawdz": "/Krem nawilżający 50 ml/.test(document.getElementById('slownik').textContent)",
+      "opis": "produkt jest w katalogu"
+    },
+    {
+      "js": "(function(){const e=[...document.querySelectorAll('#slownik *')].find(x=>x.children.length===0 && /Krem nawilżający 50 ml/.test(x.textContent)); if(!e) return 'brak wiersza'; const w=e.closest('tr')||e.closest('li')||e.parentElement; const r=w.getBoundingClientRect(); return JSON.stringify({krok:'produkt-w-katalogu', x:Math.round(r.left)-6, y:Math.round(r.top)-6, w:Math.round(r.width)+12, h:Math.round(r.height)+12, tekst:w.textContent.replace(/\\s+/g,' ').trim().slice(0,70)});})()",
+      "opis": "miejsce: produkt w katalogu"
+    },
+    {
+      "js": "(function(){ pokaz('nowy', null); window.scrollTo(0,0); return 'przyjecie towaru'; })()",
+      "opis": "przejscie do przyjecia"
+    },
+    {
+      "czekaj": 3000
+    },
+    {
+      "js": "(function(){const f=document.getElementById('n_firma'); const o=[...f.options].find(x=>/Marka Demo/.test(x.textContent)); if(!o) return 'brak marki w przyjeciu'; f.value=o.value; f.dispatchEvent(new Event('change',{bubbles:true})); return 'wybrano marke';})()",
+      "opis": "wybor marki w przyjeciu"
+    },
+    {
+      "czekaj": 1800
+    },
+    {
+      "js": "(function(){const m=document.getElementById('n_model'); const o=[...m.options].find(x=>/Krem nawilżający 50 ml/.test(x.textContent)); if(!o) return 'brak modelu: '+[...m.options].map(x=>x.textContent.trim()).join(', '); m.value=o.value; m.dispatchEvent(new Event('change',{bubbles:true})); return 'wybrano model';})()",
+      "opis": "wybor modelu w przyjeciu"
+    },
+    {
+      "czekaj": 1500
+    },
+    {
+      "zrzut": "06-przyjecie-produkt"
+    },
+    {
+      "js": "(function(){const f=document.getElementById('n_firma'); const t=document.getElementById('n_typ'); const a=f.getBoundingClientRect(), b=t.getBoundingClientRect(); const x=Math.round(a.left)-18, y=Math.round(Math.min(a.top,b.top))-46; return JSON.stringify({krok:'wybrany-produkt', x:x, y:y, w:Math.round(b.right)-x+18, h:Math.round(Math.max(a.bottom,b.bottom))-y+18});})()",
+      "opis": "miejsce: wybrany produkt"
+    },
+    {
+      "js": "(function(){const u=(id,v)=>{const e=document.getElementById(id); if(e){e.value=v; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true}));}}; u('n_ilosc','6'); u('n_waznosc','2027-12-31'); u('n_netto','120'); u('n_brutto','180'); window.scrollTo(0,0); return 'wypelniono partie 6 szt do 31.12.2027';})()",
+      "opis": "wypelnienie partii"
+    },
+    {
+      "czekaj": 1500
+    },
+    {
+      "zrzut": "07-partia-6szt"
+    },
+    {
+      "js": "(function(){const i=document.getElementById('n_ilosc'); const d=document.getElementById('n_waznosc'); const a=i.getBoundingClientRect(), b=d.getBoundingClientRect(); const x=Math.round(a.left)-18, y=Math.round(Math.min(a.top,b.top))-46; return JSON.stringify({krok:'partia-ilosc-data', x:x, y:y, w:Math.round(b.right)-x+18, h:Math.round(Math.max(a.bottom,b.bottom))-y+18});})()",
+      "opis": "miejsce: ilosc i data"
+    },
+    {
+      "js": "(function(){const b=[...document.querySelectorAll('#nowy button')].find(x=>/Przyjmij towar/i.test(x.textContent)); b.scrollIntoView({block:'center'}); return 'przewinieto do przycisku';})()",
+      "opis": "przewiniecie do przycisku"
+    },
+    {
+      "czekaj": 1200
+    },
+    {
+      "zrzut": "08-przycisk"
+    },
+    {
+      "js": "(function(){const b=[...document.querySelectorAll('#nowy button')].find(x=>/Przyjmij towar/i.test(x.textContent)); const r=b.getBoundingClientRect(); return JSON.stringify({krok:'przycisk-przyjmij', x:Math.round(r.left)-10, y:Math.round(r.top)-10, w:Math.round(r.width)+20, h:Math.round(r.height)+20});})()",
+      "opis": "miejsce: przycisk Przyjmij towar"
+    },
+    {
+      "js": "(function(){const f=document.querySelector('#nowy form'); if(f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})); return 'zapisano dostawe';})()",
+      "opis": "zapis dostawy"
+    },
+    {
+      "czekaj": 3000
+    },
+    {
+      "zrzut": "09-po-zapisie"
+    },
+    {
+      "js": "(function(){ location.reload(); return 'przeladowanie — swieze dane'; })()",
+      "opis": "przeladowanie strony"
+    },
+    {
+      "czekaj": 9000
+    },
+    {
+      "js": "(function(){ pokaz('magazyn', null); window.scrollTo(0,0); return 'stan magazynowy'; })()",
+      "opis": "stan magazynowy"
+    },
+    {
+      "czekaj": 4000
+    },
+    {
+      "js": "(function(){const i=document.querySelector('#magazyn input'); i.value='Krem nawilżający'; i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('keyup',{bubbles:true})); if(typeof szukajWMagazynie==='function') szukajWMagazynie(); return 'wyszukano produkt';})()",
+      "opis": "wyszukanie w stanie"
+    },
+    {
+      "czekaj": 2000
+    },
+    {
+      "zrzut": "10-stan-6szt"
+    },
+    {
+      "sprawdz": "[...document.querySelectorAll('#magazyn tbody tr')].some(x=>/Krem nawilżający 50 ml/.test(x.textContent))",
+      "opis": "produkt jest na stanie"
+    },
+    {
+      "js": "(function(){const w=[...document.querySelectorAll('#magazyn tbody tr')].find(x=>/Krem nawilżający 50 ml/.test(x.textContent)); const r=w.getBoundingClientRect(); return JSON.stringify({krok:'wiersz-stanu', x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height), tekst:w.textContent.replace(/\\s+/g,' ').trim().slice(0,80)});})()",
+      "opis": "miejsce: wiersz stanu"
+    },
+    {
+      "pomiar": true
+    }
+  ]
+}
